@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 44** (2026-12-06) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 45** (2026-12-06) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -316,16 +316,16 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 ### `sms_outbox` — SMS de livraison (0 ligne) 🟠
 **À quoi ça sert** (HailandX §72, ✅ migration `2026-12-02_sms_suivi.sql` appliquée le 2026-11-29) : la **file des SMS** envoyés pendant une livraison. La base y met elle-même les messages ; le serveur de HailandX les envoie (Twilio) ou les marque « simulés » quand aucun fournisseur n'est branché.
 **Qui l'écrit** : la base seulement — colis retiré → SMS `en_route` au client avec son code de remise ; livreur à moins de 1 500 m de l'adresse (`fn_courier_ping`) → `proche` (« arrive dans 10 min ») ; commande confirmée par téléphone (`fn_console_order_confirm`) → `vendeur` (« nouvelle commande confirmée, préparez-la »). Le serveur d'envoi (`fn_sms_claim`, `fn_sms_result`, clé de service) met à jour le statut. **Qui la lit** : l'équipe (Console → SMS de livraison).
-**Colonnes** : `kind` (`en_route`, `proche`, `vendeur`, `attente` = « le livreur est devant chez vous, il attend 10 min » — §73 ; `commande` = commande en espèces reçue, avec le lien du suivi, et `annule` = colis annulé par la boutique ou l'équipe — §76 ; `plafond` (livreur), `versement` (vendeur ou livreur), alertes de l'équipe `alerte_confirmation`, `alerte_bloque`, `alerte_litige`, `alerte_abime`, `alerte_retrait`, `alerte_especes`, `alerte_passerelle` et `resume` (bilan du soir) — ⏳ §77), `audience` (`client`, `vendeur`, `livreur`, `equipe` — ⏳ §77), `dedupe_key` (clé anti-doublon d'un SMS sans colis ou d'une alerte — ⏳ §77 ; `parcel_id` et `order_id` deviennent alors facultatifs), `parcel_id`, `order_id`, `to_phone` (+224…), `body` (le texte, un SMS de 160 caractères), `status` (`a_envoyer`, `envoi`, `envoye`, `simule`, `echec` = réessayé jusqu'à 3 fois, `abandonne`, `remis` = arrivé sur le téléphone du destinataire, confirmé par la passerelle — §75), `delivered_at` (§75), `attempts`, `provider_ref` (identifiant Twilio), `error`, `created_at`, `sent_at`. **Un seul SMS par colis et par sorte.**
+**Colonnes** : `kind` (`en_route`, `proche`, `vendeur`, `attente` = « le livreur est devant chez vous, il attend 10 min » — §73 ; `commande` = commande en espèces reçue, avec le lien du suivi, et `annule` = colis annulé par la boutique ou l'équipe — §76 ; `plafond` (livreur), `versement` (vendeur ou livreur), alertes de l'équipe `alerte_confirmation`, `alerte_bloque`, `alerte_litige`, `alerte_abime`, `alerte_retrait`, `alerte_especes`, `alerte_passerelle` et `resume` (bilan du soir) — §77), `audience` (`client`, `vendeur`, `livreur`, `equipe` — §77), `dedupe_key` (clé anti-doublon d'un SMS sans colis ou d'une alerte — §77 ; `parcel_id` et `order_id` deviennent alors facultatifs), `parcel_id`, `order_id`, `to_phone` (+224…), `body` (le texte, un SMS de 160 caractères), `status` (`a_envoyer`, `envoi`, `envoye`, `simule`, `echec` = réessayé jusqu'à 3 fois, `abandonne`, `remis` = arrivé sur le téléphone du destinataire, confirmé par la passerelle — §75), `delivered_at` (§75), `attempts`, `provider_ref` (identifiant Twilio), `error`, `created_at`, `sent_at`. **Un seul SMS par colis et par sorte.**
 **Modifier à la main** : 🟠 inutile ; pour renvoyer un SMS en échec, remettez `status` à `a_envoyer`. Ne changez pas `body` (il contient le code de remise du client : à ne montrer à personne d'autre).
 
 ### `team_alert_phones` — numéros qui reçoivent les alertes de l'équipe 🟠
-**À quoi ça sert** (HailandX §77, ⏳ migration `2026-12-06_alertes_equipe.sql`) : le numéro spécial du fondateur et ceux des admins. Chaque numéro **actif** reçoit par SMS chaque alerte de l'équipe (commande à confirmer depuis 15 min, colis prêt sans livreur depuis 45 min, litige, colis abîmé, demande de retrait, livreur au plafond d'espèces, téléphone SMS hors ligne, bilan du soir à 20 h 03).
+**À quoi ça sert** (HailandX §77, ✅ migration `2026-12-06_alertes_equipe.sql` appliquée) : le numéro spécial du fondateur et ceux des admins. Chaque numéro **actif** reçoit par SMS chaque alerte de l'équipe (commande à confirmer depuis 15 min, colis prêt sans livreur depuis 45 min, litige, colis abîmé, demande de retrait, livreur au plafond d'espèces, téléphone SMS hors ligne, bilan du soir à 20 h 03).
 **Colonnes** : `phone` (+224…, unique), `label` (à qui est le numéro), `active`, `created_by`, `created_at`. 10 numéros au plus.
 **Qui l'écrit** : le **fondateur** seulement, dans **Console → SMS → « Numéros qui reçoivent les alertes »** (fonctions `fn_console_alert_phone_add`, `_set`, `_remove`, inscrites au journal). Lecture : l'équipe.
 **Modifier à la main** : 🟢 sans danger (passez plutôt par la Console, qui journalise).
 
-### `settings` — réglages (15 lignes ; 18 après le §77) 🟠
+### `settings` — réglages (18 lignes) 🟠
 Réglages modifiables **par le fondateur** dans **Console → Paramètres** (avec un motif, inscrit au journal) :
 | Clé | Valeur actuelle | Sens |
 |---|---|---|
@@ -344,9 +344,9 @@ Réglages modifiables **par le fondateur** dans **Console → Paramètres** (ave
 | `livraison_communes` | `com-ratoma` (§64) | communes où la Flotte livre (identifiants de `communes`, séparés par des virgules ; vide = partout). Une commande vers une adresse hors zone est **refusée** (`private.delivery_zone_ok`) |
 | `confirmation_appel` | `1` (§70) | `1` : chaque nouvelle commande attend l'appel de confirmation de l'équipe (Console → Commandes à confirmer) avant que le vendeur soit prévenu ; `0` : elle part directement au vendeur |
 | `absent_attente_min` | `10` (§73) | minutes d'attente du livreur devant un client absent avant de pouvoir rapporter le colis à la boutique (pas encore modifiable dans la Console : changer la valeur ici, avec l'accord du fondateur) |
-| `alerte_confirmation_min` | `15` (§77, ⏳) | minutes avant l'alerte SMS « commande à confirmer » à l'équipe |
-| `alerte_bloque_min` | `45` (§77, ⏳) | minutes avant l'alerte « colis prêt sans livreur » (livraison prévue aujourd'hui) |
-| `alertes_resume` | `1` (§77, ⏳) | `1` : bilan du jour par SMS à l'équipe chaque soir à 20 h 03 ; `0` : coupé |
+| `alerte_confirmation_min` | `15` (§77) | minutes avant l'alerte SMS « commande à confirmer » à l'équipe |
+| `alerte_bloque_min` | `45` (§77) | minutes avant l'alerte « colis prêt sans livreur » (livraison prévue aujourd'hui) |
+| `alertes_resume` | `1` (§77) | `1` : bilan du jour par SMS à l'équipe chaque soir à 20 h 03 ; `0` : coupé |
 **Modifier à la main** : 🟠 **utilisez la Console** (elle vérifie les valeurs et tient le journal). Seules ces clés existent (8, puis 13 avec les 5 réglages `livraison_*` du §64) ; n'en ajoutez pas sans demander. Heures : Conakry est à l'heure UTC toute l'année.
 
 ### `notifications` — centre de notifications (0 ligne) 🔴
@@ -512,3 +512,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-04 | 42 | `2026-12-04_sms_remise.sql` ✅ appliquée en production (fonction vérifiée identique au dépôt, réservée au serveur). |
 | 2026-12-05 | 43 | `2026-12-05_sms_console.sql` (⏳ à appliquer) : `sms_outbox.kind` accepte `commande` et `annule` ; déclencheur `delivery_events_sms` (commande en espèces) ; fonction `fn_console_sms_retry` (équipe) (HailandX §76). Aucune suppression. |
 | 2026-12-06 | 44 | `2026-12-05_sms_console.sql` ✅ appliquée (fonctions identiques au dépôt). `2026-12-06_alertes_equipe.sql` (⏳ à appliquer) : nouvelle table `team_alert_phones` ; `sms_outbox` gagne `audience`, `dedupe_key`, de nouvelles sortes, `parcel_id`/`order_id` facultatifs ; 3 réglages ; table interne `private.sms_veille` ; extension `pg_net` ; 3 tâches planifiées (chaque minute, toutes les 5 min, 20 h 03) (HailandX §77). Aucune suppression. |
+| 2026-12-06 | 45 | `2026-12-06_alertes_equipe.sql` ✅ appliquée en production (15 fonctions identiques au dépôt ; tâches `hailandx-sms-minute`, `hailandx-sms-veille`, `hailandx-sms-bilan` ; `pg_net` 0.20.4 activée). |
