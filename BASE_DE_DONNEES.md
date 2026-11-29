@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 40** (2026-12-03) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 41** (2026-12-04) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -316,7 +316,7 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 ### `sms_outbox` — SMS de livraison (0 ligne) 🟠
 **À quoi ça sert** (HailandX §72, ✅ migration `2026-12-02_sms_suivi.sql` appliquée le 2026-11-29) : la **file des SMS** envoyés pendant une livraison. La base y met elle-même les messages ; le serveur de HailandX les envoie (Twilio) ou les marque « simulés » quand aucun fournisseur n'est branché.
 **Qui l'écrit** : la base seulement — colis retiré → SMS `en_route` au client avec son code de remise ; livreur à moins de 1 500 m de l'adresse (`fn_courier_ping`) → `proche` (« arrive dans 10 min ») ; commande confirmée par téléphone (`fn_console_order_confirm`) → `vendeur` (« nouvelle commande confirmée, préparez-la »). Le serveur d'envoi (`fn_sms_claim`, `fn_sms_result`, clé de service) met à jour le statut. **Qui la lit** : l'équipe (Console → SMS de livraison).
-**Colonnes** : `kind` (`en_route`, `proche`, `vendeur`, `attente` = « le livreur est devant chez vous, il attend 10 min » — §73), `parcel_id`, `order_id`, `to_phone` (+224…), `body` (le texte, un SMS de 160 caractères), `status` (`a_envoyer`, `envoi`, `envoye`, `simule`, `echec` = réessayé jusqu'à 3 fois, `abandonne`), `attempts`, `provider_ref` (identifiant Twilio), `error`, `created_at`, `sent_at`. **Un seul SMS par colis et par sorte.**
+**Colonnes** : `kind` (`en_route`, `proche`, `vendeur`, `attente` = « le livreur est devant chez vous, il attend 10 min » — §73), `parcel_id`, `order_id`, `to_phone` (+224…), `body` (le texte, un SMS de 160 caractères), `status` (`a_envoyer`, `envoi`, `envoye`, `simule`, `echec` = réessayé jusqu'à 3 fois, `abandonne`, `remis` = arrivé sur le téléphone du destinataire, confirmé par la passerelle — ⏳ §75), `delivered_at` (⏳ §75), `attempts`, `provider_ref` (identifiant Twilio), `error`, `created_at`, `sent_at`. **Un seul SMS par colis et par sorte.**
 **Modifier à la main** : 🟠 inutile ; pour renvoyer un SMS en échec, remettez `status` à `a_envoyer`. Ne changez pas `body` (il contient le code de remise du client : à ne montrer à personne d'autre).
 
 ### `settings` — réglages (15 lignes) 🟠
@@ -499,3 +499,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-02 | 38 | `2026-12-02_sms_suivi.sql` ✅ appliquée en production (fonctions vérifiées identiques au dépôt) ; une erreur de mise en file d'un SMS est ignorée (avertissement) au lieu de bloquer l'action. |
 | 2026-12-03 | 39 | `2026-12-03_incidents_livraison.sql` (⏳ à appliquer) : colonnes d'incident sur `parcels` (`absent_started_at`, `incident_kind`, `incident_note`, `incident_photo`, `incident_at`), réglage `absent_attente_min`, sorte de SMS `attente` (HailandX §73). Aucune suppression. |
 | 2026-12-03 | 40 | `2026-12-03_incidents_livraison.sql` ✅ appliquée en production (fonctions vérifiées identiques au dépôt). Lot G (HailandX §74) : aucune table ni colonne ; les caractéristiques des produits (`catalog_products.attributes`) suivent maintenant une fiche par catégorie, avec des champs obligatoires vérifiés par l'application Vendeur. |
+| 2026-12-04 | 41 | `2026-12-04_sms_remise.sql` (⏳ à appliquer) : `sms_outbox` accepte le statut `remis` et gagne `delivered_at` ; fonction `fn_sms_delivery` (serveur seulement) pour les confirmations de la passerelle Android (HailandX §75). Aucune suppression. |

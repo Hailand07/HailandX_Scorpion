@@ -3,16 +3,24 @@ import { formatGnf } from '@hailandx/commerce';
 import { HAILANDX_URL, VENDEUR_URL } from '@hailandx/kit/src/links';
 
 /**
- * SMS au vendeur à chaque commande payée (refonte §51, décision du fondateur). Côté serveur seulement.
- * Fournisseur : Twilio (déjà utilisé par Supabase pour les codes de connexion) — variables Vercel `TWILIO_ACCOUNT_SID`,
- * `TWILIO_AUTH_TOKEN` et `TWILIO_FROM` (numéro ou identifiant d'expéditeur). Sans elles, rien n'est envoyé (la notification
- * dans l'application reste). Un échec d'envoi ne bloque jamais la confirmation du paiement.
+ * Envoi des SMS, côté serveur seulement (§51, §72, §75). Deux fournisseurs, dans cet ordre :
+ * 1. **Passerelle Android** (« SMS Gateway for Android », sms-gate.app, décision du fondateur le 2026-12-03) : un téléphone Android
+ *    avec une puce guinéenne envoie les SMS, facturés sur son forfait. Variables Vercel `SMSGATE_USERNAME`, `SMSGATE_PASSWORD`
+ *    (affichés par l'application, mode « Cloud ») et, facultatif, `SMSGATE_URL` (serveur privé ; défaut : serveur public).
+ * 2. **Twilio**, en secours : `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`.
+ * Sans aucune variable, rien n'est envoyé (les SMS de la file sont marqués « simulés »). Un échec d'envoi ne bloque jamais rien.
  */
-export interface SmsConfig { sid: string; token: string; from: string }
-export function smsConfig(): SmsConfig | null {
-  const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM;
-  return sid && token && from ? { sid, token, from } : null;
+export interface GateConfig { url: string; user: string; pass: string }
+export interface TwilioConfig { sid: string; token: string; from: string }
+export interface SmsConfig { gate?: GateConfig; twilio?: TwilioConfig }
+export const GATE_URL = 'https://api.sms-gate.app/3rdparty/v1';
+export function smsConfig(env: Record<string, string | undefined> = process.env): SmsConfig | null {
+  const gate = env.SMSGATE_USERNAME && env.SMSGATE_PASSWORD ? { url: (env.SMSGATE_URL || GATE_URL).replace(/\/+$/, ''), user: env.SMSGATE_USERNAME, pass: env.SMSGATE_PASSWORD } : undefined;
+  const twilio = env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM ? { sid: env.TWILIO_ACCOUNT_SID, token: env.TWILIO_AUTH_TOKEN, from: env.TWILIO_FROM } : undefined;
+  return gate || twilio ? { gate, twilio } : null;
 }
+/** Nom du fournisseur utilisé d'abord (affiché par la route d'envoi et la Console). */
+export const smsMode = (cfg: SmsConfig | null) => (cfg?.gate ? 'passerelle' : cfg?.twilio ? 'twilio' : 'essai');
 
 /** Numéro guinéen au format international (+224…) ; null si inutilisable. */
 export function e164(phone: string | null | undefined): string | null {
@@ -28,12 +36,7 @@ export function vendorOrderText(shopName: string, subtotalGnf: number, articles:
 }
 
 export async function sendSms(cfg: SmsConfig, to: string, body: string): Promise<boolean> {
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(cfg.sid)}/Messages.json`, {
-    method: 'POST',
-    headers: { Authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: cfg.from, Body: body }),
-  });
-  return res.ok;
+  return (await sendSmsDetailed(cfg, to, body)).ok;
 }
 
 interface ParcelRow { shop_id: string; subtotal_gnf: number; shops: { name: string; whatsapp: string | null } | null; order_items: { quantity: number }[] | null }
@@ -77,20 +80,56 @@ export async function notifyBuyerOfOrder(sb: SupabaseClient, orderId: string, cf
   } catch { return false; }
 }
 
-/**
- * Envoi d'un SMS de la file de livraison (§72) avec la référence du fournisseur ou la raison de l'échec (pour la Console).
- */
-export async function sendSmsDetailed(cfg: SmsConfig, to: string, body: string): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {
+/** Code de connexion (crochet « Send SMS » de Supabase, §75) : un SMS, alphabet GSM. */
+export const otpText = (otp: string) => `HailandX : votre code de connexion est ${otp}. Ne le donnez a personne, meme a Hailand.`;
+
+export type SmsResult = { ok: true; ref: string; via: 'passerelle' | 'twilio' } | { ok: false; error: string };
+
+/** Corps de la requête d'envoi à la passerelle (API « 3rdparty v1 » de sms-gate.app). Valable 6 h : un SMS plus vieux est inutile. */
+export const gateBody = (to: string, body: string) => ({ textMessage: { text: body }, phoneNumbers: [to], ttl: 6 * 3600 });
+
+async function viaGate(g: GateConfig, to: string, body: string): Promise<SmsResult> {
   try {
-    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(cfg.sid)}/Messages.json`, {
+    const res = await fetch(`${g.url}/messages`, {
       method: 'POST',
-      headers: { Authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ To: to, From: cfg.from, Body: body }),
+      headers: { Authorization: `Basic ${Buffer.from(`${g.user}:${g.pass}`).toString('base64')}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(gateBody(to, body)),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const j = (await res.json().catch(() => ({}))) as { id?: string; state?: string; message?: string; error?: string };
+    // La passerelle accepte le message (202) puis le transmet au téléphone ; la remise réelle arrive par le rappel (webhook).
+    // La réponse d'envoi n'est pas décrite dans la documentation : un 2xx suffit, l'identifiant sert au suivi de la remise.
+    return res.ok ? { ok: true, ref: j.id ? `gate:${j.id}` : 'gate', via: 'passerelle' } : { ok: false, error: `passerelle ${res.status} ${j.error ?? ''} ${j.message ?? ''}`.trim().slice(0, 300) };
+  } catch (e) {
+    return { ok: false, error: `passerelle : ${e instanceof Error ? e.message.slice(0, 280) : 'réseau'}` };
+  }
+}
+
+async function viaTwilio(t: TwilioConfig, to: string, body: string): Promise<SmsResult> {
+  try {
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(t.sid)}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${Buffer.from(`${t.sid}:${t.token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ To: to, From: t.from, Body: body }),
       signal: AbortSignal.timeout(10_000),
     });
     const j = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
-    return res.ok && j.sid ? { ok: true, ref: j.sid } : { ok: false, error: `${res.status} ${j.code ?? ''} ${j.message ?? ''}`.trim().slice(0, 300) };
+    return res.ok && j.sid ? { ok: true, ref: j.sid, via: 'twilio' } : { ok: false, error: `twilio ${res.status} ${j.code ?? ''} ${j.message ?? ''}`.trim().slice(0, 300) };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message.slice(0, 300) : 'réseau' };
+    return { ok: false, error: `twilio : ${e instanceof Error ? e.message.slice(0, 280) : 'réseau'}` };
   }
+}
+
+/**
+ * Envoi d'un SMS avec la référence du fournisseur ou la raison de l'échec (pour la Console) : passerelle d'abord, Twilio si la
+ * passerelle refuse ou ne répond pas (téléphone éteint, réseau).
+ */
+export async function sendSmsDetailed(cfg: SmsConfig, to: string, body: string): Promise<SmsResult> {
+  let first: SmsResult | null = null;
+  if (cfg.gate) { first = await viaGate(cfg.gate, to, body); if (first.ok) return first; }
+  if (cfg.twilio) {
+    const r = await viaTwilio(cfg.twilio, to, body);
+    return r.ok || !first ? r : { ok: false, error: `${first.error} ; ${r.error}`.slice(0, 300) };
+  }
+  return first ?? { ok: false, error: 'aucun fournisseur' };
 }

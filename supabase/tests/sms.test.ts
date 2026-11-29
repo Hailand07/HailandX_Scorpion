@@ -73,6 +73,21 @@ describe('SMS pendant la livraison (§72)', () => {
     expect((await outbox()).map((x) => x.status)).toEqual(['envoye', 'abandonne']);
   });
 
+  it('passerelle Android (§75) : remise confirmée, échec signalé après coup, références inconnues ignorées', async () => {
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_sms_delivery('SM123', 'remis')`)))).toMatch(/permission/);
+    expect((await one<{ r: string }>(`select fn_sms_delivery('SM123', 'remis') r`)).r).toBe('ok');
+    const l = await q<{ status: string; delivered_at: string | null }>('select status, delivered_at from sms_outbox order by created_at, kind');
+    expect(l[0]).toMatchObject({ status: 'remis' });
+    expect(l[0]!.delivered_at).not.toBeNull();
+    expect((await one<{ r: string }>(`select fn_sms_delivery('gate:inconnu', 'remis') r`)).r).toBe('inconnu');
+    expect((await one<{ r: string }>(`select fn_sms_delivery('SM123', 'envoye') r`)).r).toBe('ignore');
+    // Un SMS accepté par la passerelle puis refusé par le téléphone repasse en échec, avec la raison.
+    const id = (await q<{ id: string }>(`select id from sms_outbox where status = 'abandonne'`))[0]!.id;
+    await db.exec(`update sms_outbox set status = 'envoye', attempts = 1, provider_ref = 'gate:abc' where id = '${id}'`);
+    await db.query(`select fn_sms_delivery('gate:abc', 'echec', 'RESULT_ERROR_NO_SERVICE')`);
+    expect(await one('select status, error from sms_outbox where id = $1', [id])).toEqual({ status: 'echec', error: 'passerelle : RESULT_ERROR_NO_SERVICE' });
+  });
+
   it('numéros : formats acceptés et refusés', async () => {
     const f = async (x: string | null) => (await one<{ p: string | null }>('select private.sms_phone($1) p', [x])).p;
     expect(await f('+224 620 00 00 00')).toBe('+224620000000');

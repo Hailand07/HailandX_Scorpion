@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { payEnv, serviceClient } from '@/lib/payServer';
-import { sendSmsDetailed, smsConfig } from '@/lib/sms';
+import { sendSmsDetailed, smsConfig, smsMode } from '@/lib/sms';
 
 /**
  * Vide la file des SMS de livraison (HAILANDX.md §72) : la base les met en file (colis en route avec le code, livreur à 10 min,
- * vendeur prévenu à la confirmation) ; cette route les envoie par Twilio (variables `TWILIO_*` de Vercel, comme les SMS du §51),
+ * vendeur prévenu à la confirmation) ; cette route les envoie par la passerelle Android (`SMSGATE_*`, §75) ou Twilio (`TWILIO_*`),
  * ou les marque « simulés » sans fournisseur. Appelable par n'importe qui sans risque : elle n'envoie que ce que la base a mis
  * en file, ne reçoit rien et ne renvoie que des compteurs. La Flotte, le suivi de commande et la Console l'appellent.
  */
@@ -29,5 +29,5 @@ async function drain() {
     await sb.rpc('fn_sms_result', { p_id: m.id, p_status: r.ok ? 'envoye' : 'echec', p_ref: r.ok ? r.ref : null, p_error: r.ok ? null : r.error });
     if (r.ok) sent++; else failed++;
   }
-  return NextResponse.json({ sent, simulated, failed, mode: cfg ? 'twilio' : 'essai' }, { headers: CORS });
+  return NextResponse.json({ sent, simulated, failed, mode: smsMode(cfg) }, { headers: CORS });
 }

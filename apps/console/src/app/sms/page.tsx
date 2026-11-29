@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ago } from '@hailandx/commerce';
 import { relancerSms } from '@hailandx/kit';
+import { HAILANDX_URL } from '@hailandx/kit/src/links';
 import { btn, PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 
 interface Sms { id: string; kind: string; to_phone: string; body: string; status: string; attempts: number; error: string | null; created_at: string; sent_at: string | null }
@@ -9,6 +10,7 @@ const KIND: Record<string, string> = { en_route: 'Colis en route (code)', proche
 const STATUS: Record<string, [string, string]> = {
   a_envoyer: ['En attente', 'bg-sand'], envoi: ['Envoi…', 'bg-sand'], envoye: ['Envoyé', 'bg-ok-soft text-ok'], simule: ['Simulé (essai)', 'bg-blue-soft text-blue-ink'],
   echec: ['Échec, nouvel essai', 'bg-amber-soft text-[#7a5500]'], abandonne: ['Abandonné', 'bg-[#fde8e4] text-[#a3321f]'],
+  remis: ['Remis au téléphone', 'bg-ok-soft text-ok'],
 };
 
 /**
@@ -23,10 +25,33 @@ export default function SmsPage() {
     setList((data as Sms[] | null) ?? []);
   }, [sb]);
   useEffect(() => { void load(); }, [load]);
+  // Fournisseur utilisé (§75) : passerelle Android du fondateur, Twilio, ou essai (rien n'est envoyé).
+  const [mode, setMode] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const envoyer = async () => {
+    try { const r = await fetch(`${HAILANDX_URL}/api/sms/envoyer`, { method: 'POST' }); const j = (await r.json()) as { mode?: string; sent?: number; failed?: number }; setMode(j.mode ?? null); setInfo(`${j.sent ?? 0} envoyé(s), ${j.failed ?? 0} en échec.`); }
+    catch { setInfo('Serveur HailandX injoignable.'); }
+    setTimeout(() => void load(), 1500);
+  };
+  useEffect(() => { void fetch(`${HAILANDX_URL}/api/sms/envoyer`, { method: 'POST' }).then((r) => r.json()).then((j: { mode?: string }) => setMode(j.mode ?? null)).catch(() => undefined); }, []);
+  const brancher = async () => {
+    setInfo(null);
+    const token = (await sb.auth.getSession()).data.session?.access_token;
+    try {
+      const r = await fetch(`${HAILANDX_URL}/api/sms/passerelle/inscrire`, { method: 'POST', headers: { Authorization: `Bearer ${token ?? ''}` } });
+      const j = (await r.json()) as { ok?: boolean; error?: string; added?: string[] };
+      setInfo(j.ok ? (j.added?.length ? 'Confirmations de remise branchées : la Console affichera « Remis au téléphone ».' : 'Déjà branchées.') : j.error ?? 'Échec.');
+    } catch { setInfo('Serveur HailandX injoignable.'); }
+  };
   return (
     <>
-      <PageHead title="SMS de livraison" right={<button type="button" onClick={() => { relancerSms(true); setTimeout(() => void load(), 2500); }} className={btn.line}>Envoyer ceux en attente</button>} />
-      <p className="text-[13.5px] font-semibold text-muted">Le client reçoit son code de remise quand le colis part, puis « le livreur arrive dans 10 min » ; le vendeur est prévenu quand la commande est confirmée. « Simulé » : aucun fournisseur de SMS n’est encore branché.</p>
+      <PageHead title="SMS de livraison" right={<button type="button" onClick={() => { relancerSms(true); void envoyer(); }} className={btn.line}>Envoyer ceux en attente</button>} />
+      <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-line-soft bg-card px-4 py-3">
+        <span className="text-[13.5px] font-extrabold">Fournisseur : {mode === 'passerelle' ? 'téléphone Android Hailand (puce guinéenne)' : mode === 'twilio' ? 'Twilio' : mode === 'essai' ? 'aucun (essai : rien n’est envoyé)' : '…'}</span>
+        {mode === 'passerelle' && <button type="button" onClick={() => void brancher()} className={btn.line}>Brancher les confirmations de remise</button>}
+        {info && <span className="w-full text-[12.5px] font-semibold text-muted">{info}</span>}
+      </div>
+      <p className="text-[13.5px] font-semibold text-muted">Le client reçoit son code de remise quand le colis part, puis « le livreur arrive dans 10 min » ; le vendeur est prévenu quand la commande est confirmée. « Simulé » : aucun fournisseur de SMS n’est encore branché. « Remis au téléphone » : la passerelle a confirmé l’arrivée du SMS.</p>
       {list?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun SMS pour l’instant.</p>}
       {list && list.length > 0 && (
         <Panel label="SMS de livraison" className="overflow-hidden">
