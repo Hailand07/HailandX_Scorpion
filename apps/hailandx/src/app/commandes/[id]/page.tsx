@@ -7,9 +7,13 @@ import { BackHeader, browserClient, DisputeThread, mediaUrl, ProofPhoto, useSess
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
+import { CommandeLancee, LivreurEnRoute } from '@/components/CommandeLancee';
 
 interface Order { id: string; total_gnf: number; subtotal_gnf: number; delivery_fee_gnf: number; payment_method: string; payment_status: string; created_at: string }
 interface Parcel { id: string; status: ParcelStatus; subtotal_gnf: number; delivery_fee_gnf: number; discount_gnf: number; promo_code: string | null; cancel_reason: string | null; cancelled_by: string | null; cancel_courier_gnf: number; cancel_provider_gnf: number; shops: { name: string; slug: string; whatsapp: string | null } | null; order_items: { id: string; offer_id: string | null; name_snapshot: string; variant_label: string | null; quantity: number; price_gnf_snapshot: number; offers: { photo_paths: string[] | null } | null }[] }
+
+/** Commande passée il y a moins de 30 minutes : on montre « Commande lancée » (§68). */
+const fresh = (o: { created_at: string }) => Date.now() - Date.parse(o.created_at) < 30 * 60_000;
 
 const CANCELLABLE: ParcelStatus[] = ['attente_vendeur', 'prepare', 'mission_proposee', 'accepte', 'retire'];
 
@@ -77,6 +81,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-10 pt-4">
       <BackHeader href="/commandes" title="Aperçu de la commande" label="Retour à mes commandes" />
       {msg && <p role="status" className="rounded-2xl bg-sand px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
+      {/* Juste après la commande ou le paiement (30 min) : « Commande lancée » (§68). Pas tant que le paiement en ligne attend. */}
+      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} />}
       {/* Commande entièrement annulée (ex. impayée après 72 h) : plus rien à payer */}
       {order && order.payment_method === 'orange_money' && (order.payment_status !== 'en_attente' || parcels.some((x) => x.status !== 'annule')) && <PaymentBox order={order} onDone={() => load()} />}
       {scanFor && <QrScanner title="Scannez le QR du colis" onClose={() => setScanFor(null)} onResult={async (text) => { const id2 = scanFor; setScanFor(null); const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id2, p_method: 'scan', p_value: text }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : data === 'remis' ? 'Remise confirmée. Merci !' : 'QR non reconnu pour ce colis.'); await load(); }} />}
@@ -93,6 +99,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 )}
                 {idx >= 0 && <p className="text-[13px] font-medium text-muted">{STEPS[idx]!.help}</p>}
                 {slot && (p.status === 'attente_vendeur' || p.status === 'prepare' || p.status === 'mission_proposee' || p.status === 'accepte') && <p className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13px] font-extrabold">Livraison prévue {slot}</p>}
+                {['accepte', 'retire'].includes(p.status) && <LivreurEnRoute retire={p.status === 'retire'} />}
                 {['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
                 {['remis', 'litige'].includes(p.status) && <ProofPhoto parcelId={p.id} />}
                 {/* Chaque article une seule fois (§56) : photo, quantité × prix unitaire, total de la ligne. */}

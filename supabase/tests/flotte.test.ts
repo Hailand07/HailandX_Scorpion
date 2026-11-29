@@ -42,6 +42,7 @@ describe('carte des missions disponibles', () => {
     expect((m.from_outline as { type: string }).type).toBe('Polygon'); // bâtiment certifié du vendeur
     expect((m.to_outline as { type: string }).type).toBe('Polygon');   // contour repéré de l'acheteur
     expect(m).toMatchObject({ from_level: 3 });
+    expect('delivery_date' in m).toBe(true); // jour de livraison prévu (§68)
     expect(Object.keys(m).some((k) => /phone|code|floor|door|landmark/.test(k))).toBe(false);
   });
   it('hors du rayon, indisponible ou non livreur : rien', async () => {
@@ -60,6 +61,7 @@ describe('fiche de la mission acceptée', () => {
     await as(db, U.livreur, () => db.query('select fn_courier_accept($1)', [parcel]));
     const d = (await as(db, U.livreur, () => one<{ d: Detail }>('select fn_mission_detail($1) d', [parcel]))).d;
     expect(d.status).toBe('accepte');
+    expect('delivery_date' in (d as unknown as Record<string, unknown>)).toBe(true); // §68
     expect(d.pickup).toMatchObject({ name: 'Kadi Wax', phone: '224620000018', quartier: 'Coleah Domino', commune: 'Matam', code: 'GN-CKY-MAT-001', landmark: 'Face à la pharmacie', lat: SELLER.lat, lng: SELLER.lng });
     expect(d.dropoff).toMatchObject({ phone: '+224612000001', quartier: 'Coleah Domino', commune: 'Matam', code: 'GN-CKY-MAT-002', floor: '2', door: 'bleue', landmark: 'Près de la mosquée', lat: BUYER.lat, lng: BUYER.lng });
     expect((d.pickup.outline as { type: string }).type).toBe('Polygon');   // bâtiment certifié (HailandMap)

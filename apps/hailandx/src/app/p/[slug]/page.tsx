@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, PhotoSlot, Price, VerifiedMark } from '@hailandx/ui';
-import { ago, brandOf, discountPercent, formatGnf, onVacation, keyFacts, readAttributes, specRows } from '@hailandx/commerce';
+import { ago, brandOf, discountPercent, ficheLivraison, formatGnf, onVacation, keyFacts, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
 import { badgesOf } from '@/data/sample';
 import { getCatalog, trustFor, type ProductView } from '@/lib/catalog';
 import { pickOffers } from '@/lib/pickOffer';
@@ -13,6 +13,8 @@ import { BuyBar } from '@/components/BuyBar';
 import { CartButton } from '@/components/CartButton';
 import { SuiviCommande } from '@/components/SuiviCommande';
 import { ProductGallery, ReadMore } from '@/components/ProductGallery';
+import { Rassurance } from '@/components/Rassurance';
+import { BienvenueBandeau } from '@/components/BienvenueBandeau';
 
 interface Question { id: string; question: string; answer: string | null; answered_at: string | null; created_at: string; shops: { name: string } | null }
 interface Review { id: string; rating: number; comment: string | null; created_at: string }
@@ -32,6 +34,14 @@ async function extras(productId: string | undefined, shopSlug: string): Promise<
   return { questions: (qs.data as unknown as Question[]) ?? [], together: (bt.data as { product_id: string; orders: number }[]) ?? [], reviews: (rv.data as unknown as Review[]) ?? [] };
 }
 
+/** Prochain créneau de livraison de la Flotte (§64), lisible sans compte. Null si la base est injoignable. */
+async function fenetre(): Promise<DeliveryWindow | null> {
+  const sb = serverClient();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('fn_delivery_window');
+  return error || !data ? null : (data as DeliveryWindow);
+}
+
 type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ b?: string }> };
 
 
@@ -48,7 +58,9 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   const shop = cat.shops.find((x) => x.slug === p.shopSlug)!;
   const title = `${p.name} — ${formatGnf(p.priceGnf)}`;
   const intro = (p.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. Livré à votre porte en ≈ ${p.etaMinutes} min.`;
+  // Créneau réel de la Flotte (§64, §68) : l'ancien « ≈ 35 min » ne correspondait à aucune livraison possible.
+  const quand = ficheLivraison(await fenetre())?.quand;
+  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. ${quand ? `${quand}, à votre porte.` : 'Livré à votre porte par la Flotte Hailand.'}`;
   // Aperçu du lien (§54) : une carte 1200 × 630 générée par HailandX (photo entière, nom, prix, boutique), en JPEG léger.
   const page = `${HAILANDX_URL}/p/${p.slug}?b=${shop.slug}`;
   const image = { url: `${HAILANDX_URL}/p/${p.slug}/apercu?b=${shop.slug}`, width: 1200, height: 630, type: 'image/jpeg', alt: `${p.name} — ${formatGnf(p.priceGnf)}` };
@@ -74,7 +86,8 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
   const points = readAttributes(p.attributes).points;
   const left = (p.variants ?? []).reduce((n, v) => n + Math.max(0, v.stock), 0);
   const stockText = p.inStock === false ? 'Rupture de stock' : left > 0 && left <= 5 ? `Plus que ${left} en stock` : 'En stock';
-  const { questions, together: pairs, reviews } = await extras(p.productId, shop.slug);
+  const [{ questions, together: pairs, reviews }, win] = await Promise.all([extras(p.productId, shop.slug), fenetre()]);
+  const livraison = ficheLivraison(win);
   // Souvent achetés ensemble : seulement les produits de cette boutique.
   const together = pairs.flatMap((x) => { const o = cat.products.find((c) => c.productId === x.product_id && c.shopSlug === shop.slug); return o ? [{ ...o, orders: x.orders }] : []; });
   const answered = questions.filter((x) => x.answer);
@@ -84,6 +97,7 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-card pb-32">
+      <BienvenueBandeau />
       <header className="flex items-center justify-between gap-3 px-[18px] py-3">
         <Link href={`/b/${shop.slug}`} className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-ink font-display text-sm font-bold" style={{ color: shop.color }}>{shop.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={shop.logoUrl} alt="" className="h-full w-full object-cover" /> : shop.initials}</span>
@@ -116,9 +130,12 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
         </div>
       </div>
 
+      <Rassurance />
+
       <section aria-label="Livraison" className="mx-[18px] flex flex-col gap-1 rounded-2xl bg-bg px-4 py-3">
         <span className="flex items-baseline justify-between gap-2 text-[13.5px] font-extrabold"><span>Livraison à votre porte</span><FraisLivraison offerId={p.offerId} /></span>
-        <span className="text-[12.5px] font-semibold leading-snug text-muted">Par la Flotte Hailand, ≈ {p.etaMinutes} min après la préparation. Vous payez en ligne (argent bloqué jusqu’à la remise) ou en espèces au livreur.</span>
+        {livraison && <span className="text-[14px] font-extrabold text-ok">{livraison.quand}</span>}
+        <span className="text-[12.5px] font-semibold leading-snug text-muted">{livraison ? `Par la Flotte Hailand. ${livraison.detail.charAt(0).toUpperCase()}${livraison.detail.slice(1)}.` : 'Par la Flotte Hailand, pendant son créneau de livraison.'} Vous payez en ligne (argent bloqué jusqu’à la remise) ou en espèces au livreur.</span>
       </section>
 
       {facts.length > 0 && (
@@ -177,12 +194,13 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
       )}
 
       {/* Ce que garantit Hailand (remise par code, argent bloqué jusqu'à la remise, litige sous 48 h) et la politique de la boutique. */}
-      <section aria-labelledby="garanties" className="flex flex-col gap-2 px-[18px]">
-        <h2 id="garanties" className="text-sm font-extrabold">Livraison, paiement et retours</h2>
+      <section id="garanties" aria-labelledby="garanties-titre" className="flex scroll-mt-4 flex-col gap-2 px-[18px]">
+        <h2 id="garanties-titre" className="text-sm font-extrabold">Livraison, paiement et retours</h2>
         <dl className="flex flex-col divide-y divide-line-soft rounded-2xl border border-line-soft">
           {[
             ...(shop.place ? [['Expédié depuis', shop.place]] : []),
             ['Livraison', 'À la porte du bâtiment de votre adresse, frais selon la distance, affichés avant de commander.'],
+            ['Annulation', 'Gratuite tant qu’aucun livreur n’est parti chercher le colis ; ensuite, tout ou partie des frais de livraison reste dû au livreur.'],
             ['Paiement', 'En ligne, l’argent reste bloqué jusqu’à la remise ; ou en espèces au livreur.'],
             ['Remise', 'Seulement à vous, contre votre code à 4 chiffres, avec une photo de remise.'],
             ['Échange', shop.policy ?? 'Voir avec la boutique avant de commander.'],
