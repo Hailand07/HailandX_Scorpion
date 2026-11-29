@@ -11,7 +11,7 @@ import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
 import { directionsUrl, legCoords, meters, minutes, profileOf, type LngLat, type Route } from '@/lib/nav';
 import { NUIT } from '@/lib/hailandNuit';
-import { useHeight } from '@/lib/device';
+import { newMissionIds, playMissionAlert, unlockAlert, useHeight, useMissionAlert, useWakeLock } from '@/lib/device';
 import { FlotteMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { CTA, FLOAT_BTN, GHOST, MAP_AREA, Menu, SHEET, SheetHead, Stat, StopBadge, TOP_BAR, WARN, useWide } from '@/components/Frame';
 import { Ico } from '@/components/Icons';
@@ -63,6 +63,17 @@ export default function Home() {
   const { fix, error: geoError } = useGeo(courier?.status === 'valide' && courier.available);
   const lastPing = useRef(0);
   const [sheetRef, sheetH] = useHeight<HTMLElement>();
+  // Lot F (§73) : en service, l'écran reste allumé et une nouvelle mission sonne et vibre (le livreur n'a plus à surveiller l'écran).
+  const enServiceNow = courier?.status === 'valide' && courier.available;
+  useWakeLock(enServiceNow);
+  const alerte = useMissionAlert();
+  const seenMissions = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!enServiceNow || !fix) { seenMissions.current = null; return; }
+    const r = newMissionIds(seenMissions.current, missions.map((m) => m.parcel_id));
+    seenMissions.current = r.seen;
+    if (r.fresh.length && alerte.on) playMissionAlert();
+  }, [missions, enServiceNow, fix !== null, alerte.on]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadCourier = useCallback(async () => {
     if (!sb || !uid) return;
@@ -100,6 +111,7 @@ export default function Home() {
 
   async function toggle() {
     if (!courier) return;
+    if (!courier.available) unlockAlert(); // le toucher « Passer en service » autorise le son des alertes
     const { error } = await sb!.from('couriers').update({ available: !courier.available }).eq('user_id', courier.user_id);
     if (error) setMsg(error.message); else { setDetail(false); await loadCourier(); }
   }
@@ -198,7 +210,6 @@ export default function Home() {
     );
   }
 
-  const room = courier.cash_limit_gnf - courier.cash_balance_gnf;
   const current = mine[0];
   const enService = courier.available;
   // La mission ouverte doit rester celle choisie : si elle disparaît (prise par un autre livreur), on revient à la liste.
@@ -230,6 +241,7 @@ export default function Home() {
             <div className={capsule}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-lime shadow-[0_0_0_4px_rgba(200,242,90,.2)]" aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{fix ? `${missions.length} mission${missions.length > 1 ? 's' : ''} proche${missions.length > 1 ? 's' : ''} · ${formatGnf(courierGainGnf(today.fees, share))}` : 'Recherche de votre position…'}</span></span>
+              <button type="button" onClick={alerte.toggle} aria-pressed={alerte.on} aria-label={alerte.on ? 'Couper l’alerte des nouvelles missions' : 'Activer l’alerte des nouvelles missions'} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-night-line bg-night ${alerte.on ? 'text-lime' : 'text-night-muted'}`}>{alerte.on ? Ico.sound(17) : Ico.mute(17)}</button>
               <button type="button" onClick={toggle} className="h-9 shrink-0 rounded-xl border border-night-line bg-night px-3 text-[12.5px] font-extrabold">Pause</button>
             </div>
           ) : (
@@ -238,7 +250,7 @@ export default function Home() {
         </div>
         {!open && returns.map((r) => (
           <div key={r.parcel_id} role="alert" className="flex flex-col gap-2 rounded-2xl bg-[#3a1a1a] px-4 py-3.5 text-[#ffd9d2] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
-            <span className="text-[11.5px] font-extrabold tracking-[0.04em]">COLIS ANNULÉ PAR LE CLIENT</span>
+            <span className="text-[11.5px] font-extrabold tracking-[0.04em]">COLIS À RAPPORTER À LA BOUTIQUE</span>
             <span className="text-[14px] font-extrabold">Rapportez-le à {r.shop_name}{r.courier_gnf > 0 ? ` · ${formatGnf(r.courier_gnf)} vous sont dus` : ''}</span>
             <span className="flex gap-2">
               {r.shop_lat !== null && r.shop_lng !== null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${r.shop_lat},${r.shop_lng}`} target="_blank" rel="noreferrer" className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#ffd9d2]/40 text-[13px] font-extrabold">Itinéraire</a>}
@@ -264,9 +276,8 @@ export default function Home() {
             <div className="flex gap-2">
               <Stat label="Livraisons" value={String(today.count)} />
               <Stat label="Distance" value={`${today.km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`} />
-              <Stat label="Espèces à reverser" value={short(courier.cash_balance_gnf)} accent={courier.cash_balance_gnf > 0} />
             </div>
-            {room <= 0 && <p className={WARN}>{Ico.wallet(18)}Plafond d’espèces atteint ({formatGnf(courier.cash_limit_gnf)}) : reversez vos espèces à Hailand avant une mission payable à la livraison.</p>}
+            <Especes balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} />
             <button type="button" onClick={toggle} className={cta}>{Ico.bolt(20)}Passer en service</button>
             <p className="text-center text-[12.5px] font-semibold text-night-muted">Les missions proches apparaissent dès que vous êtes en service. Votre position n’est partagée que pendant le service.</p>
             {/* §60 : hors service seulement, pour ne jamais gêner une mission. */}
@@ -277,7 +288,7 @@ export default function Home() {
         {enService && !open && (
           <>
             <div className="flex items-baseline justify-between"><h1 className="font-display text-[18px] font-semibold">Missions proches</h1>{missions.length > 1 && <span className="text-[12.5px] font-bold text-night-muted">{missions.length} disponibles</span>}</div>
-            {room <= 0 && <p className={WARN}>{Ico.wallet(18)}Plafond d’espèces atteint : reversez vos espèces avant une mission payable à la livraison.</p>}
+            {courier.cash_balance_gnf > 0 && <Especes balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
             {!fix && <p className="text-[13.5px] font-medium text-night-muted">Recherche de votre position… Autorisez la localisation pour voir les missions autour de vous.</p>}
             {fix && missions.length === 0 && (
               <div className="flex items-center gap-3">
@@ -336,5 +347,29 @@ function JourLivraison({ jour, heures }: { jour: string; heures: { debut: string
     <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${later ? 'bg-night-line text-night-muted' : 'bg-lime/15 text-lime'}`}>
       {later ? 'À livrer ' : 'À livrer · '}{missionJourTexte(jour, heures)?.replace(/^./, (c) => (later ? c.toLowerCase() : c))}
     </span>
+  );
+}
+
+/**
+ * Espèces en main (lot F, §73) : jauge vers le plafond (500 000 GNF par défaut, réglé par l'équipe). À 80 % : prévenir ;
+ * plafond atteint : plus de mission payable à la livraison avant d'avoir reversé l'argent à Hailand (Console → Livreurs).
+ */
+function Especes({ balance, limit, compact = false }: { balance: number; limit: number; compact?: boolean }) {
+  const ratio = limit > 0 ? Math.min(balance / limit, 1) : 1;
+  const full = balance >= limit;
+  const tone = full ? 'bg-[#ff8a75]' : ratio >= 0.8 ? 'bg-amber' : 'bg-lime';
+  return (
+    <div className="flex flex-col gap-2 rounded-[18px] border border-night-line bg-night px-3.5 py-3">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-[12.5px] font-bold text-night-muted">Espèces à reverser à Hailand</span>
+        <span className="text-[13.5px] font-extrabold tabular-nums">{formatGnf(balance)}<span className="font-bold text-night-muted"> / {formatGnf(limit)}</span></span>
+      </span>
+      <span className="h-2 overflow-hidden rounded-full bg-night-line" role="progressbar" aria-label="Espèces en main par rapport au plafond" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={balance}>
+        <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${Math.round(ratio * 100)}%` }} />
+      </span>
+      {full ? <span className="text-[12.5px] font-bold leading-snug text-[#ffb4a8]">Plafond atteint : reversez vos espèces à l’équipe Hailand pour recevoir à nouveau des missions payables à la livraison.</span>
+        : ratio >= 0.8 ? <span className="text-[12.5px] font-bold leading-snug text-amber">Encore {formatGnf(limit - balance)} avant le plafond : pensez à reverser vos espèces.</span>
+        : !compact && balance === 0 ? <span className="text-[12.5px] font-semibold text-night-muted">Rien à reverser.</span> : null}
+    </div>
   );
 }

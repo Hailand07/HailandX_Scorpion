@@ -72,6 +72,9 @@ begin
   end;
   insert into public.sms_outbox (kind, parcel_id, order_id, to_phone, body) values (p_kind, p.id, o.id, phone, left(body, 320))
   on conflict (parcel_id, kind) do nothing;
+exception when others then
+  -- Un SMS ne doit jamais bloquer un retrait, une position ou une confirmation : en cas de souci, il est simplement omis.
+  raise warning 'sms_enqueue(%, %) : %', p_parcel, p_kind, sqlerrm;
 end $$;
 
 create or replace function private.sms_on_parcel_status() returns trigger

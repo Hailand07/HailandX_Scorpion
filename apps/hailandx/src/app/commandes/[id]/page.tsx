@@ -32,6 +32,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const [order, setOrder] = useState<Order | null>(null);
   const [parcels, setParcels] = useState<Parcel[]>([]);
   const [codes, setCodes] = useState<Record<string, string>>({});
+  const [incidents, setIncidents] = useState<Record<string, { absent_started_at: string | null; incident_kind: string | null }>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [scanFor, setScanFor] = useState<string | null>(null);
@@ -69,6 +70,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
     }
     const list = ((p.data as unknown as Parcel[]) ?? []).map((x) => ({ ...x, cancel_courier_gnf: kept.get(x.id)?.cancel_courier_gnf ?? 0, cancel_provider_gnf: kept.get(x.id)?.cancel_provider_gnf ?? 0 }));
     setParcels(list);
+    // Incidents à la porte (§73) : attente « client absent », motif d'un retour. Lu à part, sans bloquer la page (§56).
+    const inc = await sb.from('parcels').select('id,absent_started_at,incident_kind').eq('order_id', id);
+    if (!inc.error) setIncidents(Object.fromEntries(((inc.data as { id: string; absent_started_at: string | null; incident_kind: string | null }[] | null) ?? []).map((r) => [r.id, r])));
     const c: Record<string, string> = {};
     await Promise.all(list.filter((x) => x.status !== 'annule' && x.status !== 'remis').map(async (x) => { const r = await sb.rpc('fn_my_handover_code', { p_parcel: x.id }); if (typeof r.data === 'string') c[x.id] = r.data; }));
     setCodes(c);
@@ -110,6 +114,11 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 )}
                 {idx >= 0 && <p className="text-[13px] font-medium text-muted">{STEPS[idx]!.help}</p>}
                 {slot && (p.status === 'attente_vendeur' || p.status === 'prepare' || p.status === 'mission_proposee' || p.status === 'accepte') && <p className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13px] font-extrabold">Livraison prévue {slot}</p>}
+                {p.status === 'retire' && incidents[p.id]?.absent_started_at && (
+                  <p role="alert" className="rounded-2xl bg-amber-soft px-3.5 py-3 text-[13.5px] font-extrabold leading-snug text-[#6b5317]">
+                    Le livreur est devant chez vous. Il attend jusqu’à {new Date(Date.parse(incidents[p.id]!.absent_started_at!) + 10 * 60_000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : sortez avec votre code de remise, sinon le colis repart à la boutique.
+                  </p>
+                )}
                 {['accepte', 'retire'].includes(p.status) && <LivreurEnRoute retire={p.status === 'retire'} />}
                 {['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
                 {['remis', 'litige'].includes(p.status) && <ProofPhoto parcelId={p.id} />}
@@ -132,7 +141,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
                 {p.shops?.whatsapp && !['remis', 'annule'].includes(p.status) && (
                   <a href={`https://wa.me/${p.shops.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Bonjour ${p.shops.name}, j’ai passé une commande sur HailandX.`)}`} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-2xl border border-line text-[13.5px] font-extrabold">Écrire au vendeur sur WhatsApp</a>
                 )}
-                {p.status === 'annule' && p.cancel_reason && <p className="rounded-2xl bg-sand px-3 py-2.5 text-[12.5px] font-bold">Annulé {p.cancelled_by === 'vendeur' ? 'par la boutique' : p.cancelled_by === 'equipe' ? 'par l’équipe Hailand' : ''} : « {p.cancel_reason} »{order.payment_method === 'orange_money' ? ' — vous êtes remboursé.': ''}</p>}
+                {p.status === 'annule' && p.cancel_reason && <p className="rounded-2xl bg-sand px-3 py-2.5 text-[12.5px] font-bold">{incidents[p.id]?.incident_kind ? 'Livraison impossible' : `Annulé ${p.cancelled_by === 'vendeur' ? 'par la boutique' : p.cancelled_by === 'equipe' ? 'par l’équipe Hailand' : ''}`} : « {p.cancel_reason} »{order.payment_method === 'orange_money' ? ' — vous êtes remboursé.': ''}</p>}
                 {codes[p.id] && (p.status === 'accepte' || p.status === 'retire') && (
                   <div className="flex flex-col items-center gap-1 rounded-2xl bg-lime px-4 py-3">
                     <span className="text-[12px] font-extrabold">Code de remise — à donner au livreur à la porte</span>
