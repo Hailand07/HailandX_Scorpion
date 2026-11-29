@@ -5,7 +5,7 @@ import { relancerSms } from '@hailandx/kit';
 import { btn, PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 
 interface Sms { id: string; kind: string; to_phone: string; body: string; status: string; attempts: number; error: string | null; created_at: string; sent_at: string | null }
-const KIND: Record<string, string> = { en_route: 'Colis en route (code)', proche: 'Livreur à 10 min', vendeur: 'Vendeur : commande confirmée' };
+const KIND: Record<string, string> = { en_route: 'Colis en route (code)', proche: 'Livreur à 10 min', attente: 'Livreur devant la porte', vendeur: 'Vendeur : commande confirmée' };
 const STATUS: Record<string, [string, string]> = {
   a_envoyer: ['En attente', 'bg-sand'], envoi: ['Envoi…', 'bg-sand'], envoye: ['Envoyé', 'bg-ok-soft text-ok'], simule: ['Simulé (essai)', 'bg-blue-soft text-blue-ink'],
   echec: ['Échec, nouvel essai', 'bg-amber-soft text-[#7a5500]'], abandonne: ['Abandonné', 'bg-[#fde8e4] text-[#a3321f]'],

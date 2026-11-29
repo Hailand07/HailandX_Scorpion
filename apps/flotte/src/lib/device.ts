@@ -75,3 +75,51 @@ export function useHeight<T extends HTMLElement>(): [(el: T | null) => void, num
   useEffect(() => () => obs.current?.disconnect(), []);
   return [ref, h];
 }
+
+const ALERT_KEY = 'flotte-alerte';
+let audio: AudioContext | null = null;
+
+/**
+ * Le navigateur ne joue un son qu'après un geste : on prépare le son au toucher « Passer en service » (lot F, §73).
+ * Sans prise en charge, rien ne se passe.
+ */
+export function unlockAlert() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    audio ??= new Ctx();
+    if (audio.state === 'suspended') void audio.resume();
+  } catch { /* pas de son sur cet appareil */ }
+}
+
+/** Deux notes montantes + vibration courte-courte : « une mission vient d'arriver », audible dans la poche. */
+export function playMissionAlert() {
+  try { navigator.vibrate?.([220, 120, 220]); } catch { /* pas de vibreur */ }
+  const ctx = audio;
+  if (!ctx || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  [[880, 0], [1320, 0.18]].forEach(([f, d]) => {
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f!;
+    g.gain.setValueAtTime(0.0001, t + d!); g.gain.exponentialRampToValueAtTime(0.5, t + d! + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d! + 0.3);
+    o.connect(g).connect(ctx.destination); o.start(t + d!); o.stop(t + d! + 0.32);
+  });
+}
+
+/** Alerte des nouvelles missions, activée par défaut ; le livreur peut la couper (mémorisé sur l'appareil). */
+export function useMissionAlert() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { try { setOn(localStorage.getItem(ALERT_KEY) !== '0'); } catch { /* navigation privée */ } }, []);
+  const toggle = useCallback(() => setOn((v) => { try { localStorage.setItem(ALERT_KEY, v ? '0' : '1'); } catch { /* */ } if (!v) unlockAlert(); return !v; }), []);
+  return { on, toggle };
+}
+
+/**
+ * Nouvelles missions (identifiants jamais vus depuis le passage en service) : la première liste ne sonne pas, les suivantes oui.
+ * Fonction pure, testée (`device.test.ts`).
+ */
+export function newMissionIds(seen: Set<string> | null, ids: string[]): { fresh: string[]; seen: Set<string> } {
+  if (!seen) return { fresh: [], seen: new Set(ids) };
+  const fresh = ids.filter((id) => !seen.has(id));
+  return { fresh, seen: new Set([...seen, ...ids]) };
+}

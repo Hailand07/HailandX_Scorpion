@@ -14,6 +14,7 @@ import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, haversi
 import { FlotteMap, hasMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { NUIT } from '@/lib/hailandNuit';
 import { Ico, TurnIcon } from '@/components/Icons';
+import { Incident } from '@/components/Incident';
 import { FLOAT_BTN, MAP_AREA, SHEET, SheetHead, StopBadge, WARN, useWide } from '@/components/Frame';
 
 interface Stop {
@@ -437,6 +438,11 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                   <button type="submit" disabled={busy || code.length !== 4 || left === 0 || !shot} className={cta}>{busy ? 'Envoi et vérification…' : code.length !== 4 ? 'Saisissez le code' : !shot ? 'Prenez la photo' : 'Valider la remise'}</button>
                   <p className="text-center text-[12px] font-semibold text-night-muted">{left === 0 ? 'Colis verrouillé : contactez l’équipe Hailand.' : info.handover_failures > 0 ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Le client voit ce code dans son suivi de commande ; il peut aussi scanner lui-même le QR du colis.'}</p>
                 </form>
+                {left > 0 && (
+                  <Incident sb={sb!} parcelId={id} courierId={session!.user.id} shopName={info.pickup.name ?? 'la boutique'} buyerPhone={info.dropoff.phone} contactPhone={info.dropoff.contact_phone ?? null}
+                    ping={async () => { if (fix) await sb!.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }); }}
+                    onDone={(text) => { voice.say('Colis à rapporter à la boutique.', true); setMsg({ tone: 'ok', text }); setTimeout(() => { window.location.href = '/'; }, 2500); }} />
+                )}
               </>
             )}
             <button type="button" onClick={() => { setFollow(true); setMode('guidage'); }} className="h-10 shrink-0 text-[13px] font-bold text-night-muted">Reprendre le guidage</button>

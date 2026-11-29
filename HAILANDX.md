@@ -619,6 +619,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §70 : migration `2026-12-01_appel_confirmation.sql` **appliquée en production** (accord du fondateur ; fonctions vérifiées avant et après). ⚠️ Tant que la PR du lot C n'est pas fusionnée, la Console n'a pas la page « Commandes à confirmer » : les nouvelles commandes attendent. |
 | 2026-12-01 | §71 : **lot D** — récapitulatif ligne par ligne avant de payer, bouton « Lancer la commande », reçu imprimable ou en PDF, règles d'annulation et de retour selon la catégorie (fiche, récapitulatif, reçu). |
 | 2026-12-02 | §72 : **lot E** — SMS de livraison mis en file par la base (code de remise au départ du colis, « livreur à 10 min », vendeur à la confirmation), envoi par Twilio ou « simulé », distance et arrivée du livreur dans le suivi, page Console « SMS de livraison », position de mission toutes les 10 s ; SMS « préparez-la » au paiement retiré pour une commande à confirmer. Migration `2026-12-02_sms_suivi.sql` ✅ appliquée le 2026-11-29 (7 fonctions identiques au dépôt). Twilio pas encore branché (variables absentes de Vercel). |
+| 2026-12-03 | §73 : **lot F** — Flotte autonome : alerte son + vibration des nouvelles missions, écran allumé en service, jauge des espèces à reverser, position filtrée et lissée, incidents à la porte (client absent avec attente de 10 min et SMS, colis refusé ou abîmé avec motif et photo, retour à la boutique), page Console « Incidents de livraison ». Migration `2026-12-03_incidents_livraison.sql` ⏳ à appliquer. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1541,7 +1542,7 @@ D'après la page « Paiement » du fondateur (§68). Aucune migration.
 Tests : `retours.test.ts`.
 ⏳ Le SMS « le livreur est à 10 min » annoncé dans le suivi arrive au lot E.
 
-## 72. Lot E « Suivi et SMS » (2026-12-02) — ✅ code et tests ; ⏳ migration à appliquer (accord du fondateur) ; ⏳ fournisseur de SMS à brancher
+## 72. Lot E « Suivi et SMS » (2026-12-02) — ✅ code et tests ; ✅ migration appliquée en production (2026-11-29) ; ⏳ fournisseur de SMS à brancher
 
 Décision du fondateur (§68) : le client reçoit son **code de remise par SMS** et un SMS quand le livreur est **à 10 minutes** ; le suivi montre où est le livreur.
 - **File des SMS dans la base** (migration `2026-12-02_sms_suivi.sql`, ✅ **appliquée** avec l'accord du fondateur ; une erreur de mise en file est seulement signalée, elle ne bloque jamais un retrait, une position ou une confirmation) : table `sms_outbox`, un SMS par colis et par sorte, 160 caractères (alphabet GSM : é, è, à) :
@@ -1553,3 +1554,23 @@ Décision du fondateur (§68) : le client reçoit son **code de remise par SMS**
 - **Console** → **SMS de livraison** : ce qui est parti, en attente, simulé ou en échec, et « Envoyer ceux en attente ».
 - ⚠️ **Constaté le 2026-12-02** : les variables `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` **n'existent pas** dans le projet Vercel `hailandx-scorpion` : aucun SMS n'est parti jusqu'ici (ni ceux du §51). À ajouter par le fondateur (compte Twilio, expéditeur autorisé pour la Guinée), puis redéployer.
 Tests : `sms.test.ts` (5 scénarios : rien avant le retrait, SMS en route avec le code, « proche » une seule fois, file fermée aux applications et essais, formats de numéro), `confirmation.test.ts` (SMS du vendeur à la confirmation), `suivi.test.ts`, `sms.test.ts` (application : texte « à confirmer »). Scripts de remise à zéro : `sms_outbox` sauvegardée puis vidée.
+
+## 73. Lot F « Flotte autonome » (2026-12-03) — ✅ code et tests ; ⏳ migration à appliquer (accord du fondateur) ; ⚠️ à essayer sur téléphone
+
+Décision du fondateur (§68) : le livreur termine seul une course, sans appeler l'équipe ; il ne rate plus une mission.
+- **Alerte des nouvelles missions** (accueil Flotte, en service) : deux notes + vibration courte-courte quand une mission apparaît (la première liste ne sonne pas). Le son est autorisé par le toucher « Passer en service » (règle des navigateurs). Bouton haut-parleur dans la capsule « En service » pour couper/remettre (mémorisé sur l'appareil). `lib/device.ts` : `unlockAlert`, `playMissionAlert`, `useMissionAlert`, `newMissionIds`.
+- **Écran allumé** pendant tout le service (Screen Wake Lock, déjà utilisé pendant le guidage).
+- **Espèces à reverser** : jauge vers le plafond (`couriers.cash_limit_gnf`, 500 000 GNF par défaut) sur « Ma journée » et, s'il y a de l'argent en main, sur « Missions proches » ; ambre à 80 %, rouge au plafond avec la consigne (reverser à l'équipe, Console → Livreurs).
+- **Position fiable** (`lib/fix.ts`, utilisé par `useGeo`) : mesure imprécise (> 80 m) ignorée tant qu'une bonne de moins de 30 s existe ; saut impossible (> 40 m/s, au-delà des deux précisions) écarté ; après 3 refus de suite on repart de la nouvelle mesure ; lissage (Kalman simplifié) à l'arrêt ou au pas, aucun lissage au-delà de 11 km/h pour ne pas retarder le guidage.
+- **Incidents à la porte** (remise, sous le formulaire du code ; `components/Incident.tsx`) — migration `2026-12-03_incidents_livraison.sql` :
+  - **Client absent** : à l'adresse (même contrôle de position que la remise, 150 m), « Le client est absent » lance l'attente (`fn_courier_absent_start`) ; le client reçoit une notification et un **SMS `attente`** (« le livreur est devant chez vous… il attend 10 min… Code : 1234 ») ; compte à rebours de **10 min** (`settings.absent_attente_min`), appels du client et de la personne sur place à portée ; ensuite « Rapporter le colis à la boutique ». Le client voit dans son suivi « Le livreur est devant chez vous. Il attend jusqu'à 14:32 ».
+  - **Colis refusé** (motifs : ne veut plus, ne correspond pas, ne peut pas payer, autre) ou **abîmé** (description) : motif + **photo** obligatoires (stockage privé `hx-preuves`, même chemin que la preuve de remise).
+  - `fn_courier_incident` annule le colis et le confie au livreur pour le retour (`return_courier_id` ; bannière « Colis à rapporter à la boutique » puis « Rendu à la boutique », inchangés depuis §45) :
+    - **absent / refusé** = annulation par l'acheteur colis en route (§45) : déplacement du livreur payé (100 % des frais), retenu sur le remboursement d'un paiement en ligne ; commande en espèces → Hailand paie le livreur et le paiement à la livraison est suspendu 30 jours ; stock remis en rayon ;
+    - **abîmé** = annulation « équipe » : client remboursé en entier, **pas d'indemnité automatique** pour le livreur, stock non remis ; l'équipe est prévenue. 💡 À confirmer par le fondateur : qui paie un colis abîmé (livreur, boutique ou Hailand) se décide pour l'instant au cas par cas, photo à l'appui.
+  - Messages exacts (« Livraison impossible : vous étiez absent », « Client absent : colis rapporté »…) envoyés par `fn_courier_incident` ; `notify_parcel_events` (reprend 2026-11-05) n'envoie plus « annulé par le client » pour un incident.
+  - **Console → Incidents de livraison** : liste avec photo et motif. Console → SMS : nouvelle sorte « Livreur devant la porte ».
+- **Base partagée** : colonnes `parcels.absent_started_at`, `incident_kind` (`absent` / `refuse` / `abime`), `incident_note`, `incident_photo`, `incident_at` ; réglage `absent_attente_min` ; `sms_outbox.kind` accepte `attente`. Aucune suppression. Rien à changer dans HailandMap et NavigationX.
+- Vérifié avant d'écrire la migration : `notify_parcel_events` en production a la même logique que le dépôt (copie appliquée sans les commentaires).
+
+Tests : `incidents.test.ts` (7 scénarios : loin de l'adresse, attente unique + SMS, rapport refusé avant 10 min, absent après 10 min avec argent et stock, motif et photo obligatoires, refus en espèces → suspension, abîmé → remboursement total), `fix.test.ts` (6), `device.test.ts`, `paiement.test.ts` (liste des réglages). Suite complète : 475 tests ✅.
