@@ -19,6 +19,8 @@ import { FLOAT_BTN, MAP_AREA, SHEET, SheetHead, StopBadge, WARN, useWide } from 
 interface Stop {
   name?: string; phone: string | null; lat: number; lng: number; quartier: string | null; commune: string | null; code: string | null; level: number;
   landmark: string | null; floor: string | null; door: string | null; photo?: string | null; located_by?: string | null; fixed?: boolean; accuracy_m?: number | null; outline: GeoJSON.Geometry | null;
+  /** Personne joignable sur place, quand le client a montré l'adresse sur la carte sans y être (§69). */
+  contact_phone?: string | null;
 }
 interface Detail { status: 'accepte' | 'retire'; delivery_date?: string | null; fee_gnf: number; distance_km: number; cod_amount_gnf: number; handover_failures: number; pickup: Stop; dropoff: Stop }
 type Mode = 'apercu' | 'guidage' | 'arrivee';
@@ -418,6 +420,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                   ? <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed text-lime">Point de remise corrigé à votre position.</p>
                   : <button type="button" onClick={fixDropoff} disabled={busy || !fix} className={ghost}>Je suis à la bonne porte, le point est faux</button>}
                 {buyerTel && <a href={buyerTel} className={ghost}>{Ico.phone(18)}Appeler le client · {formatGnPhone(buyerTel.slice(4))}</a>}
+                {info.dropoff.contact_phone && <a href={telHref(info.dropoff.contact_phone) ?? undefined} className={ghost}>{Ico.phone(18)}Appeler la personne sur place · {formatGnPhone(info.dropoff.contact_phone)}</a>}
                 <form onSubmit={handover} className="flex flex-col gap-3">
                   <label htmlFor="code-remise" className="text-[13.5px] font-extrabold">1. Code à 4 chiffres donné par le client</label>
                   <input id="code-remise" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="• • • •" disabled={left === 0}
@@ -456,6 +459,7 @@ function StopCard({ letter, title, stop, heading, leg, callLabel, showPlace = tr
         {showPlace && <span className="text-[13px] font-semibold text-night-text/85">{place(stop)}</span>}
         {(stop.code || letter === 'D') && <span className="text-[12.5px] font-semibold text-night-muted">{stop.code ? `Code ${stop.code}` : 'Sans code'}{letter === 'D' ? ` · ${LEVEL[stop.level] ?? ''}` : ''}</span>}
         {extra && <span className="text-[12.5px] font-semibold text-night-muted">{letter === 'R' ? 'Repère : ' : ''}{extra}</span>}
+        {stop.contact_phone && <a href={telHref(stop.contact_phone) ?? undefined} className="mt-1 w-fit rounded-full bg-lime/15 px-2.5 py-1 text-[12px] font-extrabold text-lime">Personne sur place · {formatGnPhone(stop.contact_phone)}</a>}
       </div>
       {tel && <a href={tel} aria-label={callLabel} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-night-line">{Ico.phone(18)}</a>}
     </article>

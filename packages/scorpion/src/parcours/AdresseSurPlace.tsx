@@ -12,6 +12,8 @@ import { useGpsAcquisition } from './useGpsAcquisition';
 import { clearDraft, clearResume, markResume, peekResume, readDraft, writeDraft } from '../parcoursDraft';
 import { DeclarationError, effectiveLevelOf, myDeclarations, resolveAdminAddress, submitDeclaration, type AdminAddress, type DeclarationRecord, type DeclaredLevel, type LocatedBy, type SubmitInput, TEMPORARY_DAYS, temporaryUntil } from './declarations';
 import { Ico, LevelBadge } from './ui';
+import { hailandCodeShareText, satelliteSnapshotUrl } from '../snapshot';
+import { normalizeGnPhone } from '@hailandx/commerce';
 
 type Step = 'guide' | 'acquire' | 'detect' | 'free' | 'info' | 'done';
 
@@ -51,6 +53,11 @@ export interface AdresseSurPlaceProps {
   photoUrl?: (path: string) => string | null;
   /** Faux : pas de « Je ne suis pas sur place » (le lien de localisation s'utilise sur place). Vrai par défaut. */
   allowRemote?: boolean;
+  /**
+   * Le client a répondu « je n'y suis pas » et choisi de placer le point lui-même (§69) : le parcours s'ouvre directement sur la carte
+   * (désignation à distance), puis demande le numéro d'une personne sur place.
+   */
+  startRemote?: boolean;
 }
 
 const BUILDING_TYPES = [
@@ -69,7 +76,7 @@ const chip = (on: boolean) => `flex h-11 items-center gap-1.5 rounded-full borde
  * facultatives → adresse prête. Écrit une ligne de `declarations` (niveau 1 ou 2, ou rattachement à un bâtiment certifié) ;
  * ne certifie jamais rien et n'écrit jamais dans `buildings`.
  */
-export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usage, guide, done, onDone, onClose, uploadPhoto, submit: customSubmit, allowRemote = true, temporary = false, draftKey, photoUrl }) => {
+export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usage, guide, done, onDone, onClose, uploadPhoto, submit: customSubmit, allowRemote = true, temporary = false, draftKey, photoUrl, startRemote = false }) => {
   // Brouillon repris (une seule lecture, au montage) : on revient directement à l'étape « infos ».
   const [draft] = useState(() => (draftKey ? readDraft(draftKey) : null));
   const [homes, setHomes] = useState<DeclarationRecord[]>([]);
@@ -77,13 +84,14 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
   // Retour après rechargement pour autoriser la localisation (iPhone, §66) : la recherche de position reprend tout de suite.
   const [resumed] = useState(() => (!draft && draftKey ? peekResume(draftKey) : null));
   useEffect(() => { if (draftKey) clearResume(draftKey); }, [draftKey]);
-  const [step, setStep] = useState<Step>(draft ? 'info' : resumed ? 'acquire' : 'guide');
+  const remoteStart = startRemote && !draft && !resumed;
+  const [step, setStep] = useState<Step>(draft ? 'info' : resumed ? 'acquire' : remoteStart ? 'free' : 'guide');
   const [attempt, setAttempt] = useState(0);
   // Tentatives GPS terminées (on les garde toutes : la meilleure est retenue, deux qui s'accordent se confirment).
   const [attempts, setAttempts] = useState<GpsSummary[]>([]);
   const [cause, setCause] = useState<RetryCause | null>(null);
   // Désignation libre : sur place mais GPS écarté (`hors_cercle`), ou pas sur place (`a_distance`, clients seulement).
-  const [locatedBy, setLocatedBy] = useState<LocatedBy>(draft?.locatedBy ?? 'gps');
+  const [locatedBy, setLocatedBy] = useState<LocatedBy>(draft?.locatedBy ?? (remoteStart ? 'a_distance' : 'gps'));
   const [freeStart, setFreeStart] = useState<[number, number]>(CONAKRY);
   /**
    * Photo du portail : envoyée DÈS qu'elle est choisie (pas à l'enregistrement), pour que le résultat se voie tout de suite :
@@ -120,6 +128,9 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
   const [floor, setFloor] = useState(draft?.floor ?? '');
   const [door, setDoor] = useState(draft?.door ?? '');
   const [landmark, setLandmark] = useState(draft?.landmark ?? '');
+  // Adresse montrée à distance (§69) : numéro d'une personne joignable sur place, pour que le livreur trouve la porte.
+  const [contact, setContact] = useState(typeof draft?.extra?.contact === 'string' ? draft.extra.contact : '');
+  const needContact = usage === 'client' && locatedBy === 'a_distance';
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [record, setRecord] = useState<DeclarationRecord | null>(null);
@@ -127,8 +138,8 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
   useEffect(() => {
     if (!draftKey || step !== 'info' || !gps) return;
     writeDraft(draftKey, { gps, polygon, osmId, tapPoint, certifiedId, admin: admin as Record<string, unknown>, level, locatedBy, label, buildingType, floor, door, landmark,
-      gatePath: gate?.status === 'ok' ? gate.path ?? null : null, extra: { temporary } });
-  }, [draftKey, step, gps, polygon, osmId, tapPoint, certifiedId, admin, level, locatedBy, label, buildingType, floor, door, landmark, gate, temporary]);
+      gatePath: gate?.status === 'ok' ? gate.path ?? null : null, extra: { temporary, contact, remote: startRemote } });
+  }, [draftKey, step, gps, polygon, osmId, tapPoint, certifiedId, admin, level, locatedBy, label, buildingType, floor, door, landmark, gate, temporary, contact, startRemote]);
   /** Fermer le parcours efface le brouillon : on ne reprend que ce qui a été interrompu malgré soi. */
   const close = () => { if (draftKey) clearDraft(draftKey); onClose(); };
 
@@ -154,6 +165,9 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
     }
     setStep('free');
   };
+  // Ouverture directe sur la carte (« je placerai le point moi-même ») : la carte part de la position approximative du téléphone.
+  useEffect(() => { if (remoteStart) startFree('a_distance'); /* une seule fois, au montage */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const anchorOf = (g: GeoJSON.Polygon) => pointOnFeature({ type: 'Feature', properties: {}, geometry: g }).geometry.coordinates as [number, number];
   // Même règle que NavigationX : bâtiment certifié → rattachement demandé à la base ; contour OSM → niveau 2 ; sinon niveau 1.
   const applyDetection = (d: Detection) => {
@@ -184,6 +198,8 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
 
   const submit = async (withDetails: boolean) => {
     if (!gps) return;
+    const contactPhone = needContact ? normalizeGnPhone(contact) : null;
+    if (needContact && !contactPhone) { setSaveError('Indiquez le numéro guinéen d’une personne qui sera à cette adresse : le livreur l’appellera pour trouver la porte.'); return; }
     setSaving(true); setSaveError('');
     try {
       // La photo du portail est facultative : si son envoi échoue, l'adresse est quand même enregistrée.
@@ -192,6 +208,7 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
         locatedBy,
         gatePhotoPath,
         ...(temporary ? { temporaryUntil: temporaryUntil() } : {}),
+        ...(contactPhone ? { contactPhone } : {}),
         gps: gps.lngLat,
         accuracy: gps.accuracy,
         osmPolygonId: level === 2 ? osmId : null,
@@ -208,6 +225,12 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
   };
 
   const n = attempt + 1; // numéro de la tentative en cours ou à venir
+  // Localisation refusée puis autorisée dans les réglages : sur iPhone, Safari garde le refus tant que la page n'est pas rechargée.
+  // On recharge donc la page (la page hôte rouvre le parcours, déjà sur la recherche de position) — sur Android aussi, c'est sans risque.
+  const reloadForPermission = () => {
+    if (draftKey) markResume(draftKey, { temporary });
+    window.location.reload();
+  };
   if (step === 'guide') {
     const alternatives = [
       // Après deux essais sans résultat sûr : montrer son bâtiment sans le GPS (toujours sur place).
@@ -215,14 +238,8 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
       // Pas sur place : réservé aux adresses de livraison (une boutique se repère toujours sur place, avant la visite de l'agent).
       ...(usage === 'client' && allowRemote ? [{ label: 'Je ne suis pas sur place', onClick: () => startFree('a_distance') }] : []),
     ];
-    return <RegistrationGuide {...guide} guidance={guidanceFor(n, cause)} attempt={n} alternatives={alternatives} onStart={() => setStep('acquire')} onClose={close} />;
+    return <RegistrationGuide {...guide} guidance={guidanceFor(n, cause)} attempt={n} alternatives={alternatives} onStart={() => setStep('acquire')} onClose={close} onPermissionRetry={draftKey ? reloadForPermission : undefined} />;
   }
-  // Localisation refusée puis autorisée dans les réglages : sur iPhone, Safari garde le refus tant que la page n'est pas rechargée.
-  // On recharge donc la page (la page hôte rouvre le parcours, déjà sur la recherche de position) — sur Android aussi, c'est sans risque.
-  const reloadForPermission = () => {
-    if (draftKey) markResume(draftKey, { temporary });
-    window.location.reload();
-  };
   if (step === 'acquire') return <GpsAcquisitionView acq={acq} attempt={n} onContinue={startDetection} onRetry={(why) => { if (acq.help?.problem === 'refuse' && draftKey) { reloadForPermission(); return; } const sm = acq.summary; if (sm) setAttempts((l) => [...l, sm]); retry(why); }} onClose={close} />;
   if (step === 'detect' && gps) {
     return <BuildingScan sb={sb} token={token} position={gps.lngLat} accuracy={gps.accuracy} adminLine={adminLine(admin)} homes={homes}
@@ -252,6 +269,13 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
           </div>
           <p className="mt-2 text-[14px] font-medium leading-relaxed text-muted">Ces informations <b className="text-ink">ne changent pas votre niveau</b>. Elles aident à trouver la bonne porte.</p>
           <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-muted"><LevelBadge level={certifiedId ? 3 : level} />{adminLine(admin)}</p>
+          {needContact && (
+            <label className="mt-5 flex flex-col gap-1.5 rounded-2xl border-[1.5px] border-blue bg-blue-soft p-3.5">
+              <span className="text-[15px] font-extrabold text-ink">Une personne sur place</span>
+              <span className="text-[13px] font-semibold leading-snug text-blue-ink">Vous n’êtes pas à cette adresse : donnez le numéro de quelqu’un qui y sera (un proche). Le livreur l’appellera pour trouver la porte, et Hailand confirmera l’endroit avant la livraison.</span>
+              <input value={contact} onChange={(e) => setContact(e.target.value.slice(0, 20))} inputMode="tel" autoComplete="off" placeholder="Ex. 620 00 00 00" aria-label="Numéro de la personne sur place" className={`${field} mt-1`} />
+            </label>
+          )}
           {usage === 'client' && !temporary && (
             <>
               <div className="mt-5 text-[12px] font-bold tracking-[0.09em] text-muted">NOM DE L’ADRESSE</div>
@@ -304,25 +328,53 @@ export const AdresseSurPlace: React.FC<AdresseSurPlaceProps> = ({ sb, token, usa
     );
   }
 
-  // Adresse prête : code Hailand attribué par la base, niveau, hiérarchie administrative.
+  // Adresse prête (§68, lot B) : quartier, Hailand Code, vue satellite du bâtiment, photo de l'entrée, ce que le code permet ensuite.
   const lv = record ? effectiveLevelOf(record) : level;
+  const place = [admin.quartier_nom, admin.commune_nom, admin.prefecture_nom].filter(Boolean).join(' · ');
+  const snapPoint = record ? (record.polygon ? anchorOf(record.polygon) : tapPoint ?? record.gps) : null;
+  const snap = snapPoint ? satelliteSnapshotUrl(token, snapPoint, record?.polygon ?? polygon) : null;
+  const share = record ? hailandCodeShareText(record.hailandCode, place) : '';
+  const partager = async () => {
+    try { if (navigator.share) { await navigator.share({ text: share }); return; } } catch { return; /* partage annulé */ }
+    window.open(`https://wa.me/?text=${encodeURIComponent(share)}`, '_blank', 'noopener');
+  };
   return (
     <div className="fixed inset-0 z-[60] mx-auto flex max-w-md flex-col bg-bg font-sans text-ink">
       {head(5)}
-      <div className="flex flex-1 flex-col items-center overflow-y-auto px-6 pb-4 pt-8 text-center">
-        <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-ok-soft text-ok"><Ico name="check" size={36} stroke={3} /></span>
-        <h1 className="mt-4 font-display text-[25px] font-semibold tracking-[-0.02em]">{usage === 'boutique' ? 'L’adresse de la boutique est prête' : temporary ? 'Adresse temporaire prête' : 'Votre adresse est prête'}</h1>
-        <span className="mt-4 text-[11.5px] font-extrabold tracking-[0.08em] text-muted">CODE HAILAND</span>
-        <span className="mt-1.5 inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-3.5 font-mono text-[16px] font-bold tracking-wide text-white"><span className="text-lime">#</span>{record?.hailandCode}</span>
-        <p className="mt-2.5 text-[14px] font-semibold text-muted">{[admin.quartier_nom, admin.commune_nom, admin.prefecture_nom].filter(Boolean).join(' · ')}</p>
-        <div className="mt-2"><LevelBadge level={lv} text={lv === 3 ? 'Niveau 3 · bâtiment certifié' : lv === 2 ? 'Niveau 2 · bâtiment repéré' : 'Niveau 1 · zone'} /></div>
+      <div className="flex flex-1 flex-col overflow-y-auto px-6 pb-4 pt-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ok-soft text-ok"><Ico name="check" size={28} stroke={3} /></span>
+          <h1 className="font-display text-[24px] font-semibold leading-tight tracking-[-0.02em]">{usage === 'boutique' ? 'L’adresse de la boutique est prête' : temporary ? 'Adresse temporaire prête' : 'Votre adresse est prête'}</h1>
+        </div>
+        {snap && (
+          <div className="relative mt-4 overflow-hidden rounded-[20px] bg-line">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={snap} alt="Vue satellite du bâtiment" className="aspect-[15/8] w-full object-cover" />
+            {gate?.url && gate.status === 'ok' && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={gate.url} alt="Photo de l’entrée" className="absolute bottom-2.5 right-2.5 h-[74px] w-[74px] rounded-xl border-[3px] border-white object-cover shadow-[0_4px_12px_rgba(0,0,0,0.3)]" />
+            )}
+          </div>
+        )}
+        <div className="mt-4 flex flex-col items-center gap-1.5 rounded-[20px] bg-card px-4 py-4 text-center">
+          <span className="text-[11.5px] font-extrabold tracking-[0.08em] text-muted">VOTRE HAILAND CODE</span>
+          <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-3.5 font-mono text-[17px] font-bold tracking-wide text-white"><span className="text-lime">#</span>{record?.hailandCode}</span>
+          <p className="text-[14px] font-semibold text-muted">{place}</p>
+          <LevelBadge level={lv} text={lv === 3 ? 'Niveau 3 · bâtiment certifié' : lv === 2 ? 'Niveau 2 · bâtiment repéré' : 'Niveau 1 · zone'} />
+        </div>
+        {usage === 'client' && !temporary && (
+          <p className="mt-3 text-[14px] font-medium leading-snug text-muted">Ce code est votre adresse : il sert à <b className="text-ink">toutes vos prochaines commandes</b>, sans refaire ce repérage. Le livreur de la Flotte Hailand est guidé jusqu’à cette porte ; à son premier passage, il complète ce qui manque.</p>
+        )}
         {temporary && (
-          <p className="mt-4 w-full rounded-2xl bg-blue-soft px-4 py-3 text-left text-[13px] font-semibold leading-snug text-blue-ink">Ce n’est pas votre domicile : cette adresse sert aux livraisons ici pendant {TEMPORARY_DAYS} jours, puis elle n’est plus proposée.</p>
+          <p className="mt-3 w-full rounded-2xl bg-blue-soft px-4 py-3 text-left text-[13px] font-semibold leading-snug text-blue-ink">Ce n’est pas votre domicile : cette adresse sert aux livraisons ici pendant {TEMPORARY_DAYS} jours, puis elle n’est plus proposée.</p>
         )}
         {record && record.locatedBy !== 'gps' && (
-          <p className="mt-4 w-full rounded-2xl bg-amber-soft px-4 py-3 text-left text-[13px] font-semibold leading-snug text-[#6b5317]">Adresse montrée sur la carte, sans mesure GPS : le livreur confirmera l’endroit exact à la première livraison.</p>
+          <p className="mt-3 w-full rounded-2xl bg-amber-soft px-4 py-3 text-left text-[13px] font-semibold leading-snug text-[#6b5317]">Adresse montrée sur la carte, sans mesure GPS : le livreur confirmera l’endroit exact à la première livraison.</p>
         )}
-        {done.note && <div className="mt-5 w-full text-left">{done.note}</div>}
+        {usage === 'client' && record && (
+          <button type="button" onClick={partager} className="mt-3 flex h-11 items-center justify-center gap-2 self-start rounded-full border border-line bg-card px-4 text-[13.5px] font-extrabold">Partager mon Hailand Code</button>
+        )}
+        {done.note && <div className="mt-4 w-full text-left">{done.note}</div>}
       </div>
       <div className="px-5 pb-[max(24px,env(safe-area-inset-bottom))]">
         <button type="button" onClick={() => record && onDone(record)} className="flex h-[58px] w-full items-center justify-center rounded-[18px] bg-blue text-[16.5px] font-bold text-white">{done.cta}</button>

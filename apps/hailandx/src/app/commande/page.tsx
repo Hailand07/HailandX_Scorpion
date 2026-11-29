@@ -40,8 +40,8 @@ function Checkout() {
   const [ready, setReady] = useState(false);
   /** Parcours d'adresse ouvert, toujours sur place : le domicile, ou une adresse temporaire (client hors de chez lui, §53). */
   // Parcours interrompu (appareil photo, rechargement, retour après avoir autorisé la localisation sur iPhone) : on le rouvre tel quel (§55, §66).
-  const [adding, setAdding] = useState<null | 'domicile' | 'ici'>(null);
-  useEffect(() => { const d = readDraft('client') ?? peekResume('client'); if (d) setAdding(d.extra?.temporary ? 'ici' : 'domicile'); }, []);
+  const [adding, setAdding] = useState<null | 'domicile' | 'ici' | 'distance'>(null);
+  useEffect(() => { const d = readDraft('client') ?? peekResume('client'); if (d) setAdding(d.extra?.temporary ? 'ici' : d.extra?.remote ? 'distance' : 'domicile'); }, []);
   /** Choix « où livrer ? » déplié (adresse supplémentaire quand le compte en a déjà). */
   const [choosing, setChoosing] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -163,7 +163,7 @@ function Checkout() {
   }
 
   if (linking) return <LienAdresse onDone={(id) => { setLinking(false); setChoosing(false); setReady(false); setAdded(id); }} onClose={() => setLinking(false)} />;
-  if (adding) return <AdresseClient cta="Revenir à ma commande" temporary={adding === 'ici'} onDone={(id) => { setAdding(null); setChoosing(false); setReady(false); setAdded(id); }} onClose={() => setAdding(null)} />;
+  if (adding) return <AdresseClient cta="Revenir à ma commande" temporary={adding === 'ici'} remote={adding === 'distance'} onDone={(id) => { setAdding(null); setChoosing(false); setReady(false); setAdded(id); }} onClose={() => setAdding(null)} />;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-10 pt-6">
@@ -192,7 +192,7 @@ function Checkout() {
               })}
             </div>
           )}
-          {ready && (decls.length === 0 || choosing) && <ChezVous first={!decls.some((d) => !d.temporary_until)} onHome={() => setAdding('domicile')} onHere={() => setAdding('ici')} onLink={() => setLinking(true)} />}
+          {ready && (decls.length === 0 || choosing) && <ChezVous first={!decls.some((d) => !d.temporary_until)} onHome={() => setAdding('domicile')} onHere={() => setAdding('ici')} onRemote={() => setAdding('distance')} onLink={() => setLinking(true)} />}
           {ready && decls.length > 0 && !choosing && <button type="button" onClick={() => setChoosing(true)} className="self-start text-[13px] font-bold text-blue-ink">+ Livrer à une autre adresse</button>}
           {win && decl && <Creneau win={win} />}
           {/* Le numéro où le livreur de la Flotte joindra le client : celui du compte par défaut, modifiable pour cette commande (§58). */}
@@ -282,30 +282,41 @@ function Creneau({ win }: { win: DeliveryWindow }) {
 }
 
 /**
- * « Êtes-vous chez vous ? » (§53). Une seule question, et l'adresse se repère TOUJOURS sur place (GPS, vue satellite) :
- *  - oui → c'est le domicile, enregistré une fois pour toutes ;
- *  - non → « Me livrer ici » : même repérage, là où il est (séjour, travail, de passage), mais l'adresse est TEMPORAIRE
- *    (30 jours) et ne devient jamais son domicile. S'il préfère être livré chez lui, il envoie le lien à quelqu'un qui y est,
- *    ou garde son panier et termine une fois rentré.
+ * Question unique du flux client cible (§69, d'après les pages du fondateur) : « Êtes-vous à l'endroit où vous recevrez le colis ? »
+ *  - oui, chez moi → domicile repéré sur place, une fois pour toutes ;
+ *  - oui, mais pas chez moi → même repérage, adresse TEMPORAIRE (30 jours, §53) ;
+ *  - non → trois choix : envoyer un lien à une personne sur place (elle repère l'endroit) ; placer soi-même le point sur la carte,
+ *    avec le numéro d'une personne sur place (Hailand confirme avant la livraison) ; ou garder le panier et se le rappeler plus tard.
  */
-function ChezVous({ first, onHome, onHere, onLink }: { first: boolean; onHome: () => void; onHere: () => void; onLink: () => void }) {
+function ChezVous({ first, onHome, onHere, onRemote, onLink }: { first: boolean; onHome: () => void; onHere: () => void; onRemote: () => void; onLink: () => void }) {
   const [away, setAway] = useState(false);
   const [later, setLater] = useState(false);
-  const reminder = `Rappel HailandX : terminer ma commande une fois chez moi. ${typeof window !== 'undefined' ? window.location.origin : HAILANDX_URL}/panier`;
-  const big = 'flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-extrabold';
+  const reminder = `Rappel HailandX : terminer ma commande une fois à l’adresse de livraison. ${typeof window !== 'undefined' ? window.location.origin : HAILANDX_URL}/panier`;
+  const big = 'flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-extrabold';
+  const choice = 'flex w-full items-start gap-3 rounded-2xl border border-line bg-card p-3.5 text-left';
   if (away) {
     return (
       <div className="flex flex-col gap-2.5">
-        <p className="text-[16px] font-extrabold">Où voulez-vous être livré ?</p>
-        <button type="button" onClick={onHere} className={`${big} bg-blue text-white`}><Icon name="pin" size={18} />Ici, là où je suis</button>
-        <p className="-mt-1 text-[12px] font-semibold leading-snug text-muted">Le bâtiment où vous êtes se repère comme un domicile, mais l’adresse reste temporaire : elle ne remplace pas votre domicile.</p>
+        <p className="text-[16px] font-extrabold">Vous n’y êtes pas : comment trouver l’endroit ?</p>
+        <button type="button" onClick={onLink} className={choice}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-soft text-[14px] font-extrabold text-blue-ink">1</span>
+          <span className="flex flex-col gap-0.5"><span className="text-[15px] font-extrabold">Envoyer un lien à une personne sur place</span><span className="text-[12.5px] font-semibold leading-snug text-muted">Un proche ouvre le lien là-bas : son téléphone repère la porte. Le plus précis.</span></span>
+        </button>
+        <button type="button" onClick={onRemote} className={choice}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-soft text-[14px] font-extrabold text-blue-ink">2</span>
+          <span className="flex flex-col gap-0.5"><span className="text-[15px] font-extrabold">Placer moi-même le point sur la carte</span><span className="text-[12.5px] font-semibold leading-snug text-muted">Vous trouvez la maison sur la vue satellite et donnez le numéro d’une personne sur place. Hailand vous appelle pour confirmer avant la livraison.</span></span>
+        </button>
         {later ? (
           <div className="flex flex-col gap-2 rounded-2xl bg-sand p-3.5">
-            <p className="text-[13px] font-semibold leading-snug text-muted">Votre panier est gardé sur ce téléphone. Une fois chez vous, rouvrez le lien du produit : votre domicile s’enregistre en une minute.</p>
+            <p className="text-[13px] font-semibold leading-snug text-muted">Votre panier est gardé sur ce téléphone. Une fois sur place, rouvrez le lien du produit : l’adresse s’enregistre en une minute.</p>
             <a href={`https://wa.me/?text=${encodeURIComponent(reminder)}`} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-xl bg-ok text-[13px] font-extrabold text-white">M’envoyer un rappel sur WhatsApp</a>
-            <button type="button" onClick={onLink} className="h-10 text-[13px] font-bold text-blue-ink">Quelqu’un est chez moi : je lui envoie le lien</button>
           </div>
-        ) : <button type="button" onClick={() => setLater(true)} className={`${big} border border-line bg-card`}>Chez moi</button>}
+        ) : (
+          <button type="button" onClick={() => setLater(true)} className={choice}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-soft text-[14px] font-extrabold text-blue-ink">3</span>
+            <span className="flex flex-col gap-0.5"><span className="text-[15px] font-extrabold">Me le rappeler plus tard</span><span className="text-[12.5px] font-semibold leading-snug text-muted">Vous terminez la commande une fois sur place. Rien n’est payé d’ici là.</span></span>
+          </button>
+        )}
         <button type="button" onClick={() => { setAway(false); setLater(false); }} className="h-10 text-[13px] font-bold text-muted">Retour</button>
       </div>
     );
@@ -313,14 +324,12 @@ function ChezVous({ first, onHome, onHere, onLink }: { first: boolean; onHome: (
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <p className="text-[16px] font-extrabold">{first ? 'Êtes-vous chez vous en ce moment ?' : 'Êtes-vous chez vous, dans un domicile pas encore enregistré ?'}</p>
-        <p className="text-[13px] font-semibold leading-snug text-muted">L’adresse se repère sur place, en une minute : le livreur trouve ainsi la bonne porte du premier coup.</p>
+        <p className="text-[16px] font-extrabold">{first ? 'Êtes-vous à l’endroit où vous voulez recevoir le colis ?' : 'Êtes-vous à la nouvelle adresse de livraison ?'}</p>
+        <p className="text-[13px] font-semibold leading-snug text-muted">Si oui, votre téléphone repère la porte en une minute : le livreur la trouve du premier coup.</p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onHome} className={`${big} bg-blue text-white`}><Icon name="pin" size={18} />Oui</button>
-        <button type="button" onClick={() => setAway(true)} className={`${big} border border-line bg-card`}>Non</button>
-      </div>
-      <button type="button" onClick={onLink} className="self-start text-[13px] font-bold text-blue-ink">Le colis est pour quelqu’un d’autre ? Envoyez-lui le lien</button>
+      <button type="button" onClick={onHome} className={`${big} bg-blue text-white`}><Icon name="pin" size={18} />Oui, je suis chez moi</button>
+      <button type="button" onClick={onHere} className={`${big} border border-line bg-card`}>Oui, mais ce n’est pas chez moi</button>
+      <button type="button" onClick={() => setAway(true)} className={`${big} border border-line bg-card`}>Non, je n’y suis pas</button>
     </div>
   );
 }

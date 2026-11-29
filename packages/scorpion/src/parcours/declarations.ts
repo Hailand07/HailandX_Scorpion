@@ -104,6 +104,8 @@ export interface SubmitInput {
   gatePhotoPath?: string | null;
   /** Adresse temporaire : date de fin (migration 2026-11-11). Absent = adresse durable. */
   temporaryUntil?: string | null;
+  /** Numéro d'une personne joignable sur place (« +224… »), donné quand l'adresse est montrée à distance (migration 2026-11-30, §69). */
+  contactPhone?: string | null;
   declared: DeclarationRecord['declared'];
 }
 
@@ -126,6 +128,7 @@ export async function submitDeclaration(sb: SupabaseClient, input: SubmitInput):
       ...(input.locatedBy && input.locatedBy !== 'gps' ? { located_by: input.locatedBy } : {}),
       ...(input.gatePhotoPath ? { gate_photo_path: input.gatePhotoPath } : {}),
       ...(input.temporaryUntil ? { temporary_until: input.temporaryUntil } : {}),
+      ...(input.contactPhone ? { contact_phone: input.contactPhone } : {}),
       detected_level: input.polygon ? 2 : 1,
       declared_label: input.declared.label ?? null,
       location_floor: input.declared.floor || null,
@@ -141,6 +144,7 @@ export async function submitDeclaration(sb: SupabaseClient, input: SubmitInput):
     if (msg.includes('ADRESSE_ADMINISTRATIVE_INTROUVABLE')) throw new DeclarationError('outside', 'Votre position est hors des zones administratives connues : impossible d’attribuer un code.');
     if ((error as { code?: string } | null)?.code === '23505') throw new DeclarationError('duplicate', 'Vous avez déjà enregistré ce bâtiment.');
     if (/temporary_until/.test(msg)) throw new DeclarationError('other', 'L’adresse temporaire n’est pas encore ouverte. Réessayez plus tard.');
+    if (/contact_phone/.test(msg)) throw new DeclarationError('other', 'Le numéro de la personne sur place n’est pas encore accepté : retirez-le ou réessayez plus tard.');
     if (/located_by|gate_photo_path/.test(msg)) throw new DeclarationError('other', 'Cette façon d’enregistrer n’est pas encore ouverte. Réessayez sur place, avec le GPS.');
     if ((typeof navigator !== 'undefined' && !navigator.onLine) || /fetch|network/i.test(msg)) throw new DeclarationError('network', 'Pas de connexion. Réessayez dès que le réseau revient.');
     throw new DeclarationError('other', 'L’enregistrement a échoué. Réessayez dans un instant.');

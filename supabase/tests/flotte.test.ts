@@ -62,10 +62,19 @@ describe('fiche de la mission acceptée', () => {
     const d = (await as(db, U.livreur, () => one<{ d: Detail }>('select fn_mission_detail($1) d', [parcel]))).d;
     expect(d.status).toBe('accepte');
     expect('delivery_date' in (d as unknown as Record<string, unknown>)).toBe(true); // §68
+    expect('contact_phone' in (d.dropoff as unknown as Record<string, unknown>)).toBe(true); // §69 : personne sur place
     expect(d.pickup).toMatchObject({ name: 'Kadi Wax', phone: '224620000018', quartier: 'Coleah Domino', commune: 'Matam', code: 'GN-CKY-MAT-001', landmark: 'Face à la pharmacie', lat: SELLER.lat, lng: SELLER.lng });
     expect(d.dropoff).toMatchObject({ phone: '+224612000001', quartier: 'Coleah Domino', commune: 'Matam', code: 'GN-CKY-MAT-002', floor: '2', door: 'bleue', landmark: 'Près de la mosquée', lat: BUYER.lat, lng: BUYER.lng });
     expect((d.pickup.outline as { type: string }).type).toBe('Polygon');   // bâtiment certifié (HailandMap)
     expect((d.dropoff.outline as { type: string }).type).toBe('Polygon');  // contour repéré à la déclaration
+  });
+  it('le numéro d’une personne sur place (adresse montrée à distance) va au livreur ; un numéro mal formé est refusé (§69)', async () => {
+    const where = `id = (select o.delivery_declaration_id from orders o join parcels p on p.order_id = o.id where p.id = '${parcel}')`;
+    await db.exec(`update declarations set contact_phone = '+224620000099' where ${where}`);
+    const d = (await as(db, U.livreur, () => one<{ d: Detail }>('select fn_mission_detail($1) d', [parcel]))).d;
+    expect((d.dropoff as unknown as Record<string, unknown>).contact_phone).toBe('+224620000099');
+    await expect(db.exec(`update declarations set contact_phone = 'appelle-moi' where ${where}`)).rejects.toThrow();
+    await db.exec(`update declarations set contact_phone = null where ${where}`);
   });
   it('un autre livreur ou l’acheteur : rien', async () => {
     expect((await as(db, U.livreur2, () => one<{ d: unknown }>('select fn_mission_detail($1) d', [parcel]))).d).toBeNull();

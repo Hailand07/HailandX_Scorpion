@@ -161,3 +161,20 @@ export function acquisitionVerdict(p: { now: number; start: number; respondedAt:
   if (sampling < MAX_DURATION_MS) return shouldStop(p.summary, sampling) ? 'done' : 'continue';
   return p.summary.accuracy > 25 && sampling < WEAK_WINDOW_MS ? 'continue' : 'done';
 }
+
+/**
+ * Jauge du signal montrée pendant la mesure (flux client cible, `HAILANDX.md` §68, lot B) : à la place des chiffres
+ * (mesures, dispersion, coordonnées), trois barres et un mot. 0 = rien reçu ; 1 faible (> 25 m) ; 2 moyen ; 3 bon (≤ 10 m).
+ */
+export function signalGauge(summary: Pick<GpsSummary, 'accuracy'> | null): { bars: 0 | 1 | 2 | 3; label: string } {
+  if (!summary || !Number.isFinite(summary.accuracy)) return { bars: 0, label: 'Recherche du signal' };
+  // Mêmes seuils que la confiance (`confidenceOf`) : la jauge ne contredit jamais le verdict de fin de mesure.
+  const c = confidenceOf(summary.accuracy);
+  return c === 'elevee' ? { bars: 3, label: 'Bon signal' } : c === 'moyenne' ? { bars: 2, label: 'Signal moyen' } : { bars: 1, label: 'Signal faible' };
+}
+
+/** Un seul conseil à la fois pendant la mesure : on passe au suivant toutes les `everyMs` (5 s). */
+export function tipIndex(elapsedMs: number, count: number, everyMs = 5000): number {
+  if (count <= 0) return 0;
+  return Math.floor(Math.max(0, elapsedMs) / everyMs) % count;
+}

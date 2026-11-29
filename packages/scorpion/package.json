@@ -5,6 +5,8 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
+    "@hailandx/commerce": "*",
+    "@hailandx/ui": "*",
     "@turf/turf": "^7.4.0",
     "mapbox-gl": "^3.32.0"
   },

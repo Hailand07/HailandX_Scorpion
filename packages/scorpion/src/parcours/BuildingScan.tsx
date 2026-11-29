@@ -11,6 +11,7 @@ import { fmtCoord, fmtM } from '../gpsAcquisition';
 import { Ico, LevelBadge } from './ui';
 import { effectiveLevelOf, type DeclarationRecord } from './declarations';
 import { ownMatchForCandidate, ownMatchForPoint, ownOutlines } from './ownBuilding';
+import { searchQuartiers, type QuartierHit } from '../quartierSearch';
 
 /** Vue satellite de l'enregistrement guidé (images + rues), comme NavigationX. */
 const MAPBOX_SATELLITE_STYLE = 'mapbox://styles/mapbox/satellite-streets-v12';
@@ -96,6 +97,23 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
   const [satError, setSatError] = useState<string | null>(null);
   const phaseRef = useRef<Phase>('loading');
   phaseRef.current = phase;
+  // Recherche du quartier (adresse montrée à distance, §69) : saisie, résultats, quartier retenu (ses limites sont dessinées).
+  const [qText, setQText] = useState('');
+  const [qHits, setQHits] = useState<QuartierHit[]>([]);
+  const [qPicked, setQPicked] = useState<QuartierHit | null>(null);
+  useEffect(() => {
+    if (free !== 'a_distance' || qText.trim().length < 2 || qPicked?.nom === qText) { setQHits([]); return; }
+    let alive = true;
+    const t = window.setTimeout(() => { void searchQuartiers(sb, qText).then((h) => { if (alive) setQHits(h); }); }, 300);
+    return () => { alive = false; window.clearTimeout(t); };
+  }, [qText, free, sb, qPicked]);
+  const pickQuartier = (h: QuartierHit) => {
+    setQPicked(h); setQText(h.nom); setQHits([]);
+    const map = mapRef.current;
+    if (!map) return;
+    (map.getSource('reg-quartier') as mapboxgl.GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: h.geom });
+    map.fitBounds([[h.bbox[0], h.bbox[1]], [h.bbox[2], h.bbox[3]]], { padding: { top: 90, bottom: 200, left: 20, right: 20 }, duration: 800, maxZoom: 18 });
+  };
   /** Contour encadré par les crochets (recalculé à chaque déplacement de la carte). */
   const targetRef = useRef<GeoJSON.Polygon | null>(null);
   const hailandRef = useRef<CandidateInput[]>([]);
@@ -247,6 +265,10 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       if (cancelled || loaded) return;
       loaded = true;
       measureScreen();
+      // Limites du quartier cherché (adresse montrée à distance, §69) : sous les contours des bâtiments.
+      map.addSource('reg-quartier', { type: 'geojson', data: empty });
+      map.addLayer({ id: 'reg-quartier-fill', type: 'fill', source: 'reg-quartier', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.12 } });
+      map.addLayer({ id: 'reg-quartier-line', type: 'line', source: 'reg-quartier', paint: { 'line-color': '#60a5fa', 'line-width': 2.5 } });
       // Contours OSM (tuiles Mapbox Streets) dessinés par-dessus l'image satellite.
       map.addSource('reg-osm', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
       map.addLayer({ id: OSM_FILL, type: 'fill', source: 'reg-osm', 'source-layer': 'building', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.06 } });
@@ -747,11 +769,28 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       >
         <Ico name="x" size={22} stroke={2.4} />
       </button>
-      <div className="pointer-events-none absolute inset-x-0 top-6 z-10 flex justify-center">
-        <div className="flex h-9 items-center gap-2.5 rounded-full bg-black/70 px-3.5 font-mono text-[12px] font-bold tracking-wide text-white backdrop-blur">
-          {free ? (free === 'a_distance' ? 'Adresse montrée à distance' : 'Désignation sans GPS') : `${fmtCoord(position[1])} · ${fmtCoord(position[0])}`}
+      {free === 'a_distance' ? (
+        <div className="absolute left-[76px] right-3.5 top-5 z-20 flex flex-col gap-1.5">
+          <input value={qText} onChange={(e) => { setQText(e.target.value); setQPicked(null); }} type="search" enterKeyHint="search" placeholder="Votre quartier (ex. Nongo, Kipé…)" aria-label="Chercher votre quartier"
+            className="h-12 w-full rounded-full bg-card px-4 text-[16px] font-semibold shadow-[0_6px_24px_rgba(0,0,0,0.16)] outline-none placeholder:text-muted" />
+          {qHits.length > 0 && (
+            <ul className="max-h-[42dvh] overflow-y-auto rounded-2xl bg-card p-1 shadow-[0_8px_28px_rgba(0,0,0,0.25)]">
+              {qHits.map((h) => (
+                <li key={h.id}><button type="button" onClick={() => pickQuartier(h)} className="flex w-full flex-col items-start rounded-xl px-3 py-2.5 text-left active:bg-bg">
+                  <span className="text-[15px] font-extrabold">{h.nom}</span>{h.commune && <span className="text-[12.5px] font-semibold text-muted">{h.commune}</span>}
+                </button></li>
+              ))}
+            </ul>
+          )}
+          {qPicked && qHits.length === 0 && <span className="w-fit rounded-full bg-black/70 px-3 py-1.5 text-[12.5px] font-bold text-white backdrop-blur">Quartier {qPicked.nom} : cherchez votre maison dans le contour bleu, puis touchez-la.</span>}
         </div>
-      </div>
+      ) : (
+        <div className="pointer-events-none absolute inset-x-0 top-6 z-10 flex justify-center">
+          <div className="flex h-9 items-center gap-2.5 rounded-full bg-black/70 px-3.5 font-mono text-[12px] font-bold tracking-wide text-white backdrop-blur">
+            {free ? 'Désignation sans GPS' : `${fmtCoord(position[1])} · ${fmtCoord(position[0])}`}
+          </div>
+        </div>
+      )}
       {toast && (
         <p key={toast.id} role="alert" className="absolute inset-x-4 top-[72px] z-20 rounded-xl bg-[#3a2a0a]/92 px-3.5 py-2.5 text-center text-[13px] font-bold leading-snug text-[#fcd38a] shadow-lg backdrop-blur motion-safe:animate-[pulse_0.6s_ease-out_1]">
           {toast.text}

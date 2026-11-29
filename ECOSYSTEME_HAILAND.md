@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 153** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 154** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-11-29 (révision 153).**
+**Dernière mise à jour de cette section : 2026-11-30 (révision 154).**
+
+- **Fait (2026-11-30, `HAILANDX.md` §69)** : **lot B, nouvelle étape adresse** (code) — question unique, aide en 2 pages une fois par téléphone, mesure avec l'animation et une jauge, recherche du quartier avec ses limites pour placer le point soi-même + numéro d'une personne sur place, page « Adresse prête » avec vue satellite et partage du Hailand Code. **Base partagée** : nouvelle colonne `declarations.contact_phone` (migration `2026-11-30_contact_sur_place.sql`, ⏳ à appliquer avec l'accord du fondateur ; `BASE_DE_DONNEES.md` révision 34) — HailandMap et NavigationX ne la lisent pas et n'ont rien à changer. **Bloqué** : captures iPhone d'autorisation et numéro de service Hailand (fondateur). **Prochaine étape** : lot C (identité légère + appel de confirmation depuis la Console).
 
 - **Décidé / fait (2026-11-29, `HAILANDX.md` §68)** : **flux client cible validé** par le fondateur (ses 12 pages manuscrites + avis de Claude) : lien → fiche produit directement (bandeau « Nouveau ? » au lieu de pages de bienvenue) → nom + téléphone sans code (l'appel de confirmation Hailand vérifie le numéro) → **adresse demandée une seule fois** (« Êtes-vous à l'endroit où vous recevrez le colis ? » ; sinon lien à un proche, point sur la carte + numéro d'un proche, ou rappel par SMS sans payer) → paiement → appel de confirmation depuis la Console avant que le vendeur prépare → suivi, SMS à 10 min → remise par code. Espèces à la livraison gardées. Documents (Claude Docs, privés) : « Audit du parcours client et de la Flotte », « Flux client HailandX — version cible ». **Plan en 7 lots** : A informations justes → B nouvelle étape adresse → C identité légère + appel de confirmation → D récapitulatif, reçu, textes d'annulation et de retour → E suivi et SMS → F Flotte autonome → G publication vendeur par catégorie. **Lot A fait** (code) : gain du livreur = frais × part (la Flotte affichait le frais entier), jour de livraison sur les missions, vrai créneau sur la fiche et l'aperçu du lien, 3 garanties en icônes, animations Lottie du fondateur. **Fait** : migration `2026-11-29_missions_jour_livraison.sql` appliquée en production (accord du fondateur) ; `courier_share_bps` vérifié à 9000 (90 %). **Bloqué / à faire** : fusionner la PR du lot A ; captures iPhone d'autorisation (fondateur) pour le lot B ; compte d'envoi de SMS pour le lot E. **Prochaine étape** : lot B (étape adresse).
 
