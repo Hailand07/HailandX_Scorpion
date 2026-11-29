@@ -3,7 +3,7 @@ import { GarderSuivi } from '@/components/GarderSuivi';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Badge, QrScanner, Chargement } from '@hailandx/ui';
-import { BackHeader, browserClient, DisputeThread, mediaUrl, ProofPhoto, useSession } from '@hailandx/kit';
+import { BackHeader, browserClient, DisputeThread, mediaUrl, ProofPhoto, RappelMotDePasse, useSession } from '@hailandx/kit';
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
@@ -46,6 +46,13 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       setSlot(day && win && !w.error ? creneauTexte(day, win.debut, win.fin) : null);
     })();
   }, [sb, session, id]);
+  // Appel de confirmation Hailand (§70), lu à part pour la même raison ; relu avec la commande (toutes les 10 s).
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const readConfirmation = useCallback(async () => {
+    if (!sb) return;
+    const c = await sb.from('orders').select('confirmation').eq('id', id).maybeSingle();
+    if (!c.error) setAConfirmer((c.data as { confirmation?: string } | null)?.confirmation === 'a_confirmer');
+  }, [sb, id]);
 
   const load = useCallback(async () => {
     if (!sb) return;
@@ -69,10 +76,10 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
   useEffect(() => {
     if (!session) return;
-    void load();
-    const t = setInterval(load, 10_000);
+    void load(); void readConfirmation();
+    const t = setInterval(() => { void load(); void readConfirmation(); }, 10_000);
     return () => clearInterval(t);
-  }, [session, load]);
+  }, [session, load, readConfirmation]);
 
   if (session === null) return <main className="mx-auto max-w-md px-5 pt-6"><Link href={`/connexion?next=/commandes/${id}`} className="font-bold text-blue-ink">Se connecter pour suivre la commande</Link></main>;
   if (missing) return <main className="mx-auto max-w-md px-5 pt-6"><p className="text-[14px] font-medium text-muted">Commande introuvable.</p><Link href="/commandes" className="font-bold text-blue-ink">Mes commandes</Link></main>;
@@ -82,7 +89,11 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       <BackHeader href="/commandes" title="Aperçu de la commande" label="Retour à mes commandes" />
       {msg && <p role="status" className="rounded-2xl bg-sand px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
       {/* Juste après la commande ou le paiement (30 min) : « Commande lancée » (§68). Pas tant que le paiement en ligne attend. */}
-      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} />}
+      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} confirming={aConfirmer} />}
+      {order && aConfirmer && !fresh(order) && parcels.some((x) => x.status === 'attente_vendeur') && (
+        <p role="status" className="rounded-2xl bg-blue-soft px-4 py-3 text-[13.5px] font-semibold leading-snug text-blue-ink">Hailand va vous appeler pour confirmer votre commande et votre adresse. Gardez votre téléphone près de vous : le vendeur prépare le colis juste après.</p>
+      )}
+      <RappelMotDePasse />
       {/* Commande entièrement annulée (ex. impayée après 72 h) : plus rien à payer */}
       {order && order.payment_method === 'orange_money' && (order.payment_status !== 'en_attente' || parcels.some((x) => x.status !== 'annule')) && <PaymentBox order={order} onDone={() => load()} />}
       {scanFor && <QrScanner title="Scannez le QR du colis" onClose={() => setScanFor(null)} onResult={async (text) => { const id2 = scanFor; setScanFor(null); const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id2, p_method: 'scan', p_value: text }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : data === 'remis' ? 'Remise confirmée. Merci !' : 'QR non reconnu pour ce colis.'); await load(); }} />}

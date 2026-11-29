@@ -19,7 +19,7 @@ export const U = {
 const DECORS = `
 create role anon nologin; create role authenticated nologin;
 create schema auth;
-create table auth.users (id uuid primary key, phone text);
+create table auth.users (id uuid primary key, phone text, raw_user_meta_data jsonb not null default '{}'::jsonb);
 create role service_role nologin;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated;
@@ -103,8 +103,11 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-11-22_creneau_zone_livraison.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-11-29_missions_jour_livraison.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-11-30_contact_sur_place.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-01_appel_confirmation.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
+  // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.
+  await db.exec("update public.settings set value = '0' where key = 'confirmation_appel'");
   return db;
 }
 

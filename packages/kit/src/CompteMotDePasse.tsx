@@ -12,11 +12,17 @@ import { TONS, type Tone } from './tons';
  * « J'ai un compte » : numéro + mot de passe. « Créer un compte » : prénom, nom, numéro, mot de passe robuste, e-mail facultatif
  * (seul moyen de récupérer un mot de passe oublié). Le code par SMS reste accessible par un lien (équipe, puis WhatsApp).
  */
-export function CompteMotDePasse({ tone = 'clair', compact = false, resetHref, onDone, onCode }: {
+export function CompteMotDePasse({ tone = 'clair', compact = false, resetHref, onDone, onCode, sansMotDePasse = false }: {
   tone?: Tone; compact?: boolean; resetHref: string; onDone: () => void; onCode?: () => void;
+  /**
+   * Premier achat (flux client cible, §70) : le compte se crée avec le prénom, le nom et le numéro seulement. Un mot de passe
+   * aléatoire est posé (jamais montré) ; le client choisit le sien plus tard (« Compte → Sécurité », rappel après la commande).
+   * L'appel de confirmation Hailand vérifie le numéro. Ouvre l'onglet « Créer un compte » d'emblée.
+   */
+  sansMotDePasse?: boolean;
 }) {
   const t = TONS[tone];
-  const [mode, setMode] = useState<'connexion' | 'creation'>('connexion');
+  const [mode, setMode] = useState<'connexion' | 'creation'>(sansMotDePasse ? 'creation' : 'connexion');
   const [phone, setPhone] = useState('');
   const [mdp, setMdp] = useState('');
   const [voir, setVoir] = useState(false);
@@ -49,11 +55,12 @@ export function CompteMotDePasse({ tone = 'clair', compact = false, resetHref, o
     const prenom = nom.prenom.trim(); const famille = nom.nom.trim(); const mail = email.trim();
     if (!prenom) return setError('Indiquez au moins votre prénom.');
     if (!e164) return setError('Entrez un numéro guinéen valide, par exemple 6xx xx xx xx.');
-    const pb = problemeMotDePasse(mdp, e164); if (pb) return setError(pb);
+    const pb = sansMotDePasse ? null : problemeMotDePasse(mdp, e164); if (pb) return setError(pb);
     if (mail && !emailValide(mail)) return setError('Adresse e-mail invalide.');
     const sb = browserClient(); if (!sb) return setError('Connexion indisponible pour le moment.');
     setBusy(true);
-    const { data, error: err } = await sb.auth.signUp({ phone: e164, password: mdp, options: { data: { full_name: [prenom, famille].filter(Boolean).join(' '), first_name: prenom, last_name: famille, origine: APP_COURANTE } } });
+    const secret = sansMotDePasse ? motDePasseAleatoire() : mdp;
+    const { data, error: err } = await sb.auth.signUp({ phone: e164, password: secret, options: { data: { full_name: [prenom, famille].filter(Boolean).join(' '), first_name: prenom, last_name: famille, origine: APP_COURANTE, ...(sansMotDePasse ? { mot_de_passe_a_choisir: true } : {}) } } });
     if (err) { setBusy(false); if (/already|exists/i.test(err.message)) setMode('connexion'); return setError(erreurCompte(err.message)); }
     // Sans session : Supabase exige encore la confirmation du numéro par SMS (réglage à couper le temps de la vérification WhatsApp).
     if (!data.session) { setBusy(false); return setError('La création de compte par mot de passe n’est pas encore ouverte. Réessayez plus tard.'); }
@@ -129,17 +136,30 @@ export function CompteMotDePasse({ tone = 'clair', compact = false, resetHref, o
             <label className={label}>Nom<input value={nom.nom} onChange={(e) => setNom((n) => ({ ...n, nom: e.target.value }))} autoComplete="family-name" className={field} /></label>
           </div>
           {numero}
-          {motDePasse(true)}
-          <label className={label}><span>E-mail <span className={`font-semibold ${t.muted}`}>(facultatif)</span></span>
-            <input value={email} onChange={(e) => { setError(null); setEmail(e.target.value); }} type="email" inputMode="email" autoComplete="email" placeholder="vous@exemple.com" className={field} />
-            <span className={`text-[12px] font-semibold ${t.muted}`}>Seul moyen de récupérer votre mot de passe si vous l’oubliez.</span>
-          </label>
+          {sansMotDePasse ? (
+            <p className={`text-[12.5px] font-semibold leading-snug ${t.muted}`}>Votre numéro sert au livreur pour vous appeler, et à Hailand pour confirmer votre commande. Vous choisirez un mot de passe plus tard, dans votre compte.</p>
+          ) : (
+            <>
+              {motDePasse(true)}
+              <label className={label}><span>E-mail <span className={`font-semibold ${t.muted}`}>(facultatif)</span></span>
+                <input value={email} onChange={(e) => { setError(null); setEmail(e.target.value); }} type="email" inputMode="email" autoComplete="email" placeholder="vous@exemple.com" className={field} />
+                <span className={`text-[12px] font-semibold ${t.muted}`}>Seul moyen de récupérer votre mot de passe si vous l’oubliez.</span>
+              </label>
+            </>
+          )}
           {error && <p role="alert" className={`rounded-2xl px-4 py-3 text-[13.5px] font-semibold ${t.err}`}>{error}</p>}
-          <button type="submit" disabled={busy || !phone.trim() || !mdp || !nom.prenom.trim()} className={cta}>{busy ? 'Création…' : 'Créer mon compte'}</button>
+          <button type="submit" disabled={busy || !phone.trim() || (!sansMotDePasse && !mdp) || !nom.prenom.trim()} className={cta}>{busy ? 'Création…' : sansMotDePasse ? 'Continuer' : 'Créer mon compte'}</button>
         </form>
       )}
 
       {onCode && <button type="button" onClick={onCode} className={`self-center text-[12.5px] font-bold underline underline-offset-4 ${t.muted}`}>Recevoir plutôt un code par SMS</button>}
     </div>
   );
+}
+
+/** Mot de passe aléatoire (24 caractères, jamais montré) d'un compte créé sans mot de passe (§70). */
+function motDePasseAleatoire(): string {
+  const a = new Uint8Array(18);
+  crypto.getRandomValues(a);
+  return `Hx-${Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24)}`;
 }

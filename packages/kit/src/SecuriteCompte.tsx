@@ -36,7 +36,8 @@ export function SecuriteCompte() {
     e.preventDefault(); setMsg(null);
     const pb = problemeMotDePasse(mdp, user?.phone); if (pb) return setMsg({ ok: false, text: pb });
     setBusy('mdp');
-    const { error } = await browserClient()!.auth.updateUser({ password: mdp });
+    // Compte créé sans mot de passe (§70) : le rappel disparaît une fois le mot de passe choisi.
+    const { error } = await browserClient()!.auth.updateUser({ password: mdp, data: { mot_de_passe_a_choisir: false } });
     setBusy(null);
     if (error) return setMsg({ ok: false, text: erreurCompte(error.message) });
     setMdp('');

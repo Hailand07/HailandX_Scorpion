@@ -14,7 +14,7 @@ export const aUnNom = (s: Session | null | undefined): boolean => Boolean((s?.us
  * compte n'en a pas. Même compte que `PhoneLogin`.
  * L'écran qui l'affiche la garde tant que `aUnNom(session)` est faux, puis passe à la suite.
  */
-export function PhoneLoginInline({ title = 'Votre compte Hailand', hint = 'Pour suivre le colis et recevoir votre code de remise. Un seul compte pour toutes les applications Hailand.' }: { title?: string; hint?: string }) {
+export function PhoneLoginInline({ title = 'Votre compte Hailand', hint = 'Pour suivre le colis et recevoir votre code de remise. Un seul compte pour toutes les applications Hailand.', sansMotDePasse = false }: { title?: string; hint?: string; /** Création avec nom et numéro seulement (premier achat, §70). */ sansMotDePasse?: boolean }) {
   const [step, setStep] = useState<'compte' | 'numero' | 'code' | 'nom'>('compte');
   const [phone, setPhone] = useState('');
   const [e164, setE164] = useState<string | null>(null);
@@ -78,7 +78,7 @@ export function PhoneLoginInline({ title = 'Votre compte Hailand', hint = 'Pour 
         <p className="text-[12.5px] font-semibold leading-snug text-muted">{step === 'nom' ? 'Pour que le livreur sache qui demander. Les autres applications Hailand ne le redemanderont pas.' : hint}</p>
       </div>
       {step === 'compte' && (
-        <CompteMotDePasse compact resetHref={`/mot-de-passe?next=${encodeURIComponent(typeof window === 'undefined' ? '/' : location.pathname + location.search)}`}
+        <CompteMotDePasse compact sansMotDePasse={sansMotDePasse} resetHref={`/mot-de-passe?next=${encodeURIComponent(typeof window === 'undefined' ? '/' : location.pathname + location.search)}`}
           onCode={() => { setStep('numero'); setError(null); }}
           // Connecté : l'écran parent passe à la suite dès que le compte a un nom ; sinon on le demande ici.
           onDone={() => { void browserClient()?.auth.getSession().then(({ data }) => { if (data.session && !aUnNom(data.session)) setStep('nom'); }); }} />

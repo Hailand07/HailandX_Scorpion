@@ -17,6 +17,7 @@ export const SETTING_LABEL: Record<string, string> = {
   commission_bps: 'Commission Hailand',
   courier_share_bps: 'Part du livreur',
   payment_mode: 'Paiement en ligne',
+  confirmation_appel: 'Appel de confirmation',
   delivery_base_gnf: 'Livraison : prise en charge',
   delivery_per_km_gnf: 'Livraison : prix par km',
   delivery_min_gnf: 'Livraison : minimum',
@@ -58,6 +59,7 @@ export const pctToBps = (input: string): string | null => {
 export const settingText = (key: string, value: unknown): string => {
   const v = value === null || value === undefined ? '' : String(value);
   if (key === 'payment_mode') return PAYMENT_MODE[v] ?? v;
+  if (key === 'confirmation_appel') return v === '0' ? 'Non' : 'Oui';
   if (key === 'livraison_jours') return joursTexte(v) || '—';
   if (key === 'livraison_debut' || key === 'livraison_fin' || key === 'livraison_heure_limite') return v ? heureTexte(v) : '—';
   if (key === 'livraison_communes') return v ? v.split(',').map((id) => ZONE_COMMUNES.find(([c]) => c === id)?.[1] ?? id).join(', ') : 'partout';

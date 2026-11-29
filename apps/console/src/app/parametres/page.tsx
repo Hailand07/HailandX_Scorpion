@@ -18,9 +18,10 @@ const HELP: Record<string, string> = {
   livraison_fin: 'Heure de fin des livraisons de la journée',
   livraison_heure_limite: 'Commande passée avant cette heure (un jour de livraison) : livrée le jour même ; après : le prochain jour',
   livraison_communes: 'Adresses de livraison acceptées ; en dehors, la commande est refusée avec la liste des communes servies',
+  confirmation_appel: 'Oui : chaque nouvelle commande attend que l’équipe appelle le client (Commandes à confirmer) avant que le vendeur la prépare. Non : elle part directement au vendeur',
   payment_mode: 'Essai : bouton « Simuler » pour l’équipe. Chap Chap Pay ou Djomy « test » : vraie page de paiement, clés de test (sandbox), équipe seulement. « Ouvert à tous » : clés de production, compte validé',
 };
-const ORDER = ['commission_bps', 'courier_share_bps', 'delivery_base_gnf', 'delivery_per_km_gnf', 'delivery_min_gnf', 'cancel_fee_accepte_bps', 'cancel_fee_retire_bps', 'payment_mode',
+const ORDER = ['commission_bps', 'courier_share_bps', 'delivery_base_gnf', 'delivery_per_km_gnf', 'delivery_min_gnf', 'cancel_fee_accepte_bps', 'cancel_fee_retire_bps', 'payment_mode', 'confirmation_appel',
   'livraison_jours', 'livraison_debut', 'livraison_fin', 'livraison_heure_limite', 'livraison_communes'];
 /** Réglages du créneau et de la zone de la Flotte (§64) : valeurs texte, saisies par des choix (jours, heures, communes). */
 const isSlot = (k: string) => k.startsWith('livraison_');
@@ -51,9 +52,9 @@ export default function SettingsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const cur = rows?.find((r) => r.key === edit) ?? null;
-  const next = cur ? (cur.key === 'payment_mode' ? value : isSlot(cur.key) ? (isHour(cur.key) ? (/^\d{2}:\d{2}$/.test(value) ? value : null) : cur.key === 'livraison_jours' ? (value || null) : value) : isGnf(cur.key) ? gnfInput(value) : pctToBps(value)) : null;
+  const next = cur ? (cur.key === 'payment_mode' ? value : cur.key === 'confirmation_appel' ? (value === '0' || value === '1' ? value : null) : isSlot(cur.key) ? (isHour(cur.key) ? (/^\d{2}:\d{2}$/.test(value) ? value : null) : cur.key === 'livraison_jours' ? (value || null) : value) : isGnf(cur.key) ? gnfInput(value) : pctToBps(value)) : null;
   const val = (k: string) => Number(k === cur?.key && next ? next : rows?.find((r) => r.key === k)?.value ?? 0);
-  const open = (r: Setting) => { setEdit(r.key); setMotif(''); setMsg(null); setValue(r.key === 'payment_mode' || isGnf(r.key) || isSlot(r.key) ? r.value : String(Number(r.value) / 100).replace('.', ',')); };
+  const open = (r: Setting) => { setEdit(r.key); setMotif(''); setMsg(null); setValue(r.key === 'payment_mode' || r.key === 'confirmation_appel' || isGnf(r.key) || isSlot(r.key) ? r.value : String(Number(r.value) / 100).replace('.', ',')); };
   const save = () => cur && next !== null && run(
     sb.rpc('fn_console_setting_update', { p_key: cur.key, p_value: next, p_motif: motif.trim() }),
     `${SETTING_LABEL[cur.key]} : ${settingText(cur.key, cur.value)} → ${settingText(cur.key, next)}. Inscrit au journal.`,
@@ -87,6 +88,12 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(['simulation', 'chapchappay_test', 'chapchappay', 'djomy_test', 'djomy'] as const).map((m) => (
                   <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-extrabold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{settingText('payment_mode', m)}</button>
+                ))}
+              </div>
+            ) : cur.key === 'confirmation_appel' ? (
+              <div className="grid grid-cols-2 gap-2">
+                {(['1', '0'] as const).map((m) => (
+                  <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-extrabold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{m === '1' ? 'Oui, appeler chaque client' : 'Non, envoyer directement au vendeur'}</button>
                 ))}
               </div>
             ) : cur.key === 'livraison_jours' ? (

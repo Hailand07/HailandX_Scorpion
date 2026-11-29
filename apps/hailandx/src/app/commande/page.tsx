@@ -159,7 +159,7 @@ function Checkout() {
     return <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-6">{Head}<p className="text-[14px] font-medium text-muted">Votre panier contient plusieurs boutiques : une commande = une seule boutique.</p><Link href="/panier" className="font-bold text-blue-ink">Corriger le panier</Link></main>;
   }
   if (!aUnNom(session)) {
-    return <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-6">{Head}<PhoneLoginInline /></main>;
+    return <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-6">{Head}<PhoneLoginInline sansMotDePasse title="Vos coordonnées" hint="Votre nom et votre numéro : c’est tout. Déjà client ? Touchez « J’ai un compte »." /></main>;
   }
 
   if (linking) return <LienAdresse onDone={(id) => { setLinking(false); setChoosing(false); setReady(false); setAdded(id); }} onClose={() => setLinking(false)} />;

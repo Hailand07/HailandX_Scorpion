@@ -31,6 +31,7 @@ export default function SellerOrderPage({ params }: { params: Promise<{ id: stri
 function Order({ id }: { id: string }) {
   const sb = browserClient();
   const [d, setD] = useState<Detail | null | undefined>(undefined);
+  const [aConfirmer, setAConfirmer] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -38,8 +39,10 @@ function Order({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     if (!sb) return;
-    const r = await sb.rpc('fn_seller_parcel', { p_parcel: id });
+    const [r, c] = await Promise.all([sb.rpc('fn_seller_parcel', { p_parcel: id }), sb.from('parcels').select('orders(confirmation)').eq('id', id).maybeSingle()]);
     setD(r.error ? null : (r.data as Detail));
+    // Appel de confirmation Hailand (§70) : lu à part, la fiche reste entière si la base n'a pas encore la colonne.
+    setAConfirmer(((c.data as { orders: { confirmation?: string } | null } | null)?.orders?.confirmation) === 'a_confirmer');
   }, [sb, id]);
   useEffect(() => { void load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [load]);
 
@@ -64,7 +67,7 @@ function Order({ id }: { id: string }) {
   const pay = payLabel(d.payment_method, d.payment_status);
   const gross = d.items.reduce((s, i) => s + i.price_gnf * i.qty, 0);
   const { commission, net } = sellerNet(d.subtotal_gnf, d.commission_bps);
-  const waitingPay = d.status === 'attente_vendeur' && d.payment_method === 'orange_money' && d.payment_status === 'en_attente';
+  const waitingPay = d.status === 'attente_vendeur' && ((d.payment_method === 'orange_money' && d.payment_status === 'en_attente') || aConfirmer);
   const canCancel = ['attente_vendeur', 'prepare', 'mission_proposee', 'accepte'].includes(d.status);
   const readyish = ['prepare', 'mission_proposee', 'accepte'].includes(d.status);
   const done = new Map(d.events.map((e) => [e.kind, e.at]));
@@ -76,7 +79,7 @@ function Order({ id }: { id: string }) {
       <BackHeader href="/commandes" title={`Commande ${orderCode(d.id)}`} right={<span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${pillClass}`}>{pillText}</span>} />
       <Notice msg={msg} />
 
-      {waitingPay && <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">Le client paie par Orange Money : attendez que l’argent soit bloqué par Hailand avant de préparer. Vous serez prévenu.</p>}
+      {waitingPay && <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">{d.payment_method === 'orange_money' && d.payment_status === 'en_attente' ? 'Le client paie en ligne : attendez que l’argent soit bloqué par Hailand avant de préparer. Vous serez prévenu.' : 'Hailand appelle le client pour confirmer la commande. Ne préparez pas encore : vous serez prévenu dès qu’elle est confirmée.'}</p>}
       {d.status === 'annule' && (
         <p className="rounded-2xl bg-sand px-4 py-3 text-[13px] font-bold">
           Annulée {d.cancelled_by === 'vendeur' ? 'par vous' : d.cancelled_by === 'acheteur' ? 'par le client' : 'par l’équipe Hailand'}{d.cancel_reason ? ` : « ${d.cancel_reason} »` : '.'}
