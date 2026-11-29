@@ -5,6 +5,7 @@ import { relancerSms } from '@hailandx/kit';
 import { HAILANDX_URL } from '@hailandx/kit/src/links';
 import { btn, PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 import { compter, enLigne, groupeOf, maskCode, maskPhone, SMS_KIND, type Groupe } from '@/lib/smsConsole';
+import { AlertPhones } from '@/components/AlertPhones';
 
 interface Sms { id: string; kind: string; to_phone: string; body: string; status: string; attempts: number; error: string | null; created_at: string; sent_at: string | null; delivered_at?: string | null }
 interface Etat { mode?: string; secours?: boolean; telephones?: { nom: string; vu: string | null }[]; remise?: boolean; erreur?: string }
@@ -75,7 +76,7 @@ export default function SmsPage() {
 
   return (
     <>
-      <PageHead title="SMS" sub="Livraison, commandes et annulations" right={<button type="button" disabled={busy} onClick={() => void envoyer()} className={btn.dark}>Envoyer ceux en attente</button>} />
+      <PageHead title="SMS" sub="Clients, vendeurs, livreurs et alertes de l’équipe" right={<button type="button" disabled={busy} onClick={() => void envoyer()} className={btn.dark}>Envoyer ceux en attente</button>} />
 
       {/* État du fournisseur : le téléphone passerelle doit rester en ligne. */}
       <Panel label="Fournisseur de SMS" className="flex flex-col gap-3 px-[18px] py-4">
@@ -152,6 +153,8 @@ export default function SmsPage() {
           )}
       </Panel>
 
+      <AlertPhones />
+
       {/* Outils. */}
       <details className="group rounded-[22px] border border-line-soft bg-card">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between px-[18px] text-[14px] font-extrabold">Outils<span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">⌄</span></summary>
@@ -173,6 +176,8 @@ export default function SmsPage() {
               <li>Client · colis en route : au retrait, avec le code de remise (masqué ici).</li>
               <li>Client · livreur à 10 min, puis devant la porte (client absent).</li>
               <li>Client · colis annulé : par la boutique ou l’équipe, avec le motif.</li>
+              <li>Livreur · plafond d’espèces atteint ; vendeur et livreur · versement envoyé.</li>
+              <li>Équipe · alertes (voir « Numéros qui reçoivent les alertes ») et bilan du soir à 20 h.</li>
             </ul>
           </div>
         </div>

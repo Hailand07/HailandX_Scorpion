@@ -105,7 +105,8 @@ async function viaGate(g: GateConfig, to: string, body: string): Promise<SmsResu
   }
 }
 
-async function viaTwilio(t: TwilioConfig, to: string, body: string): Promise<SmsResult> {
+/** Twilio seul : pour l'alerte « téléphone passerelle hors ligne », qui ne peut pas passer par la passerelle (§77). */
+export async function viaTwilio(t: TwilioConfig, to: string, body: string): Promise<SmsResult> {
   try {
     const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(t.sid)}/Messages.json`, {
       method: 'POST',
