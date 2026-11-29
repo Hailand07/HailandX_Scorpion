@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 36** (2026-12-01) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 37** (2026-12-02) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -312,6 +312,12 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 
 ## 8. Plateforme
 
+### `sms_outbox` — SMS de livraison (0 ligne) 🟠
+**À quoi ça sert** (HailandX §72, ⏳ migration `2026-12-02_sms_suivi.sql`, à appliquer avec l'accord du fondateur) : la **file des SMS** envoyés pendant une livraison. La base y met elle-même les messages ; le serveur de HailandX les envoie (Twilio) ou les marque « simulés » quand aucun fournisseur n'est branché.
+**Qui l'écrit** : la base seulement — colis retiré → SMS `en_route` au client avec son code de remise ; livreur à moins de 1 500 m de l'adresse (`fn_courier_ping`) → `proche` (« arrive dans 10 min ») ; commande confirmée par téléphone (`fn_console_order_confirm`) → `vendeur` (« nouvelle commande confirmée, préparez-la »). Le serveur d'envoi (`fn_sms_claim`, `fn_sms_result`, clé de service) met à jour le statut. **Qui la lit** : l'équipe (Console → SMS de livraison).
+**Colonnes** : `kind` (`en_route`, `proche`, `vendeur`), `parcel_id`, `order_id`, `to_phone` (+224…), `body` (le texte, un SMS de 160 caractères), `status` (`a_envoyer`, `envoi`, `envoye`, `simule`, `echec` = réessayé jusqu'à 3 fois, `abandonne`), `attempts`, `provider_ref` (identifiant Twilio), `error`, `created_at`, `sent_at`. **Un seul SMS par colis et par sorte.**
+**Modifier à la main** : 🟠 inutile ; pour renvoyer un SMS en échec, remettez `status` à `a_envoyer`. Ne changez pas `body` (il contient le code de remise du client : à ne montrer à personne d'autre).
+
 ### `settings` — réglages (14 lignes) 🟠
 Réglages modifiables **par le fondateur** dans **Console → Paramètres** (avec un motif, inscrit au journal) :
 | Clé | Valeur actuelle | Sens |
@@ -487,3 +493,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-11-30 | 34 | `2026-11-30_contact_sur_place.sql` (⏳ à appliquer avec l'accord du fondateur) : `declarations.contact_phone` (numéro d'une personne sur place, adresse montrée à distance, HailandX §69) ; `fn_mission_detail` le donne au livreur. Aucune suppression. |
 | 2026-12-01 | 35 | `2026-11-30_contact_sur_place.sql` **appliquée en production** (accord du fondateur). `2026-12-01_appel_confirmation.sql` (⏳ à appliquer) : colonnes d'appel de confirmation sur `orders`, réglage `confirmation_appel`, fonctions de la Console (HailandX §70). Aucune suppression. |
 | 2026-12-01 | 36 | `2026-12-01_appel_confirmation.sql` **appliquée en production** (accord du fondateur). |
+| 2026-12-02 | 37 | `2026-12-02_sms_suivi.sql` (⏳ à appliquer) : nouvelle table `sms_outbox` (SMS de livraison), `fn_courier_ping` met en file le SMS « livreur à 10 min », `fn_console_order_confirm` celui du vendeur, fonctions du serveur d'envoi (HailandX §72). Aucune suppression. |

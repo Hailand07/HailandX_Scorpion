@@ -18,7 +18,11 @@ export async function settle(sb: SupabaseClient, orderId: string, r: CcpResult &
   if (c.error && /déjà payée/.test(c.error.message)) return { ok: true, state: 'deja_paye' };
   if (c.error) return { ok: false, state: 'refuse', error: c.error.message };
   // Premier passage seulement (une notification répétée tombe sur « déjà payée ») : SMS à chaque vendeur concerné (§51).
-  await Promise.all([notifyShopsOfOrder(sb, orderId), notifyBuyerOfOrder(sb, orderId)]);
+  // Commande à confirmer par téléphone (§70) : le vendeur ne sera prévenu qu'à la confirmation (la base met alors son SMS en file).
+  // Lecture protégée : un SMS ne doit jamais faire échouer la confirmation du paiement.
+  let aConfirmer = false;
+  try { const conf = await sb.from('orders').select('confirmation').eq('id', orderId).maybeSingle(); aConfirmer = (conf.data as { confirmation?: string } | null)?.confirmation === 'a_confirmer'; } catch { /* sans réponse : comportement d'avant */ }
+  await Promise.all([aConfirmer ? Promise.resolve(0) : notifyShopsOfOrder(sb, orderId), notifyBuyerOfOrder(sb, orderId, undefined, aConfirmer)]);
   return { ok: true, state: 'bloque' };
 }
 

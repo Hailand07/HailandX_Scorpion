@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, Chargement } from '@hailandx/ui';
-import { communesTexte, creneauTexte, formatGnf, formatGnPhone, heureTexte, joursTexte, normalizeGnPhone, normalizePromoCode, type DeliveryWindow } from '@hailandx/commerce';
+import { communesTexte, creneauTexte, formatGnf, formatGnPhone, heureTexte, joursTexte, normalizeGnPhone, normalizePromoCode, type DeliveryWindow, ANNULATION_TEXTE, RETOUR_HEURES } from '@hailandx/commerce';
 import { aUnNom, browserClient, HAILANDX_URL, Icon, PhoneLoginInline, useSession } from '@hailandx/kit';
 import { cartSubtotal, clearCart, useCart } from '@/lib/cart';
 import { OrderSteps } from '@/components/OrderSteps';
@@ -233,8 +233,23 @@ function Checkout() {
             ? <p role="status" className="text-[13px] font-bold text-ok">Code {promoCheck.code} : − {formatGnf(promoCheck.discount)} ({promoCheck.lines.filter((r) => r.discount_gnf > 0).map((r) => r.shop_name).join(', ')}).</p>
             : <p role="status" className="text-[13px] font-bold text-[#a3321f]">Code non valable : {promoCheck.lines[0]?.reason ?? 'inconnu'}.</p>)}
         </section>
-        <section className="flex flex-col gap-1 text-[13.5px] font-semibold">
-          <div className="flex justify-between"><span className="text-muted">Articles</span><span>{formatGnf(cartSubtotal(lines))}</span></div>
+        {/* Récapitulatif (lot D, §71) : chaque article en clair — quantité × prix unitaire = total de la ligne — puis la livraison et le total. */}
+        <section aria-labelledby="recap" className="flex flex-col gap-1.5 rounded-[22px] border border-line-soft bg-card p-4 text-[13.5px] font-semibold">
+          <h2 id="recap" className="text-[13px] font-extrabold text-muted">Votre commande</h2>
+          <ul className="flex flex-col divide-y divide-line-soft">
+            {lines.map((l) => (
+              <li key={`${l.offerId}-${l.variantId ?? ''}`} className="flex items-center gap-3 py-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {l.photoUrl ? <img src={l.photoUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" /> : <span className="h-11 w-11 shrink-0 rounded-xl bg-sand" />}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[14px] font-extrabold">{l.name}</span>
+                  <span className="text-[12.5px] text-muted">{l.variantLabel ? `${l.variantLabel} · ` : ''}{l.qty} × {formatGnf(l.priceGnf)} · {l.shopName}</span>
+                </span>
+                <span className="shrink-0 font-extrabold">{formatGnf(l.qty * l.priceGnf)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-between border-t border-line-soft pt-2"><span className="text-muted">Articles</span><span>{formatGnf(cartSubtotal(lines))}</span></div>
           {discount > 0 && <div className="flex justify-between text-ok"><span>Réduction</span><span>− {formatGnf(discount)}</span></div>}
           {quote && quote.length > 0 ? (
             <>
@@ -244,9 +259,14 @@ function Checkout() {
                             <div className="mt-1 flex justify-between border-t border-line-soft pt-2 text-[15px] font-extrabold"><span>Total à payer</span><span>{formatGnf(toPay)}</span></div>
             </>
           ) : <div className="flex justify-between"><span className="text-muted">Livraison</span><span>{decl ? 'calcul…' : 'choisissez une adresse'}</span></div>}
+          <ul className="mt-2 flex flex-col gap-1 rounded-2xl bg-bg px-3.5 py-2.5 text-[12.5px] leading-snug">
+            <li><b className="font-extrabold">Paiement protégé :</b> {pay === 'orange_money' ? 'l’argent reste bloqué par Hailand jusqu’à la remise du colis.' : 'vous payez en espèces au livreur, à la remise.'}</li>
+            <li><b className="font-extrabold">Annulation :</b> {ANNULATION_TEXTE.replace(/^Annulation g/, 'g')}</li>
+            <li><b className="font-extrabold">Retour :</b> sous {RETOUR_HEURES} h après la remise, avec une photo et le motif ; l’équipe Hailand tranche.</li>
+          </ul>
         </section>
         {error && <p role="alert" className="rounded-2xl bg-[#fde8e4] px-4 py-3 text-[13.5px] font-semibold text-[#8a2a1c]">{error}</p>}
-        <Button type="submit" disabled={busy || !decl || horsZone}>{busy ? (pay === 'orange_money' ? 'Ouverture du paiement…' : 'Envoi…') : pay === 'orange_money' ? `Payer ${formatGnf(toPay)}` : 'Passer la commande'}</Button>
+        <Button type="submit" disabled={busy || !decl || horsZone}>{busy ? (pay === 'orange_money' ? 'Ouverture du paiement…' : 'Envoi…') : pay === 'orange_money' ? `Lancer la commande · payer ${formatGnf(toPay)}` : 'Lancer la commande'}</Button>
       </form>
     </main>
   );

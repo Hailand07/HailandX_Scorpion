@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, PhotoSlot, Price, VerifiedMark } from '@hailandx/ui';
-import { ago, brandOf, discountPercent, ficheLivraison, formatGnf, onVacation, keyFacts, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
+import { ago, ANNULATION_TEXTE, brandOf, discountPercent, ficheLivraison, retourTexte, formatGnf, onVacation, keyFacts, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
 import { badgesOf } from '@/data/sample';
 import { getCatalog, trustFor, type ProductView } from '@/lib/catalog';
 import { pickOffers } from '@/lib/pickOffer';
@@ -200,10 +200,11 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
           {[
             ...(shop.place ? [['Expédié depuis', shop.place]] : []),
             ['Livraison', 'À la porte du bâtiment de votre adresse, frais selon la distance, affichés avant de commander.'],
-            ['Annulation', 'Gratuite tant qu’aucun livreur n’est parti chercher le colis ; ensuite, tout ou partie des frais de livraison reste dû au livreur.'],
+            ['Annulation', ANNULATION_TEXTE],
+            ['Retour', retourTexte(p.categoryId)],
             ['Paiement', 'En ligne, l’argent reste bloqué jusqu’à la remise ; ou en espèces au livreur.'],
             ['Remise', 'Seulement à vous, contre votre code à 4 chiffres, avec une photo de remise.'],
-            ['Échange', shop.policy ?? 'Voir avec la boutique avant de commander.'],
+            ...(shop.policy ? [['La boutique', shop.policy]] : []),
           ].map(([t, d]) => (
             <div key={t} className="grid grid-cols-[minmax(0,2fr)_minmax(0,5fr)] gap-3 px-4 py-2.5 text-[13px]"><dt className="font-bold text-muted">{t}</dt><dd className="m-0 whitespace-pre-line font-semibold leading-snug">{d}</dd></div>
           ))}

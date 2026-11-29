@@ -11,3 +11,5 @@ export * from './hours';
 export * from './market';
 export * from './payout';
 export * from './creneau';
+export * from './retours';
+export * from './suivi';

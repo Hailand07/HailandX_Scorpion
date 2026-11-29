@@ -57,17 +57,40 @@ export async function notifyShopsOfOrder(sb: SupabaseClient, orderId: string, cf
   return sent;
 }
 
-/** Texte court au client (un seul SMS) : paiement reçu, lien direct vers le suivi (le client n'a souvent que le lien du produit). */
-export function buyerOrderText(orderId: string): string {
-  return `HailandX : paiement recu, votre commande est confirmee. Suivez-la ici : ${HAILANDX_URL}/commandes/${orderId}`;
+/**
+ * Texte court au client (un seul SMS) : paiement reçu, lien direct vers le suivi (le client n'a souvent que le lien du produit).
+ * Commande encore à confirmer par téléphone (§70) : on l'annonce au lieu de dire « confirmée ».
+ */
+export function buyerOrderText(orderId: string, aConfirmer = false): string {
+  return aConfirmer
+    ? `HailandX : paiement recu. Hailand vous appelle pour confirmer votre commande. Suivi : ${HAILANDX_URL}/commandes/${orderId}`
+    : `HailandX : paiement recu, votre commande est confirmee. Suivez-la ici : ${HAILANDX_URL}/commandes/${orderId}`;
 }
 
 /** Prévient le client à la confirmation du paiement, avec le lien du suivi. Jamais bloquant. */
-export async function notifyBuyerOfOrder(sb: SupabaseClient, orderId: string, cfg: SmsConfig | null = smsConfig()): Promise<boolean> {
+export async function notifyBuyerOfOrder(sb: SupabaseClient, orderId: string, cfg: SmsConfig | null = smsConfig(), aConfirmer = false): Promise<boolean> {
   if (!cfg) return false;
   try {
     const { data } = await sb.from('orders').select('buyer_phone').eq('id', orderId).maybeSingle();
     const to = e164((data as { buyer_phone: string | null } | null)?.buyer_phone);
-    return to ? await sendSms(cfg, to, buyerOrderText(orderId)).catch(() => false) : false;
+    return to ? await sendSms(cfg, to, buyerOrderText(orderId, aConfirmer)).catch(() => false) : false;
   } catch { return false; }
+}
+
+/**
+ * Envoi d'un SMS de la file de livraison (§72) avec la référence du fournisseur ou la raison de l'échec (pour la Console).
+ */
+export async function sendSmsDetailed(cfg: SmsConfig, to: string, body: string): Promise<{ ok: true; ref: string } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(cfg.sid)}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ To: to, From: cfg.from, Body: body }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const j = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
+    return res.ok && j.sid ? { ok: true, ref: j.sid } : { ok: false, error: `${res.status} ${j.code ?? ''} ${j.message ?? ''}`.trim().slice(0, 300) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message.slice(0, 300) : 'réseau' };
+  }
 }
