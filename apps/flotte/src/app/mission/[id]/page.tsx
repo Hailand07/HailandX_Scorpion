@@ -5,7 +5,7 @@ import { QrScanner, Chargement } from '@hailandx/ui';
 import { MAX_HANDOVER_ATTEMPTS, courierGainGnf, formatGnf, formatGnPhone, missionJourTexte, missionPlusTard } from '@hailandx/commerce';
 import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare';
 import { browserClient } from '@/lib/supabase';
-import { mediaUrl } from '@hailandx/kit';
+import { mediaUrl, relancerSms } from '@hailandx/kit';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
 import { telHref, useHeight, useVoice, useWakeLock } from '@/lib/device';
@@ -86,12 +86,13 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     void sb.from('couriers').select('vehicle').eq('user_id', uid).maybeSingle().then(({ data }) => setVehicle((data as { vehicle: string } | null)?.vehicle ?? null));
   }, [sb, session]);
 
-  // Position envoyée au serveur (au plus toutes les 20 s) : suivi de l'acheteur et contrôle de proximité à la remise.
+  // Position envoyée au serveur pendant la mission (au plus toutes les 10 s, §72) : suivi de l'acheteur, SMS « le livreur arrive
+  // dans 10 min » (mis en file par la base) et contrôle de proximité à la remise ; puis les SMS en attente sont envoyés.
   useEffect(() => {
-    if (!sb || !fix || !session || Date.now() - lastPing.current < 20_000) return;
+    if (!sb || !fix || !session || Date.now() - lastPing.current < 10_000) return;
     lastPing.current = Date.now();
     // `.then()` obligatoire : une requête Supabase n'est envoyée que lorsqu'on l'attend (sans lui, la position n'arrivait jamais).
-    void sb.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }).then(() => undefined);
+    void sb.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }).then(() => relancerSms());
   }, [sb, fix, session]);
 
   const leg = info?.status === 'retire' ? 'dropoff' : 'pickup';
@@ -165,6 +166,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const { error } = await sb!.rpc('fn_parcel_pickup', { p_qr: qr, p_lat: fix?.lat ?? null, p_lng: fix?.lng ?? null });
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
+    relancerSms(true); // SMS « colis en route » avec le code de remise (§72)
     const d = await load();
     setMsg({ tone: 'ok', text: 'Colis retiré, l’acheteur est prévenu. Guidage vers le dépôt.' });
     setRoute(null); setOverview(null); lastAlong.current = 0; setFollow(true); setMode('guidage');

@@ -618,6 +618,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §70 : **lot C** — compte créé avec le nom et le numéro (mot de passe plus tard, rappel), appel de confirmation Hailand avant que le vendeur prépare (Console « Commandes à confirmer », réglage `confirmation_appel`, migration `2026-12-01_appel_confirmation.sql` ⏳). |
 | 2026-12-01 | §70 : migration `2026-12-01_appel_confirmation.sql` **appliquée en production** (accord du fondateur ; fonctions vérifiées avant et après). ⚠️ Tant que la PR du lot C n'est pas fusionnée, la Console n'a pas la page « Commandes à confirmer » : les nouvelles commandes attendent. |
 | 2026-12-01 | §71 : **lot D** — récapitulatif ligne par ligne avant de payer, bouton « Lancer la commande », reçu imprimable ou en PDF, règles d'annulation et de retour selon la catégorie (fiche, récapitulatif, reçu). |
+| 2026-12-02 | §72 : **lot E** — SMS de livraison mis en file par la base (code de remise au départ du colis, « livreur à 10 min », vendeur à la confirmation), envoi par Twilio ou « simulé », distance et arrivée du livreur dans le suivi, page Console « SMS de livraison », position de mission toutes les 10 s ; SMS « préparez-la » au paiement retiré pour une commande à confirmer. Migration `2026-12-02_sms_suivi.sql` ⏳. Twilio pas encore branché (variables absentes de Vercel). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1539,3 +1540,16 @@ D'après la page « Paiement » du fondateur (§68). Aucune migration.
 - **Règles d'annulation et de retour** (`retours.ts`, une seule source pour la fiche, le récapitulatif et le reçu) : annulation gratuite tant qu'aucun livreur n'est parti, ensuite tout ou partie des frais de livraison dus (§55) ; retour **48 h** après la remise avec photo et motif (litige tranché par l'équipe, §35) ; **ne se retournent pas** : alimentation, santé (`retourRegle` = `aucun`) ; beauté **seulement non ouvert** ; sous-vêtements exclus. Sur la fiche, la ligne « Échange » devient **« Retour »** (selon la catégorie), et la politique propre de la boutique s'affiche à part quand elle existe. Le délai par valeur de produit reste à étudier (décision du fondateur).
 Tests : `retours.test.ts`.
 ⏳ Le SMS « le livreur est à 10 min » annoncé dans le suivi arrive au lot E.
+
+## 72. Lot E « Suivi et SMS » (2026-12-02) — ✅ code et tests ; ⏳ migration à appliquer (accord du fondateur) ; ⏳ fournisseur de SMS à brancher
+
+Décision du fondateur (§68) : le client reçoit son **code de remise par SMS** et un SMS quand le livreur est **à 10 minutes** ; le suivi montre où est le livreur.
+- **File des SMS dans la base** (migration `2026-12-02_sms_suivi.sql`, ⏳ **à appliquer**) : table `sms_outbox`, un SMS par colis et par sorte, 160 caractères (alphabet GSM : é, è, à) :
+  - `en_route` — colis retiré : « HailandX : votre colis <boutique> est en route. Code de remise : 1234, à donner au livreur seulement. »
+  - `proche` — position du livreur (`fn_courier_ping`) à moins de **1 500 m** de l'adresse (réglable par `settings.sms_proche_m`) : « … le livreur arrive dans 10 min environ… Préparez votre code de remise. »
+  - `vendeur` — à la **confirmation par téléphone** (§70) : « nouvelle commande confirmée, préparez-la ». **Corrigé** : avant, le vendeur recevait son SMS « préparez-la » dès le paiement en ligne, avant l'appel ; `settle` ne l'envoie plus pour une commande à confirmer, et le client reçoit « paiement reçu, Hailand vous appelle pour confirmer ».
+- **Envoi** : route `/api/sms/envoyer` de HailandX (clé de service + Twilio, comme les SMS du §51) : vide la file, 3 essais au plus, puis « abandonné » ; **sans les variables Twilio, chaque SMS est marqué « simulé »** (rien n'est envoyé). Appelée par la Flotte (après chaque position pendant la mission, désormais **toutes les 10 s**, et au retrait du colis), par le suivi du client et par la Console (« Confirmée »). Helper `relancerSms` (`packages/kit`).
+- **Suivi** : au-dessus de la carte, « Le livreur est à 1,2 km · arrivée dans ≈ 5 min » (`arriveeTexte` : vol d'oiseau × 1,3, 20 km/h), puis « presque arrivé ».
+- **Console** → **SMS de livraison** : ce qui est parti, en attente, simulé ou en échec, et « Envoyer ceux en attente ».
+- ⚠️ **Constaté le 2026-12-02** : les variables `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` **n'existent pas** dans le projet Vercel `hailandx-scorpion` : aucun SMS n'est parti jusqu'ici (ni ceux du §51). À ajouter par le fondateur (compte Twilio, expéditeur autorisé pour la Guinée), puis redéployer.
+Tests : `sms.test.ts` (5 scénarios : rien avant le retrait, SMS en route avec le code, « proche » une seule fois, file fermée aux applications et essais, formats de numéro), `confirmation.test.ts` (SMS du vendeur à la confirmation), `suivi.test.ts`, `sms.test.ts` (application : texte « à confirmer »). Scripts de remise à zéro : `sms_outbox` sauvegardée puis vidée.

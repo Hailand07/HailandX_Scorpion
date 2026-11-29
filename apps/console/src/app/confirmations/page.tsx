@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { ago, formatGnf, formatGnPhone, jourTexte } from '@hailandx/commerce';
+import { relancerSms } from '@hailandx/kit';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
 
 interface Address { code: string | null; quartier: string | null; commune: string | null; located_by: string | null; level: number | null; contact_phone: string | null; landmark: string | null; temporary: boolean }
@@ -37,7 +38,8 @@ export default function ConfirmationsPage() {
 
   const decide = (o: ToConfirm, result: 'confirmee' | 'injoignable') => run(
     sb.rpc('fn_console_order_confirm', { p_order: o.id, p_result: result, p_note: note(o.id) }),
-    result === 'confirmee' ? 'Commande confirmée : le vendeur est prévenu et prépare le colis.' : 'Essai noté : le client est prévenu que Hailand a appelé.', load);
+    result === 'confirmee' ? 'Commande confirmée : le vendeur est prévenu (notification et SMS) et prépare le colis.' : 'Essai noté : le client est prévenu que Hailand a appelé.',
+    async () => { if (result === 'confirmee') relancerSms(true); await load(); });
 
   const cancel = (o: ToConfirm) => run(
     (async () => {

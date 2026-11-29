@@ -33,3 +33,11 @@ describe('SMS au vendeur (§51)', () => {
     expect(from).not.toHaveBeenCalled();
   });
 });
+
+describe('SMS au client à confirmer (§70)', () => {
+  it('commande à confirmer : « Hailand vous appelle », pas « confirmée »', () => {
+    expect(buyerOrderText('o-1', true)).toContain('Hailand vous appelle pour confirmer');
+    expect(buyerOrderText('o-1', true)).not.toContain('confirmee.');
+    expect(buyerOrderText('o-1').length).toBeGreaterThan(0);
+  });
+});

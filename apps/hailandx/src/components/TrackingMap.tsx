@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserClient } from '@hailandx/kit';
+import { browserClient, relancerSms } from '@hailandx/kit';
+import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null }
@@ -20,6 +21,8 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
     const sb = browserClient(); if (!sb) return;
     const { data } = await sb.rpc('fn_parcel_tracking', { p_parcel: parcelId });
     const r = (data as Tracking[] | null)?.[0]; if (r) setT(r);
+    // SMS de livraison en attente (§72) : envoyés aussi depuis le suivi, au cas où la Flotte n'aurait pas pu les demander.
+    relancerSms();
   }, [parcelId]);
   useEffect(() => { void poll(); const i = setInterval(poll, 10_000); return () => clearInterval(i); }, [poll]);
 
@@ -56,8 +59,12 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
 
   if (!TOKEN || failed) return null;
   const seen = t?.courier_seen_at ? Math.max(0, Math.round((Date.now() - new Date(t.courier_seen_at).getTime()) / 60_000)) : null;
+  // Distance et arrivée du livreur (§72), quand sa position est récente.
+  const eta = t && t.courier_lat != null && t.courier_lng != null && t.dest_lat != null && t.dest_lng != null
+    ? arriveeTexte(distanceM({ lat: t.courier_lat, lng: t.courier_lng }, { lat: t.dest_lat, lng: t.dest_lng })) : null;
   return (
     <div className="flex flex-col gap-1.5">
+      {eta && <p role="status" className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13.5px] font-extrabold">{eta}</p>}
       <div ref={box} className="h-[220px] w-full overflow-hidden rounded-2xl border border-line bg-sand" aria-label="Carte de suivi du colis" />
       <p className="flex flex-wrap gap-x-3 text-[11.5px] font-semibold text-muted"><span>● Boutique</span><span className="text-blue">● Votre adresse</span>{t?.courier_lat != null && <span className="text-ok">● Livreur{seen !== null ? ` (vu il y a ${seen} min)` : ''}</span>}</p>
     </div>

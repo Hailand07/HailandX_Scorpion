@@ -82,6 +82,10 @@ do $q$ begin
   if to_regclass('public.payout_requests') is not null then
     execute 'create table sauvegarde_20261022.payout_requests as table public.payout_requests';
   end if;
+  -- SMS de livraison (§72) : sauvegardés puis vidés avec les colis.
+  if to_regclass('public.sms_outbox') is not null then
+    execute 'create table sauvegarde_20261022.sms_outbox as table public.sms_outbox';
+  end if;
 end $q$;
 
 -- ── 2. Données d'usage : tout est vidé (y compris celles des administrateurs) ─────────────────────────────────────────────
@@ -95,6 +99,7 @@ begin
   if to_regclass('public.wallet_movements') is not null then t := 'public.wallet_movements, public.wallets, ' || t; end if;
   -- Versements (migration 2026-11-07) : liés aux boutiques et aux livreurs, vidés dans la même instruction.
   if to_regclass('public.payout_requests') is not null then t := 'public.payout_requests, ' || t; end if;
+  if to_regclass('public.sms_outbox') is not null then t := 'public.sms_outbox, ' || t; end if;
   if to_regclass('public.payouts') is not null then t := 'public.payouts, public.payout_methods, ' || t; end if;
   execute 'truncate table ' || t;
 end $q$;
