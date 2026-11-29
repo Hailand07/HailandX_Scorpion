@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { payEnv, serviceClient } from '@/lib/payServer';
 import { smsConfig, viaTwilio } from '@/lib/sms';
 
@@ -32,6 +33,29 @@ export async function POST() {
       if (r.ok) prevenus++;
     }
   }
-  return NextResponse.json({ veille: enLigne ? 'en ligne' : 'hors ligne', action: row?.action ?? 'rien', prevenus });
+  const majs = await syncEtats(serviceClient(env), cfg.gate.url, auth);
+  return NextResponse.json({ veille: enLigne ? 'en ligne' : 'hors ligne', action: row?.action ?? 'rien', prevenus, remis: majs.remis, echecs: majs.echecs });
 }
 export const GET = POST;
+
+/**
+ * Remise des SMS sans dépendre des rappels de la passerelle (§77, constaté le 2026-12-06 : SMS « Delivered » chez la passerelle,
+ * restés « Envoyé » chez nous) : on demande l'état des SMS « envoyés » de moins de 48 h (30 au plus par passage).
+ */
+async function syncEtats(sb: SupabaseClient, url: string, auth: Record<string, string>): Promise<{ remis: number; echecs: number }> {
+  let remis = 0, echecs = 0;
+  const { data } = await sb.from('sms_outbox').select('provider_ref').eq('status', 'envoye').like('provider_ref', 'gate:%')
+    .gt('created_at', new Date(Date.now() - 48 * 3600_000).toISOString()).order('created_at').limit(30);
+  for (const r of (data as { provider_ref: string }[] | null) ?? []) {
+    const id = r.provider_ref.slice(5);
+    if (!id) continue;
+    try {
+      const res = await fetch(`${url}/messages/${encodeURIComponent(id)}`, { headers: auth, signal: AbortSignal.timeout(6_000) });
+      if (!res.ok) continue;
+      const m = (await res.json().catch(() => ({}))) as { state?: string; recipients?: { error?: string | null }[] };
+      if (m.state === 'Delivered') { await sb.rpc('fn_sms_delivery', { p_ref: r.provider_ref, p_event: 'remis', p_reason: null }); remis++; }
+      else if (m.state === 'Failed') { await sb.rpc('fn_sms_delivery', { p_ref: r.provider_ref, p_event: 'echec', p_reason: m.recipients?.find((x) => x.error)?.error ?? null }); echecs++; }
+    } catch { /* réseau : on réessaie au passage suivant */ }
+  }
+  return { remis, echecs };
+}

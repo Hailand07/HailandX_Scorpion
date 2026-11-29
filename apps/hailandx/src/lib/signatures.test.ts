@@ -9,10 +9,11 @@ describe('rappels de la passerelle Android (§75)', () => {
   const body = '{"event":"sms:delivered","payload":{"messageId":"m1"}}';
   const sig = createHmac('sha256', key).update(body + String(NOW)).digest('hex');
   it('signature juste acceptée', () => expect(gateSignatureOk(key, body, String(NOW), sig, NOW)).toBe(true));
-  it('corps modifié, mauvaise clé, horodatage trop vieux ou absent : refusé', () => {
+  it('corps modifié, mauvaise clé, horodatage de plus de 48 h ou absent : refusé', () => {
     expect(gateSignatureOk(key, body.replace('m1', 'm2'), String(NOW), sig, NOW)).toBe(false);
     expect(gateSignatureOk('autre', body, String(NOW), sig, NOW)).toBe(false);
-    expect(gateSignatureOk(key, body, String(NOW), sig, NOW + 600)).toBe(false);
+    expect(gateSignatureOk(key, body, String(NOW), sig, NOW + 600)).toBe(true); // téléphone endormi : confirmation en retard acceptée
+    expect(gateSignatureOk(key, body, String(NOW), sig, NOW + 49 * 3600)).toBe(false);
     expect(gateSignatureOk(key, body, null, sig, NOW)).toBe(false);
     expect(gateSignatureOk('', body, String(NOW), sig, NOW)).toBe(false);
     expect(gateSignatureOk(key, body, String(NOW), 'zz', NOW)).toBe(false);
