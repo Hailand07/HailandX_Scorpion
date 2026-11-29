@@ -618,7 +618,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §70 : **lot C** — compte créé avec le nom et le numéro (mot de passe plus tard, rappel), appel de confirmation Hailand avant que le vendeur prépare (Console « Commandes à confirmer », réglage `confirmation_appel`, migration `2026-12-01_appel_confirmation.sql` ⏳). |
 | 2026-12-01 | §70 : migration `2026-12-01_appel_confirmation.sql` **appliquée en production** (accord du fondateur ; fonctions vérifiées avant et après). ⚠️ Tant que la PR du lot C n'est pas fusionnée, la Console n'a pas la page « Commandes à confirmer » : les nouvelles commandes attendent. |
 | 2026-12-01 | §71 : **lot D** — récapitulatif ligne par ligne avant de payer, bouton « Lancer la commande », reçu imprimable ou en PDF, règles d'annulation et de retour selon la catégorie (fiche, récapitulatif, reçu). |
-| 2026-12-02 | §72 : **lot E** — SMS de livraison mis en file par la base (code de remise au départ du colis, « livreur à 10 min », vendeur à la confirmation), envoi par Twilio ou « simulé », distance et arrivée du livreur dans le suivi, page Console « SMS de livraison », position de mission toutes les 10 s ; SMS « préparez-la » au paiement retiré pour une commande à confirmer. Migration `2026-12-02_sms_suivi.sql` ⏳. Twilio pas encore branché (variables absentes de Vercel). |
+| 2026-12-02 | §72 : **lot E** — SMS de livraison mis en file par la base (code de remise au départ du colis, « livreur à 10 min », vendeur à la confirmation), envoi par Twilio ou « simulé », distance et arrivée du livreur dans le suivi, page Console « SMS de livraison », position de mission toutes les 10 s ; SMS « préparez-la » au paiement retiré pour une commande à confirmer. Migration `2026-12-02_sms_suivi.sql` ✅ appliquée le 2026-11-29 (7 fonctions identiques au dépôt). Twilio pas encore branché (variables absentes de Vercel). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1544,7 +1544,7 @@ Tests : `retours.test.ts`.
 ## 72. Lot E « Suivi et SMS » (2026-12-02) — ✅ code et tests ; ⏳ migration à appliquer (accord du fondateur) ; ⏳ fournisseur de SMS à brancher
 
 Décision du fondateur (§68) : le client reçoit son **code de remise par SMS** et un SMS quand le livreur est **à 10 minutes** ; le suivi montre où est le livreur.
-- **File des SMS dans la base** (migration `2026-12-02_sms_suivi.sql`, ⏳ **à appliquer**) : table `sms_outbox`, un SMS par colis et par sorte, 160 caractères (alphabet GSM : é, è, à) :
+- **File des SMS dans la base** (migration `2026-12-02_sms_suivi.sql`, ✅ **appliquée** avec l'accord du fondateur ; une erreur de mise en file est seulement signalée, elle ne bloque jamais un retrait, une position ou une confirmation) : table `sms_outbox`, un SMS par colis et par sorte, 160 caractères (alphabet GSM : é, è, à) :
   - `en_route` — colis retiré : « HailandX : votre colis <boutique> est en route. Code de remise : 1234, à donner au livreur seulement. »
   - `proche` — position du livreur (`fn_courier_ping`) à moins de **1 500 m** de l'adresse (réglable par `settings.sms_proche_m`) : « … le livreur arrive dans 10 min environ… Préparez votre code de remise. »
   - `vendeur` — à la **confirmation par téléphone** (§70) : « nouvelle commande confirmée, préparez-la ». **Corrigé** : avant, le vendeur recevait son SMS « préparez-la » dès le paiement en ligne, avant l'appel ; `settle` ne l'envoie plus pour une commande à confirmer, et le client reçoit « paiement reçu, Hailand vous appelle pour confirmer ».
