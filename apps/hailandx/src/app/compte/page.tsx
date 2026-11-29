@@ -3,7 +3,7 @@ import { myAddresses } from '@/lib/addresses';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-import { browserClient, GroupTitle, Icon, ListRow, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
+import { browserClient, GroupTitle, Icon, ListRow, RappelMotDePasse, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
 import { maskPhone } from '@hailandx/commerce';
 import { Chargement } from '@hailandx/ui';
 
@@ -58,6 +58,8 @@ export default function AccountPage() {
           <ListRow href="/adresse" icon="pin" label="Adresses de livraison" value={counts ? <span className="text-[13px] font-bold text-muted">{counts.addr}</span> : null} last />
         </div>
       </section>
+
+      <RappelMotDePasse />
 
       <section aria-label="Application" className="flex flex-col gap-2">
         <GroupTitle>Application</GroupTitle>

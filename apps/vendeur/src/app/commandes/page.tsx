@@ -32,8 +32,12 @@ function Orders({ shopId }: { shopId: string }) {
     // Jour de livraison promis (§64), lu à part : sans la colonne (base pas encore à jour), la liste reste entière.
     const d = await sb.from('parcels').select('id,orders(delivery_date)').eq('shop_id', shopId).in('status', ['attente_vendeur', 'prepare', 'mission_proposee']);
     if (!d.error) setDays(Object.fromEntries(((d.data as unknown as { id: string; orders: { delivery_date: string | null } | null }[]) ?? []).filter((x) => x.orders?.delivery_date).map((x) => [x.id, x.orders!.delivery_date!])));
+    // Appel de confirmation Hailand (§70), lu à part pour la même raison.
+    const c = await sb.from('parcels').select('id,orders(confirmation)').eq('shop_id', shopId).eq('status', 'attente_vendeur');
+    if (!c.error) setToConfirm(new Set(((c.data as unknown as { id: string; orders: { confirmation?: string } | null }[]) ?? []).filter((x) => x.orders?.confirmation === 'a_confirmer').map((x) => x.id)));
   }, [sb, shopId]);
   const [days, setDays] = useState<Record<string, string>>({});
+  const [toConfirm, setToConfirm] = useState<Set<string>>(new Set());
   const [debut, setDebut] = useState<string | null>(null);
   useEffect(() => { sb?.rpc('fn_delivery_window').then(({ data, error }) => { if (!error && data) setDebut((data as DeliveryWindow).debut); }); }, [sb]);
   useEffect(() => { void load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
@@ -77,6 +81,7 @@ function Orders({ shopId }: { shopId: string }) {
             <span className="flex flex-wrap items-center gap-1.5">
               <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${pillClass}`}>{pillText}</span>
               <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${pay.paid ? 'bg-ok-soft text-ok' : 'bg-sand'}`}>{pay.text}</span>
+              {toConfirm.has(p.id) && p.status === 'attente_vendeur' && <span className="rounded-full bg-amber-soft px-2.5 py-1 text-[12px] font-extrabold text-[#7a5500]">Hailand confirme</span>}
               {p.discount_gnf > 0 && <span className="rounded-full bg-blue-soft px-2.5 py-1 text-[12px] font-extrabold text-blue-ink">code promo</span>}
               {days[p.id] && debut && <span className="rounded-full bg-amber-soft px-2.5 py-1 text-[12px] font-extrabold text-[#7a5500]">livraison {jourTexte(days[p.id]!)} · prêt avant {heureTexte(debut)}</span>}
             </span>

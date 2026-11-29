@@ -1,10 +1,10 @@
 'use client';
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { Animation } from '@hailandx/ui';
 import { Ico } from './ui';
-import { CONFIDENCE_LABELS, MAX_DURATION_MS, TARGET_ACCURACY_M, fmtCoord, fmtM, type GpsSummary } from '../gpsAcquisition';
+import { MAX_DURATION_MS, signalGauge, tipIndex, type GpsSummary } from '../gpsAcquisition';
 import type { Acquisition } from './useGpsAcquisition';
-import { ScanAnimation } from './ScanAnimation';
-import { liveHint } from '../attempts';
+import { guidanceFor } from '../attempts';
 
 interface Props {
   acq: Acquisition;
@@ -17,124 +17,125 @@ interface Props {
   onClose: () => void;
 }
 
-const OK = '#22c55e';
-const WEAK = '#f5a524';
+/**
+ * Animation du fondateur (`/animations/localisation.json`, 177 images à 30 i/s) : un téléphone, un cercle bleu qui se resserre,
+ * puis une épingle qui tombe. Pendant la mesure, le cercle tourne en boucle ; position verrouillée : l'épingle tombe.
+ */
+const ANIM = '/animations/localisation.json';
+const SEG_MESURE: [number, number] = [44, 110];
+const SEG_VERROU: [number, number] = [110, 177];
+const SEG_ATTENTE: [number, number] = [0, 59];
+const SEG_ARRET: [number, number] = [59, 60];
 
-/** Ligne de la colonne des calculs (étiquette discrète, valeur en chasse fixe). */
-const Row: React.FC<{ label: string; value: string; sub?: string; strong?: boolean }> = ({ label, value, sub, strong }) => (
-  <div className="border-l-2 border-white/25 py-1 pl-2.5">
-    <div className="text-[10px] font-bold tracking-[0.1em] text-white/55">{label}</div>
-    <div className={`font-mono text-[15px] font-bold tabular-nums leading-tight ${strong ? 'text-[#38bdf8]' : 'text-white'}`}>{value}</div>
-    {sub && <div className="font-mono text-[10.5px] text-white/50">{sub}</div>}
+/** Icônes des conseils (`guidanceFor`) traduites vers celles du parcours. */
+const TIP_ICON: Record<string, string> = { door: 'house', still: 'hand', window: 'window', sky: 'sky', settings: 'settings' };
+
+/** Trois barres, comme le réseau d'un téléphone : tout le monde sait les lire. */
+const Gauge: React.FC<{ bars: 0 | 1 | 2 | 3; label: string }> = ({ bars, label }) => (
+  <div className="flex items-center gap-2.5" role="status" aria-live="polite">
+    <span className="flex h-6 items-end gap-[3px]" aria-hidden="true">
+      {[1, 2, 3].map((i) => <span key={i} className={`w-[6px] rounded-sm ${i <= bars ? (bars === 1 ? 'bg-[#f5a524]' : 'bg-ok') : 'bg-line'}`} style={{ height: 8 + i * 5 }} />)}
+    </span>
+    <span className={`text-[15px] font-extrabold ${bars === 0 ? 'text-muted' : bars === 1 ? 'text-[#a35f00]' : 'text-ok'}`}>{label}</span>
   </div>
 );
 
 /**
- * Étape « Récupération » : animation plein écran (réticule qui passe d'un bâtiment à l'autre) et, à côté, les calculs réels
- * (`gpsAcquisition.ts`) mis à jour à chaque mesure. Confiance faible → recommencer près d'une fenêtre, ou continuer.
+ * Étape « Récupération » (flux client cible, `HAILANDX.md` §68, lot B) : l'animation dit ce qui se passe, une jauge à trois barres
+ * remplace les chiffres (mesures, dispersion, coordonnées : trop pour un client), et un seul conseil à la fois reste visible,
+ * quel que soit le nombre d'essais. Confiance faible → recommencer à un meilleur endroit, ou continuer quand même.
  */
 export const GpsAcquisitionView: React.FC<Props> = ({ acq, onContinue, onRetry, onClose, attempt = 1 }) => {
   const s = acq.summary;
   const done = acq.status === 'done' && s;
   const weak = done && s.confidence === 'faible';
+  const failed = acq.status === 'error';
+  const refused = failed && acq.help?.problem === 'refuse';
 
-  // Résultat suffisant : on enchaîne seul sur l'identification après un court instant (le temps de voir le verrouillage).
+  // Résultat suffisant : on enchaîne seul sur l'identification, le temps de voir l'épingle tomber.
   useEffect(() => {
     if (!done || weak) return;
-    const t = setTimeout(() => onContinue(s), 1600);
+    const t = setTimeout(() => onContinue(s), 2200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, weak]);
 
-  // Le décompte ne commence qu'avec les mesures (le temps passé sur la fenêtre d'autorisation ne compte plus, §66).
-  const sampling = acq.sampling;
-  const progress = s ? Math.min(sampling / MAX_DURATION_MS, 1) : 0;
-  const seconds = Math.max(0, Math.ceil((MAX_DURATION_MS - sampling) / 1000));
-  const refused = acq.status === 'error' && acq.help?.problem === 'refuse';
-  const title =
-    acq.status === 'error' ? (refused ? 'Localisation non autorisée' : 'Position introuvable') : done ? (weak ? 'Précision insuffisante' : 'Position verrouillée') : acq.waitingPermission ? 'Autorisez la localisation' : s ? 'Mesures en cours…' : 'Recherche du signal GPS…';
+  // Le décompte ne commence qu'avec les mesures (le temps passé sur la fenêtre d'autorisation ne compte pas, §66).
+  const progress = s ? Math.min(acq.sampling / MAX_DURATION_MS, 1) : 0;
+  const seconds = Math.max(0, Math.ceil((MAX_DURATION_MS - acq.sampling) / 1000));
+  const tips = useMemo(() => guidanceFor(attempt, null).tips, [attempt]);
+  const tip = tips[tipIndex(acq.elapsed, tips.length)];
+  const gauge = signalGauge(s);
+  const locked = !!done && !weak;
+
+  const title = failed ? (refused ? 'Localisation non autorisée' : 'Position introuvable')
+    : done ? (weak ? 'Position encore imprécise' : 'Position trouvée')
+    : acq.waitingPermission ? 'Autorisez la localisation'
+    : 'Recherche de votre position…';
+  const segment = failed || weak ? SEG_ARRET : locked ? SEG_VERROU : acq.waitingPermission && !s ? SEG_ATTENTE : SEG_MESURE;
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden bg-[#0b1220] font-sans text-white">
-      <ScanAnimation locked={!!done || acq.status === 'error'} lockColor={acq.status === 'error' || weak ? WEAK : OK} />
-      {/* Voile pour la lisibilité des calculs à gauche et des actions en bas */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-[58%] bg-gradient-to-r from-[#0b1220]/90 via-[#0b1220]/55 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#0b1220] to-transparent" />
-
-      <div className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-5">
-        <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur">
-          <Ico name="x" />
-        </button>
-        <div className="flex h-8 items-center rounded-full bg-white/10 px-3 text-[12.5px] font-bold backdrop-blur">Adresse · 2 sur 5 · {attempt > 1 ? `Essai ${attempt}` : 'Récupération'}</div>
+    <div className="fixed inset-0 z-[60] mx-auto flex max-w-md flex-col bg-bg font-sans text-ink">
+      <div className="flex items-center gap-3 px-5 pt-5">
+        <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-11 w-11 items-center justify-center rounded-full bg-card shadow-[0_2px_8px_rgba(0,0,0,0.08)]"><Ico name="x" /></button>
+        <span className="text-[12.5px] font-bold text-muted">Adresse · 2 sur 5{attempt > 1 ? ` · essai ${attempt}` : ''}</span>
       </div>
 
-      {/* Colonne des calculs, à côté de l'animation */}
-      <div className="absolute left-4 top-[84px] w-[46%] max-w-[210px]">
-        <h1 className="text-[19px] font-bold leading-tight" role="status">
-          {title}
-        </h1>
-        {acq.status === 'error' ? (
-          <p className="mt-2 text-[13.5px] font-medium leading-snug text-white/75">{acq.error}</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pt-3">
+        <Animation src={ANIM} loop={!locked && !failed && !weak} segment={segment} className="h-[34dvh] max-h-[300px] min-h-[180px] w-full" label="Recherche de votre position" />
+        <h1 className="mt-3 text-center font-display text-[24px] font-semibold leading-tight tracking-[-0.02em]" role="status">{title}</h1>
+
+        {failed ? (
+          <p className="mt-2 text-center text-[14px] font-medium leading-snug text-muted">{acq.error}</p>
         ) : acq.waitingPermission && !s ? (
-          <p className="mt-2 text-[13.5px] font-medium leading-snug text-white/75">Touchez « Autoriser » dans la fenêtre du navigateur. La recherche commence dès que la localisation est autorisée.</p>
+          <p className="mt-2 text-center text-[14px] font-medium leading-snug text-muted">Touchez « Autoriser » dans la fenêtre du téléphone. La recherche commence dès que la localisation est autorisée.</p>
         ) : (
-          <div className="mt-3 flex flex-col gap-1.5">
-            <Row label="MESURES GPS" value={s ? String(s.received) : '0'} sub={!s ? 'en attente…' : s.rejected > 0 ? `${s.rejected} écartée${s.rejected > 1 ? 's' : ''}` : 'aucune écartée'} />
-            <Row label="PRÉCISION RETENUE" value={s ? `±${fmtM(s.accuracy)} m` : '—'} sub={`objectif ±${TARGET_ACCURACY_M} m`} strong />
-            <Row label="MEILLEURE MESURE" value={s ? `±${fmtM(s.bestAccuracy)} m` : '—'} />
-            <Row label="DISPERSION" value={s ? `${fmtM(s.dispersion)} m` : '—'} sub="écart-type" />
-            <Row label="LATITUDE" value={s ? fmtCoord(s.position[1]) : '—'} />
-            <Row label="LONGITUDE" value={s ? fmtCoord(s.position[0]) : '—'} sub={s ? 'moyenne pondérée' : undefined} />
-            <Row label="CONFIANCE" value={s ? CONFIDENCE_LABELS[s.confidence] : '—'} />
+          <div className="mt-3 flex flex-col items-center gap-3">
+            <Gauge {...gauge} />
+            {weak && !acq.help && <p className="text-center text-[14px] font-semibold leading-snug text-[#7a4a00]">{attempt <= 1 ? 'Recommencez depuis un balcon ou le pas de la porte : le livreur vous trouvera plus vite.' : 'Recommencez dehors, à ciel ouvert.'}</p>}
           </div>
         )}
-      </div>
 
-      <div className="absolute inset-x-0 bottom-0 px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
-        {acq.help && (acq.status === 'error' || weak) && (
-          <div className="mb-3 max-h-[40dvh] overflow-y-auto rounded-2xl bg-white/10 px-4 py-3 backdrop-blur" role="note" aria-label="Comment activer la localisation">
-            <div className="text-[14px] font-bold text-white">{acq.help.title}</div>
+        {/* Un seul conseil à la fois, toujours visible pendant la mesure. */}
+        {!done && !failed && tip && (
+          <div className="mt-4 flex w-full items-start gap-3 rounded-2xl bg-card px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-soft text-blue-ink"><Ico name={TIP_ICON[tip.icon] ?? 'pin'} size={17} /></span>
+            <span className="flex flex-col gap-0.5"><span className="text-[14px] font-extrabold">{tip.title}</span><span className="text-[13px] font-medium leading-snug text-muted">{tip.text}</span></span>
+          </div>
+        )}
+
+        {acq.help && (failed || weak) && (
+          <div className="mt-4 w-full rounded-2xl bg-card px-4 py-3" role="note" aria-label="Comment activer la localisation">
+            <div className="text-[14px] font-extrabold">{acq.help.title}</div>
             <ol className="mt-2 flex list-none flex-col gap-2 p-0">
               {acq.help.steps.map((st, i) => (
-                <li key={st} className="flex gap-2.5 text-[13.5px] font-medium leading-snug text-white/85">
-                  <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-[11px] font-bold">{i + 1}</span>
+                <li key={st} className="flex gap-2.5 text-[13.5px] font-medium leading-snug">
+                  <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white">{i + 1}</span>
                   <span>{st}</span>
                 </li>
               ))}
             </ol>
           </div>
         )}
-        {weak && !acq.help && (
-          <p className="mb-3 rounded-2xl bg-[#f5a524]/15 px-4 py-3 text-[14px] font-semibold leading-snug text-[#fcd38a]">
-            Votre position n’est connue qu’à ±{Math.round(s.accuracy)} m. {attempt <= 1 ? 'Recommencez depuis un balcon ou le pas de la porte.' : 'Recommencez dehors, à ciel ouvert.'}
-          </p>
-        )}
-        {acq.status === 'error' || weak ? (
+      </div>
+
+      <div className="px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-3">
+        {failed || weak ? (
           <>
-            <button
-              type="button"
-              onClick={() => onRetry(acq.status === 'error' ? 'erreur' : 'faible')}
-              className="flex h-[56px] w-full items-center justify-center rounded-[18px] bg-blue text-[16px] font-bold text-white active:opacity-80"
-            >
-              {refused ? 'J’ai autorisé, réessayer' : attempt <= 1 ? 'Réessayer autrement' : 'Réessayer dehors'}
+            <button type="button" onClick={() => onRetry(failed ? 'erreur' : 'faible')} className="flex h-[56px] w-full items-center justify-center rounded-[18px] bg-blue text-[16px] font-bold text-white active:opacity-80">
+              {refused ? 'J’ai autorisé, réessayer' : attempt <= 1 ? 'Réessayer à un meilleur endroit' : 'Réessayer dehors'}
             </button>
-            {weak ? (
-              <button type="button" onClick={() => onContinue(s)} className="mt-1 flex h-12 w-full items-center justify-center text-[15px] font-bold text-white/70">
-                Continuer quand même
-              </button>
-            ) : (
-              <button type="button" onClick={onClose} className="mt-1 flex h-12 w-full items-center justify-center text-[15px] font-bold text-white/70">
-                Fermer
-              </button>
-            )}
+            <button type="button" onClick={() => (weak && s ? onContinue(s) : onClose())} className="mt-1 flex h-12 w-full items-center justify-center text-[15px] font-bold text-muted">
+              {weak ? 'Continuer quand même' : 'Fermer'}
+            </button>
           </>
         ) : (
           <div>
-            <div className="h-[5px] overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-[#38bdf8] transition-[width] duration-200" style={{ width: `${(done ? 1 : progress) * 100}%` }} />
+            <div className="h-[5px] overflow-hidden rounded-full bg-line">
+              <div className="h-full rounded-full bg-blue transition-[width] duration-200" style={{ width: `${(done ? 1 : progress) * 100}%` }} />
             </div>
-            <div className="mt-2 flex justify-between text-[13px] font-semibold text-white/70">
-              <span>{done ? 'Passage à la vue satellite…' : liveHint(attempt)}</span>
+            <div className="mt-2 flex justify-between text-[13px] font-semibold text-muted">
+              <span>{done ? 'Passage à la vue satellite…' : 'Ne bougez plus, le téléphone mesure.'}</span>
               {!done && s && <span className="tabular-nums">{seconds} s</span>}
             </div>
           </div>

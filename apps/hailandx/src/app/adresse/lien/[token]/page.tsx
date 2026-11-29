@@ -55,7 +55,7 @@ export default function LienAdressePage({ params }: { params: Promise<{ token: s
   if (started && !finished && sb) {
     return (
       <Parcours sb={sb} token={TOKEN} usage="client" allowRemote={false} submit={submit}
-        guide={{ kicker: 'LIVRAISON · VOTRE ADRESSE', title: 'Repérons votre bâtiment', intro: 'Le livreur viendra jusqu’à votre porte. Pour qu’il vous trouve du premier coup, suivez ces trois conseils.' }}
+        guide={{ kicker: 'LIVRAISON · VOTRE ADRESSE', title: 'Repérons votre bâtiment', intro: 'Le livreur viendra jusqu’à votre porte. Votre téléphone retrouve votre bâtiment en quelques secondes.' }}
         done={{ cta: 'Terminer', note: <p className="rounded-2xl bg-card px-4 py-3 text-[13px] font-semibold leading-snug text-muted">Votre adresse est transmise. Vous n’avez plus rien à faire : le livreur sera guidé jusqu’à ce bâtiment.</p> }}
         onDone={() => { setFinished(true); setState('faite'); }}
         onClose={() => setStarted(false)} />

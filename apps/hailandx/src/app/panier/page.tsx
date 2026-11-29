@@ -104,7 +104,7 @@ export default function CartPage() {
             </section>
           ))}
 
-          {session !== undefined && !ready && <div className="mx-4"><PhoneLoginInline /></div>}
+          {session !== undefined && !ready && <div className="mx-4"><PhoneLoginInline sansMotDePasse title="Vos coordonnées" hint="Votre nom et votre numéro : c’est tout. Déjà client ? Touchez « J’ai un compte »." /></div>}
           {ready && session && <p className="mx-4 rounded-2xl bg-card px-4 py-3 text-[12.5px] font-semibold text-muted">Commande au nom de <b className="text-ink">{(session.user.user_metadata as { full_name?: string }).full_name}</b> · suivi et code de remise par SMS.</p>}
         </>
       )}
@@ -115,7 +115,7 @@ export default function CartPage() {
           {blocked || shops.length > 1
             ? <span className="flex h-[54px] items-center justify-center rounded-2xl bg-sand text-center text-[13.5px] font-extrabold text-muted">Corrigez le panier</span>
             : !ready
-              ? <span className="flex h-[54px] items-center justify-center rounded-2xl bg-sand text-center text-[13.5px] font-extrabold text-muted">Vérifiez d’abord votre numéro</span>
+              ? <span className="flex h-[54px] items-center justify-center rounded-2xl bg-sand text-center text-[13.5px] font-extrabold text-muted">Indiquez d’abord votre nom et votre numéro</span>
               : <Link href="/commande" className="flex h-[54px] items-center justify-center rounded-2xl bg-blue text-[15.5px] font-extrabold text-white">Continuer : où livrer ?</Link>}
         </div>
       )}

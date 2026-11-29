@@ -17,3 +17,5 @@ export * from './geoDiagnostic';
 export * from './osmDetection';
 export * from './certifiedBuildings';
 export * from './addressDecision';
+export * from './snapshot';
+export * from './quartierSearch';

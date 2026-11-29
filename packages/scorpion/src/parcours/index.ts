@@ -6,3 +6,5 @@
 export * from './AdresseSurPlace';
 export * from './declarations';
 export { LevelBadge } from './ui';
+export { GpsAcquisitionView } from './GpsAcquisitionView';
+export { RegistrationGuide } from './RegistrationGuide';
