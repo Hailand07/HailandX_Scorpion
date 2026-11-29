@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 155** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 156** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-01 (révision 155).**
+**Dernière mise à jour de cette section : 2026-12-01 (révision 156).**
+
+- **Fait (2026-12-01)** : migration du lot C (`2026-12-01_appel_confirmation.sql`) **appliquée en production** (accord du fondateur ; `BASE_DE_DONNEES.md` révision 36). ⚠️ **Urgent** : fusionner la PR du lot C — sans elle, la Console n'a pas « Commandes à confirmer » et les nouvelles commandes attendent sans que le vendeur soit prévenu.
 
 - **Fait (2026-12-01, `HAILANDX.md` §70)** : migration du lot B (`declarations.contact_phone`) **appliquée en production** (accord du fondateur). **Lot C** (code) : compte créé avec le nom et le numéro (mot de passe choisi plus tard, rappel) ; **appel de confirmation Hailand** — chaque nouvelle commande attend l'appel de l'équipe (Console « Commandes à confirmer ») avant que le vendeur soit prévenu. **Base partagée** : colonnes d'appel sur `orders`, réglage `confirmation_appel` (migration `2026-12-01_appel_confirmation.sql`, ⏳ à appliquer ; `BASE_DE_DONNEES.md` révision 35) — rien à changer dans HailandMap et NavigationX. **À vérifier** : la connexion par code SMS en production (seul retour d'un client sans mot de passe). **Prochaine étape** : lot D (récapitulatif, reçu, textes d'annulation et de retour).
 
