@@ -25,6 +25,8 @@ beforeAll(async () => {
   parcel = (await one<{ id: string }>('select id from parcels where order_id = $1', [o])).id;
   await as(db, U.vendeur, () => db.query('select fn_parcel_ready($1)', [parcel]));
   await as(db, U.livreur, () => db.query('select fn_courier_accept($1)', [parcel]));
+  // Le SMS « commande reçue » (espèces, §76) est essayé dans sms-console.test.ts : ici, on suit seulement la livraison.
+  await db.exec(`delete from sms_outbox where kind = 'commande'`);
 }, 60000);
 
 describe('SMS pendant la livraison (§72)', () => {
