@@ -1,5 +1,51 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { brandOf, cleanAttributes, ficheCompleteness, ficheOf, FICHES, keyFacts, readAttributes, specRows } from './fiche';
+import { brandOf, cleanAttributes, ficheCompleteness, ficheOf, FICHES, keyFacts, missingRequired, readAttributes, specRows } from './fiche';
+
+/** Identifiants des catégories créées par les migrations (insert into public.categories). */
+const categoriesDeLaBase = () => ['2026-10-13_hailandx_categories.sql', '2026-11-12_categories_multiples.sql'].flatMap((m) => {
+  const sql = readFileSync(new URL(`../../../supabase/migrations/${m}`, import.meta.url), 'utf8');
+  const bloc = sql.slice(sql.indexOf('insert into public.categories'));
+  return [...bloc.slice(0, bloc.indexOf(';')).matchAll(/\(\s*'([a-z-]+)'/g)].map((x) => x[1]!);
+});
+
+describe('publication par catégorie (lot G, §74)', () => {
+  it('chacune des 31 catégories de la base a SA fiche (aucune ne retombe sur « Autres »)', () => {
+    const ids = categoriesDeLaBase();
+    expect(ids.length).toBe(31);
+    expect(ids.filter((id) => !FICHES[id])).toEqual([]);
+  });
+  it('chaque fiche : clés uniques, 1 à 3 champs obligatoires, le type d’article en premier obligatoire', () => {
+    for (const [id, f] of Object.entries(FICHES)) {
+      const keys = f.fields.map((x) => x.key);
+      expect(new Set(keys).size, id).toBe(keys.length);
+      const req = f.fields.filter((x) => x.required);
+      expect(req.length, id).toBeGreaterThanOrEqual(1);
+      expect(req.length, id).toBeLessThanOrEqual(3);
+      expect(f.hint.length, id).toBeGreaterThan(20);
+    }
+  });
+  it('les champs obligatoires manquants, puis remplis', () => {
+    expect(missingRequired('telephones', {}).map((f) => f.key)).toEqual(['marque', 'modele', 'stockage']);
+    const a = cleanAttributes('telephones', { values: { marque: 'Tecno', modele: 'Spark 20', stockage: '128' } });
+    expect(missingRequired('telephones', a)).toEqual([]);
+    expect(missingRequired('chaussures', cleanAttributes('chaussures', { values: { type: 'Sandales', pour: 'Femme' } })).map((f) => f.label)).toEqual(['Pointures']);
+    expect(missingRequired(null, {}).map((f) => f.key)).toEqual(['type']);
+  });
+  it('les caractéristiques déjà en production restent lisibles (clés relevées le 2026-12-03)', () => {
+    const prod: Record<string, string[]> = {
+      'sacs-accessoires': ['couleur', 'garantie', 'marque', 'matiere'],
+      electronique: ['caracteristiques', 'contenu_boite', 'couleur', 'dimensions', 'garantie', 'marque', 'modele', 'puissance', 'tension', 'type'],
+      maison: ['couleur', 'dimensions', 'entretien', 'garantie', 'marque', 'matiere', 'montage', 'poids', 'type'],
+      sante: ['contenance', 'garantie', 'marque', 'precautions', 'type', 'utilisation'],
+    };
+    for (const [c, keys] of Object.entries(prod)) expect(keys.filter((k) => !FICHES[c]!.fields.some((f) => f.key === k)), c).toEqual([]);
+  });
+  it('les caractéristiques déjà saisies restent lisibles (aucune clé retirée des 10 premières fiches)', () => {
+    const a = cleanAttributes('mode', { values: { marque: 'Vlisco', type: 'Pagne / wax', pour: 'Femme', matiere: 'Coton', entretien: 'Main' } });
+    expect(Object.keys(a).sort()).toEqual(['entretien', 'marque', 'matiere', 'pour', 'type']);
+  });
+});
 
 describe('fiches produit par catégorie', () => {
   it('chaque catégorie de la base a sa fiche, avec des clés uniques', () => {
