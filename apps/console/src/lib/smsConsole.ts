@@ -8,6 +8,16 @@ export const SMS_KIND: Record<string, { label: string; pour: string }> = {
   proche: { label: 'Livreur à 10 min', pour: 'Client' },
   attente: { label: 'Livreur devant la porte', pour: 'Client' },
   annule: { label: 'Colis annulé', pour: 'Client' },
+  plafond: { label: 'Plafond d’espèces atteint', pour: 'Livreur' },
+  versement: { label: 'Versement envoyé', pour: 'Vendeur ou livreur' },
+  alerte_confirmation: { label: 'Commande à confirmer depuis 15 min', pour: 'Équipe' },
+  alerte_bloque: { label: 'Colis prêt sans livreur', pour: 'Équipe' },
+  alerte_litige: { label: 'Litige ouvert', pour: 'Équipe' },
+  alerte_abime: { label: 'Colis abîmé', pour: 'Équipe' },
+  alerte_retrait: { label: 'Demande de retrait', pour: 'Équipe' },
+  alerte_especes: { label: 'Livreur au plafond d’espèces', pour: 'Équipe' },
+  alerte_passerelle: { label: 'Téléphone SMS', pour: 'Équipe' },
+  resume: { label: 'Bilan du soir', pour: 'Équipe' },
 };
 
 export type Groupe = 'remis' | 'envoye' | 'attente' | 'echec' | 'simule';
