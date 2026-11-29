@@ -624,6 +624,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-04 | §75 : SMS par la **passerelle Android** du fondateur (puce guinéenne, sms-gate.app), Twilio en secours ; confirmations de remise (« Remis au téléphone ») ; code de connexion par SMS via le crochet « Send SMS » de Supabase. Migration `2026-12-04_sms_remise.sql` ✅ appliquée. |
 | 2026-12-04 | §75 : bouton Console « Envoyer un SMS d'essai » (route `/api/sms/essai`, équipe seulement) pour vérifier la passerelle Android sans commande. |
 | 2026-12-04 | §75 : passerelle Android **en service** — cause des premiers échecs : permission SMS bloquée par Android pour une application installée par APK (« paramètres restreints ») ; SMS d'essai remis, confirmations de remise branchées. |
+| 2026-12-05 | §76 : page Console « SMS » refaite (état du téléphone passerelle, chiffres sur 24 h, filtres, numéros et codes masqués, relance) ; nouveaux SMS client « commande reçue » (espèces, avec le lien du suivi) et « colis annulé » (boutique ou équipe). Migration `2026-12-05_sms_console.sql` ⏳ à appliquer. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1604,3 +1605,15 @@ Question du fondateur : envoyer les SMS depuis un numéro guinéen, facturés su
 - ⚠️ Reste à vérifier sur un vrai SMS de livraison : l'identifiant renvoyé à l'envoi est bien celui des rappels (`payload.messageId`) — la documentation ne décrit pas la réponse d'envoi ; sinon les SMS restent « Envoyé » au lieu de « Remis ».
 - Migration `2026-12-04_sms_remise.sql` (✅ appliquée avec l'accord du fondateur ; `fn_sms_delivery` identique au dépôt, réservée à service_role) : valeur `remis` et colonne `delivered_at` sur `sms_outbox`, fonction `fn_sms_delivery` (service_role). Aucune suppression. Sans elle, l'envoi marche ; seule la confirmation de remise attend.
 Tests : `signatures.test.ts` (4 : signatures de la passerelle et de Supabase, rejeu refusé), `sms.test.ts` (application : configuration, corps, secours Twilio, texte du code), `sms.test.ts` (base : remise, échec après coup, droits). Suite complète : 491 ✅ ; `next build` de HailandX ✅.
+
+## 76. Console « SMS » et nouveaux SMS indispensables (2026-12-05) — ✅ code et tests ; ⏳ migration à appliquer
+
+Demande du fondateur : améliorer la page SMS de la Console et proposer d'autres SMS utiles.
+- **Constaté** : un client qui paie **en espèces** ne recevait **aucun SMS** à la commande (celui du §51 ne part qu'après un paiement en ligne) : s'il fermait la page, il perdait son suivi. Et un colis annulé par la boutique ou l'équipe n'était annoncé que dans l'application.
+- **Nouveaux SMS** (migration `2026-12-05_sms_console.sql`, file `sms_outbox`) :
+  - `commande` — client, commande payable en espèces (une fois par commande, au 1er colis) : « HailandX : commande recue, payable a la livraison. Hailand vous appelle. Suivi : <lien> » (seul SMS avec un lien : c'est sa raison d'être).
+  - `annule` — client, colis annulé par la boutique ou l'équipe (y compris colis abîmé, §73) : boutique, motif (45 caractères), « Vous ne payez rien » / « Vous etes rembourse ». Rien si le client annule lui-même, ni pour « absent » ou « refusé ».
+  - `fn_console_sms_retry` : l'équipe relance un SMS en échec ou abandonné de moins de 6 h.
+- **Page Console « SMS »** (renommée) : état du fournisseur (téléphone passerelle en ligne ou hors ligne, vu il y a…, Twilio en secours, confirmations de remise branchées ou non ; alerte si le téléphone ne répond plus) via la route `/api/sms/etat` (équipe seulement, aucun secret renvoyé) ; 5 chiffres sur 24 h (remis, envoyés, en attente, échecs, taux de remise) ; liste filtrable par statut et par sorte ; **numéro masqué** (+224 6•• •• 63 42) et **code de remise masqué** dans le texte ; bouton « Relancer » ; outils repliés (SMS d'essai, brancher les confirmations, quand part chaque SMS). Fonctions d'affichage testées : `apps/console/src/lib/smsConsole.ts`.
+- **Autres SMS proposés, non faits** (💡 à décider, chaque SMS coûte sur le forfait) : client « colis remis, merci, donnez votre avis » ; vendeur « un livreur vient chercher le colis » (à l'acceptation) ; livreur « plafond d'espèces atteint » ; fondateur « commande à confirmer depuis 15 min » et « téléphone passerelle hors ligne » (ce dernier ne peut pas partir par la passerelle elle-même : Twilio ou e-mail) ; vendeur « versement effectué ».
+Tests : `sms-console.test.ts` (6 : commande en espèces sur deux boutiques = un SMS, « Hailand vous appelle », rien pour un paiement en ligne, annulation boutique / client / équipe, relance), `smsConsole.test.ts` (3). Suite complète : 500 ✅ ; `next build` de la Console ✅.
