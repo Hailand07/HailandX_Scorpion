@@ -34,6 +34,17 @@ export default function SmsPage() {
     setTimeout(() => void load(), 1500);
   };
   useEffect(() => { void fetch(`${HAILANDX_URL}/api/sms/envoyer`, { method: 'POST' }).then((r) => r.json()).then((j: { mode?: string }) => setMode(j.mode ?? null)).catch(() => undefined); }, []);
+  const [essai, setEssai] = useState('');
+  const tester = async () => {
+    setInfo('Envoi de l’essai…');
+    const token = (await sb.auth.getSession()).data.session?.access_token;
+    try {
+      const r = await fetch(`${HAILANDX_URL}/api/sms/essai`, { method: 'POST', headers: { Authorization: `Bearer ${token ?? ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ to: essai }) });
+      const j = (await r.json()) as { ok?: boolean; via?: string; error?: string; mode?: string };
+      if (j.mode) setMode(j.mode);
+      setInfo(j.ok ? `Essai accepté par ${j.via === 'passerelle' ? 'le téléphone Android' : 'Twilio'} : le SMS doit arriver dans la minute.` : `Échec : ${j.error ?? 'inconnu'}`);
+    } catch { setInfo('Serveur HailandX injoignable.'); }
+  };
   const brancher = async () => {
     setInfo(null);
     const token = (await sb.auth.getSession()).data.session?.access_token;
@@ -49,6 +60,10 @@ export default function SmsPage() {
       <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-line-soft bg-card px-4 py-3">
         <span className="text-[13.5px] font-extrabold">Fournisseur : {mode === 'passerelle' ? 'téléphone Android Hailand (puce guinéenne)' : mode === 'twilio' ? 'Twilio' : mode === 'essai' ? 'aucun (essai : rien n’est envoyé)' : '…'}</span>
         {mode === 'passerelle' && <button type="button" onClick={() => void brancher()} className={btn.line}>Brancher les confirmations de remise</button>}
+        <span className="flex w-full flex-wrap items-center gap-2">
+          <input value={essai} onChange={(e) => setEssai(e.target.value)} inputMode="tel" placeholder="Votre numéro, ex. 620 00 00 00" aria-label="Numéro pour le SMS d’essai" className="h-10 min-w-0 flex-1 rounded-xl border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+          <button type="button" disabled={essai.replace(/\D/g, '').length < 9} onClick={() => void tester()} className={btn.line}>Envoyer un SMS d’essai</button>
+        </span>
         {info && <span className="w-full text-[12.5px] font-semibold text-muted">{info}</span>}
       </div>
       <p className="text-[13.5px] font-semibold text-muted">Le client reçoit son code de remise quand le colis part, puis « le livreur arrive dans 10 min » ; le vendeur est prévenu quand la commande est confirmée. « Simulé » : aucun fournisseur de SMS n’est encore branché. « Remis au téléphone » : la passerelle a confirmé l’arrivée du SMS.</p>
