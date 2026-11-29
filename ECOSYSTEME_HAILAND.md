@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 151** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 152** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-11-26 (révision 151).**
+**Dernière mise à jour de cette section : 2026-11-29 (révision 152).**
+
+- **Décidé / fait (2026-11-29, `HAILANDX.md` §68)** : **flux client cible validé** par le fondateur (ses 12 pages manuscrites + avis de Claude) : lien → fiche produit directement (bandeau « Nouveau ? » au lieu de pages de bienvenue) → nom + téléphone sans code (l'appel de confirmation Hailand vérifie le numéro) → **adresse demandée une seule fois** (« Êtes-vous à l'endroit où vous recevrez le colis ? » ; sinon lien à un proche, point sur la carte + numéro d'un proche, ou rappel par SMS sans payer) → paiement → appel de confirmation depuis la Console avant que le vendeur prépare → suivi, SMS à 10 min → remise par code. Espèces à la livraison gardées. Documents (Claude Docs, privés) : « Audit du parcours client et de la Flotte », « Flux client HailandX — version cible ». **Plan en 7 lots** : A informations justes → B nouvelle étape adresse → C identité légère + appel de confirmation → D récapitulatif, reçu, textes d'annulation et de retour → E suivi et SMS → F Flotte autonome → G publication vendeur par catégorie. **Lot A fait** (code) : gain du livreur = frais × part (la Flotte affichait le frais entier), jour de livraison sur les missions, vrai créneau sur la fiche et l'aperçu du lien, 3 garanties en icônes, animations Lottie du fondateur. **Bloqué / à faire** : appliquer `2026-11-29_missions_jour_livraison.sql` (accord du fondateur) ; vérifier que `courier_share_bps` vaut 9000 (90 %, la base prend 80 % par défaut) ; captures iPhone d'autorisation (fondateur) pour le lot B ; compte d'envoi de SMS pour le lot E. **Prochaine étape** : lot B (étape adresse).
 
 - **Fait (2026-11-26)** : migration du **créneau et de la zone de livraison appliquée en production** (accord du fondateur, `HAILANDX.md` §64, `BASE_DE_DONNEES.md` révision 33) : lundi–samedi 14 h–18 h, commande avant 13 h livrée le jour même, zone Ratoma — à ajuster dans Console → Paramètres selon le livreur partenaire. **Accord de livraison** du livreur partenaire rédigé (document Claude Docs « Accord de livraison — livreur partenaire Hailand », https://claude.ai/artifact/HE4HcsUx9QgBv6beBSxDTZ, privé). Prochaine étape : recruter le livreur (annonce, entretien, essai), l'ajouter dans Console → Livreurs ; le fondateur livre en attendant et note temps, distances, paniers et paiements pour refaire le prévisionnel.
 

@@ -101,6 +101,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-11-17_montants_annulation_lisibles.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-11-18_retraits.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-11-22_creneau_zone_livraison.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-11-29_missions_jour_livraison.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   return db;

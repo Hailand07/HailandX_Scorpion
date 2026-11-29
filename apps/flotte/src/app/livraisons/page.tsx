@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { formatGnf } from '@hailandx/commerce';
+import { courierGainGnf, formatGnf } from '@hailandx/commerce';
+import { useCourierShare } from '../../lib/useCourierShare';
 import { browserClient } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { Stat, WARN } from '@/components/Frame';
@@ -37,6 +38,9 @@ export default function Livraisons() {
     })();
   }, [session, sb, uid, router]);
 
+  /** Part du livreur : gain = frais × part (§68). */
+  const share = useCourierShare();
+
   const sums = useMemo(() => {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const d7 = new Date(d0); d7.setDate(d7.getDate() - 6);
@@ -57,8 +61,8 @@ export default function Livraisons() {
         <h1 className="font-display text-[22px] font-semibold">Mes livraisons</h1>
       </header>
       <div className="flex gap-2">
-        <Stat label="Aujourd’hui" value={formatGnf(sums.today)} accent />
-        <Stat label="7 derniers jours" value={formatGnf(sums.week)} />
+        <Stat label="Aujourd’hui" value={formatGnf(courierGainGnf(sums.today, share))} accent />
+        <Stat label="7 derniers jours" value={formatGnf(courierGainGnf(sums.week, share))} />
       </div>
       <p className="-mt-2 text-[12.5px] font-semibold text-night-muted">{sums.todayN} livraison{sums.todayN > 1 ? 's' : ''} aujourd’hui · {sums.weekN} en 7 jours</p>
 
@@ -80,7 +84,7 @@ export default function Livraisons() {
           {list.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-3 rounded-[18px] border border-night-line bg-night-card px-4 py-3">
               <span className="flex min-w-0 flex-col"><span className="truncate text-[14.5px] font-extrabold">{r.shops?.name ?? 'Boutique'}</span><span className="text-[12px] font-semibold text-night-muted">{new Date(r.delivered_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}{r.distance_km ? ` · ${Number(r.distance_km).toLocaleString('fr-FR')} km` : ''}{r.cod_amount_gnf > 0 ? ` · espèces ${formatGnf(r.cod_amount_gnf)}` : ''}</span></span>
-              <span className="shrink-0 font-display text-[15px] font-semibold text-lime">+ {formatGnf(r.delivery_fee_gnf)}</span>
+              <span className="shrink-0 font-display text-[15px] font-semibold text-lime">+ {formatGnf(courierGainGnf(r.delivery_fee_gnf, share))}</span>
             </div>
           ))}
         </section>

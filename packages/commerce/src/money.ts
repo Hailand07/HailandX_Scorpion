@@ -23,3 +23,16 @@ export function deliveryFeeGnf(distanceKm: number, cfg: FeeConfig = DEFAULT_FEE)
   const rounded = Math.round(raw / cfg.roundToGnf) * cfg.roundToGnf;
   return Math.max(cfg.minGnf, rounded);
 }
+
+/** Part du livreur par défaut (points de base) : la même que la base (`private.setting_int('courier_share_bps', 8000)`). */
+export const DEFAULT_COURIER_SHARE_BPS = 8000;
+
+/**
+ * Gain réel du livreur pour un frais de livraison : frais × part livreur (réglage `courier_share_bps`), arrondi comme la base
+ * (`round(fee * cshare / 10000.0)`). La Flotte affichait le frais entier comme gain (audit du 28/11/2026, `HAILANDX.md` §68).
+ */
+export function courierGainGnf(deliveryFeeGnf: number, shareBps: number = DEFAULT_COURIER_SHARE_BPS): number {
+  const fee = Math.max(0, Number.isFinite(deliveryFeeGnf) ? deliveryFeeGnf : 0);
+  const bps = Math.min(10000, Math.max(0, Number.isFinite(shareBps) ? shareBps : DEFAULT_COURIER_SHARE_BPS));
+  return Math.round((fee * bps) / 10000);
+}

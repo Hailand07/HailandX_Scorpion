@@ -46,3 +46,33 @@ export function communesTexte(communes: string[]): string {
   if (communes.length <= 1) return communes[0] ?? '';
   return `${communes.slice(0, -1).join(', ')} et ${communes[communes.length - 1]}`;
 }
+
+/**
+ * Jour de livraison d'une mission pour la Flotte (§68) : « Aujourd’hui, 14 h – 18 h », « Demain, 14 h – 18 h »,
+ * « Lundi 1 décembre ». Null si la commande n'a pas de jour prévu (commandes d'avant le §64).
+ */
+export function missionJourTexte(jour: string | null | undefined, heures?: { debut: string; fin: string } | null, now: Date = new Date()): string | null {
+  if (!jour) return null;
+  const j = jourTexte(jour, now);
+  const cap = j.charAt(0).toUpperCase() + j.slice(1);
+  return heures ? `${cap}, ${heureTexte(heures.debut)} – ${heureTexte(heures.fin)}` : cap;
+}
+
+/** La mission est-elle à livrer plus tard qu'aujourd'hui ? (un jour prévu passé compte comme aujourd'hui : en retard, à livrer). */
+export function missionPlusTard(jour: string | null | undefined, now: Date = new Date()): boolean {
+  return !!jour && jour > ymd(now);
+}
+
+/**
+ * Bloc « Livraison » de la fiche produit et phrase de l'aperçu du lien (§68) : remplace l'ancien « ≈ 35 min », faux depuis
+ * le créneau de la Flotte (§64). Null si le créneau n'a pas pu être lu.
+ */
+export function ficheLivraison(w: DeliveryWindow | null | undefined, now: Date = new Date()): { quand: string; detail: string } | null {
+  if (!w?.jour || !w.debut || !w.fin) return null;
+  const parts = [
+    w.jours ? `Livraisons ${joursTexte(w.jours)}, de ${heureTexte(w.debut)} à ${heureTexte(w.fin)}` : null,
+    w.limite ? `commandé avant ${heureTexte(w.limite)}, livré le jour même` : null,
+    !w.partout && w.communes.length > 0 ? `zone desservie : ${communesTexte(w.communes)}` : null,
+  ].filter(Boolean) as string[];
+  return { quand: `Livré ${creneauTexte(w.jour, w.debut, w.fin, now)}`, detail: parts.join(' · ') };
+}

@@ -9,6 +9,7 @@
   },
   "types": "src/index.ts",
   "dependencies": {
-    "jsqr": "^1.4.0"
+    "jsqr": "^1.4.0",
+    "lottie-web": "5.12.2"
   }
 }

@@ -5,3 +5,4 @@ export * from './AppMark';
 export * from './Ouverture';
 export * from './Chargement';
 export * from './Lightbox';
+export * from './Animation';

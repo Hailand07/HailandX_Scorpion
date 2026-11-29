@@ -2,7 +2,8 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { QrScanner, Chargement } from '@hailandx/ui';
-import { MAX_HANDOVER_ATTEMPTS, formatGnf, formatGnPhone } from '@hailandx/commerce';
+import { MAX_HANDOVER_ATTEMPTS, courierGainGnf, formatGnf, formatGnPhone, missionJourTexte, missionPlusTard } from '@hailandx/commerce';
+import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare';
 import { browserClient } from '@/lib/supabase';
 import { mediaUrl } from '@hailandx/kit';
 import { useSession } from '@/lib/useSession';
@@ -19,7 +20,7 @@ interface Stop {
   name?: string; phone: string | null; lat: number; lng: number; quartier: string | null; commune: string | null; code: string | null; level: number;
   landmark: string | null; floor: string | null; door: string | null; photo?: string | null; located_by?: string | null; fixed?: boolean; accuracy_m?: number | null; outline: GeoJSON.Geometry | null;
 }
-interface Detail { status: 'accepte' | 'retire'; fee_gnf: number; distance_km: number; cod_amount_gnf: number; handover_failures: number; pickup: Stop; dropoff: Stop }
+interface Detail { status: 'accepte' | 'retire'; delivery_date?: string | null; fee_gnf: number; distance_km: number; cod_amount_gnf: number; handover_failures: number; pickup: Stop; dropoff: Stop }
 type Mode = 'apercu' | 'guidage' | 'arrivee';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
@@ -64,6 +65,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const [sheetRef, sheetH] = useHeight<HTMLElement>();
   const wide = useWide();
   const [day, setDay] = useState<{ count: number; fees: number } | null>(null);
+  /** Part du livreur : gain = frais × part (§68). */
+  const share = useCourierShare();
+  const heures = useCreneauHeures();
   useWakeLock(mode !== 'apercu' && !done);
 
   const load = useCallback(async () => {
@@ -267,9 +271,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-lime text-ink shadow-[0_0_0_14px_rgba(200,242,90,.14),0_0_60px_rgba(200,242,90,.35)]">{Ico.check(48)}</div>
         <div className="flex flex-col gap-1.5"><h1 className="font-display text-[26px] font-semibold">Livraison terminée</h1><p className="text-[14px] font-semibold text-night-muted">Remise confirmée par le code et la photo.</p></div>
         <div className="flex w-full flex-col gap-2.5 rounded-[22px] border border-night-line bg-night-card p-4 text-left">
-          <span className={row}><span className="text-night-muted">Gain de la course</span><span className="font-display font-semibold text-lime">+ {formatGnf(info?.fee_gnf ?? 0)}</span></span>
+          <span className={row}><span className="text-night-muted">Gain de la course</span><span className="font-display font-semibold text-lime">+ {formatGnf(courierGainGnf(info?.fee_gnf ?? 0, share))}</span></span>
           {done.cod > 0 && <span className={row}><span className="text-night-muted">Espèces encaissées (à reverser)</span><span className="font-display font-semibold">{formatGnf(done.cod)}</span></span>}
-          {day && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Aujourd’hui</span><span className="font-display font-semibold">{formatGnf(day.fees)} · {day.count} livraison{day.count > 1 ? 's' : ''}</span></span></>}
+          {day && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Aujourd’hui</span><span className="font-display font-semibold">{formatGnf(courierGainGnf(day.fees, share))} · {day.count} livraison{day.count > 1 ? 's' : ''}</span></span></>}
         </div>
         <Link href="/" className={cta}>Retour aux missions</Link>
       </main>
@@ -302,8 +306,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
             {handle}
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="font-display text-[19px] font-semibold">{info.status === 'accepte' ? 'Mission acceptée' : 'Colis à livrer'}</h1>
-              <span className="text-[12.5px] font-bold text-night-muted">{overview ? `${meters(overview.distance)} · ≈ ${minutes(overview.duration)} · ` : ''}{formatGnf(info.fee_gnf)}</span>
+              <span className="text-[12.5px] font-bold text-night-muted">{overview ? `${meters(overview.distance)} · ≈ ${minutes(overview.duration)} · ` : ''}{formatGnf(courierGainGnf(info.fee_gnf, share))}</span>
             </div>
+            {info.delivery_date && <span className={`w-fit rounded-full px-2.5 py-1 text-[12px] font-extrabold ${missionPlusTard(info.delivery_date) ? 'bg-night-line text-night-muted' : 'bg-lime/15 text-lime'}`}>Livraison prévue : {missionJourTexte(info.delivery_date, heures)}</span>}
             {Msg}
             {geoError && <p role="alert" className="rounded-2xl bg-[#3a2f12] px-4 py-3 text-[13px] font-semibold text-amber">{geoError}</p>}
             {info.status === 'accepte' && <StopCard letter="R" title="Retrait" stop={info.pickup} heading={info.pickup.name ?? 'Boutique'} leg={overview && hasMe ? overview.legs[0] ?? null : null} callLabel="Appeler la boutique" />}

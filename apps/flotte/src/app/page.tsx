@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { formatGnf } from '@hailandx/commerce';
+import { courierGainGnf, formatGnf, missionJourTexte, missionPlusTard } from '@hailandx/commerce';
+import { useCourierShare, useCreneauHeures } from '../lib/useCourierShare';
 import { BandeauInstaller, telMasque } from '@hailandx/kit';
-import { AppMark, Chargement } from '@hailandx/ui';
+import { AppMark, Chargement, Animation } from '@hailandx/ui';
 import { browserClient, signOutFlotte } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
@@ -18,6 +19,8 @@ import { Ico } from '@/components/Icons';
 interface Courier { user_id: string; full_name: string; vehicle: string; status: 'candidat' | 'valide' | 'suspendu'; available: boolean; cash_balance_gnf: number; cash_limit_gnf: number }
 interface Mission {
   parcel_id: string; fee_gnf: number; distance_km: number; cod_amount_gnf: number; pickup_m: number;
+  /** Jour de livraison prévu (orders.delivery_date, §64) ; absent tant que la migration du 2026-11-29 n'est pas appliquée. */
+  delivery_date?: string | null;
   from_name: string; from_quartier: string | null; from_commune: string | null; from_lat: number; from_lng: number; from_level?: number; from_outline?: GeoJSON.Geometry | null;
   to_quartier: string | null; to_commune: string | null; to_level: number; to_lat: number; to_lng: number; to_outline?: GeoJSON.Geometry | null;
 }
@@ -46,6 +49,9 @@ export default function Home() {
   // Colis annulés par le client pendant la course : à rapporter à la boutique (§45).
   const [returns, setReturns] = useState<Return[]>([]);
   const [today, setToday] = useState({ count: 0, fees: 0, km: 0 });
+  /** Part du livreur : le gain affiché est frais × part, pas le frais entier (§68). */
+  const share = useCourierShare();
+  const heures = useCreneauHeures();
   const [detail, setDetail] = useState(false);
   const [menu, setMenu] = useState(false);
   /** Itinéraire réel (routes Mapbox) de la mission choisie : position → retrait → dépôt, gardé par mission. */
@@ -223,7 +229,7 @@ export default function Home() {
           {!open && (enService ? (
             <div className={capsule}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-lime shadow-[0_0_0_4px_rgba(200,242,90,.2)]" aria-hidden="true" />
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{fix ? `${missions.length} mission${missions.length > 1 ? 's' : ''} proche${missions.length > 1 ? 's' : ''} · ${formatGnf(today.fees)}` : 'Recherche de votre position…'}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{fix ? `${missions.length} mission${missions.length > 1 ? 's' : ''} proche${missions.length > 1 ? 's' : ''} · ${formatGnf(courierGainGnf(today.fees, share))}` : 'Recherche de votre position…'}</span></span>
               <button type="button" onClick={toggle} className="h-9 shrink-0 rounded-xl border border-night-line bg-night px-3 text-[12.5px] font-extrabold">Pause</button>
             </div>
           ) : (
@@ -252,7 +258,7 @@ export default function Home() {
         {!enService && (
           <>
             <div className="flex items-end justify-between gap-3">
-              <span className="flex flex-col gap-0.5"><span className="text-[12.5px] font-bold text-night-muted">Gagné aujourd’hui</span><span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em]">{formatGnf(today.fees)}</span></span>
+              <span className="flex flex-col gap-0.5"><span className="text-[12.5px] font-bold text-night-muted">Gagné aujourd’hui</span><span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em]">{formatGnf(courierGainGnf(today.fees, share))}</span></span>
               <span className="pb-1 text-[12.5px] font-bold capitalize text-night-muted">{new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             </div>
             <div className="flex gap-2">
@@ -273,15 +279,21 @@ export default function Home() {
             <div className="flex items-baseline justify-between"><h1 className="font-display text-[18px] font-semibold">Missions proches</h1>{missions.length > 1 && <span className="text-[12.5px] font-bold text-night-muted">{missions.length} disponibles</span>}</div>
             {room <= 0 && <p className={WARN}>{Ico.wallet(18)}Plafond d’espèces atteint : reversez vos espèces avant une mission payable à la livraison.</p>}
             {!fix && <p className="text-[13.5px] font-medium text-night-muted">Recherche de votre position… Autorisez la localisation pour voir les missions autour de vous.</p>}
-            {fix && missions.length === 0 && <p className="text-[13.5px] font-medium text-night-muted">Aucune mission à moins de {RAYON_KM} km pour l’instant. La carte se met à jour toute seule.</p>}
+            {fix && missions.length === 0 && (
+              <div className="flex items-center gap-3">
+                <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[64px] w-[92px] shrink-0" />
+                <p className="text-[13.5px] font-medium text-night-muted">Aucune mission à moins de {RAYON_KM} km pour l’instant. La carte se met à jour toute seule.</p>
+              </div>
+            )}
             {missions.map((m) => {
               const on = m.parcel_id === selected?.parcel_id;
               return (
                 <button key={m.parcel_id} type="button" onClick={() => { setSel(m.parcel_id); setDetail(true); }} className={`flex shrink-0 flex-col gap-2.5 rounded-[20px] border bg-night p-3.5 text-left ${on ? 'border-[1.5px] border-lime' : 'border-night-line'}`}>
-                  <span className="flex items-baseline justify-between gap-2"><span className={`font-display text-[20px] font-semibold ${on ? 'text-lime' : ''}`}>{formatGnf(m.fee_gnf)}</span><span className="text-[12.5px] font-extrabold text-night-muted">{Number(m.distance_km).toLocaleString('fr-FR')} km · à {meters(m.pickup_m)}</span></span>
+                  <span className="flex items-baseline justify-between gap-2"><span className={`font-display text-[20px] font-semibold ${on ? 'text-lime' : ''}`}>{formatGnf(courierGainGnf(m.fee_gnf, share))}</span><span className="text-[12.5px] font-extrabold text-night-muted">{Number(m.distance_km).toLocaleString('fr-FR')} km · à {meters(m.pickup_m)}</span></span>
                   <span className="flex items-center gap-2 text-[13.5px] font-bold"><StopBadge letter="R" size={20} /><span className="truncate">{m.from_name} · {where(m.from_quartier, m.from_commune)}</span></span>
                   <span className="flex items-center gap-2 text-[13.5px] font-bold"><StopBadge letter="D" size={20} /><span className="truncate">{where(m.to_quartier, m.to_commune)}</span></span>
                   {m.cod_amount_gnf > 0 && <span className="text-[12px] font-extrabold text-[#f3dc8a]">Espèces à encaisser : {formatGnf(m.cod_amount_gnf)}</span>}
+                  {m.delivery_date && <JourLivraison jour={m.delivery_date} heures={heures} />}
                 </button>
               );
             })}
@@ -290,8 +302,9 @@ export default function Home() {
 
         {open && selected && (
           <>
+            {selected.delivery_date && <JourLivraison jour={selected.delivery_date} heures={heures} />}
             <div className="flex items-end justify-between gap-3">
-              <span className="flex flex-col gap-0.5"><span className="text-[12.5px] font-bold text-night-muted">Votre gain</span><span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em] text-lime">{formatGnf(selected.fee_gnf)}</span></span>
+              <span className="flex flex-col gap-0.5"><span className="text-[12.5px] font-bold text-night-muted">Votre gain</span><span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em] text-lime">{formatGnf(courierGainGnf(selected.fee_gnf, share))}</span></span>
               <span className="flex flex-col items-end gap-0.5 pb-0.5"><span className="font-display text-[18px] font-semibold">{trajet ? meters(trajet.legs[trajet.legs.length - 1]!.distance) : `${Number(selected.distance_km).toLocaleString('fr-FR')} km`}</span><span className="text-[12.5px] font-bold text-night-muted">{trajet && trajet.legs.length > 1 ? `retrait à ${meters(trajet.legs[0]!.distance)} · ≈ ${minutes(trajet.duration)} en tout` : `retrait à ${meters(selected.pickup_m)}`}</span></span>
             </div>
             <div className="flex flex-col">
@@ -313,5 +326,15 @@ export default function Home() {
       </section>
       {menu && <Menu courier={courier} onClose={() => setMenu(false)} onSignOut={() => void signOutFlotte()} />}
     </main>
+  );
+}
+
+/** Jour de livraison prévu d'une mission (§68) : vert pour aujourd'hui, discret pour un jour suivant. */
+function JourLivraison({ jour, heures }: { jour: string; heures: { debut: string; fin: string } | null }) {
+  const later = missionPlusTard(jour);
+  return (
+    <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${later ? 'bg-night-line text-night-muted' : 'bg-lime/15 text-lime'}`}>
+      {later ? 'À livrer ' : 'À livrer · '}{missionJourTexte(jour, heures)?.replace(/^./, (c) => (later ? c.toLowerCase() : c))}
+    </span>
   );
 }
