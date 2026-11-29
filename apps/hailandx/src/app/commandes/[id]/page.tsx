@@ -89,7 +89,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       <BackHeader href="/commandes" title="Aperçu de la commande" label="Retour à mes commandes" />
       {msg && <p role="status" className="rounded-2xl bg-sand px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
       {/* Juste après la commande ou le paiement (30 min) : « Commande lancée » (§68). Pas tant que le paiement en ligne attend. */}
-      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} confirming={aConfirmer} />}
+      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} confirming={aConfirmer} recu={`/commandes/${order.id}/recu`} />}
       {order && aConfirmer && !fresh(order) && parcels.some((x) => x.status === 'attente_vendeur') && (
         <p role="status" className="rounded-2xl bg-blue-soft px-4 py-3 text-[13.5px] font-semibold leading-snug text-blue-ink">Hailand va vous appeler pour confirmer votre commande et votre adresse. Gardez votre téléphone près de vous : le vendeur prépare le colis juste après.</p>
       )}
@@ -154,6 +154,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <div className="flex justify-between"><span className="text-muted">Articles{parcels.some((x) => x.discount_gnf > 0) ? ' (après réduction)' : ''}</span><span>{formatGnf(order.subtotal_gnf)}</span></div>
             <div className="flex justify-between"><span className="text-muted">Livraison</span><span>{formatGnf(order.delivery_fee_gnf)}</span></div>
             <div className="flex justify-between text-[15px] font-extrabold"><span>Total {parcels.length && parcels.every((x) => x.status === 'annule') ? '— commande annulée' : order.payment_method === 'livraison' ? 'à payer en espèces' : ''}</span><span>{formatGnf(order.total_gnf)}</span></div>
+            <Link href={`/commandes/${order.id}/recu`} className="self-start text-[13px] font-extrabold text-blue-ink">Voir le reçu (imprimable)</Link>
           </div>
           {parcels.some((x) => !['remis', 'annule'].includes(x.status)) && <GarderSuivi orderId={id} />}
           {/* Discret, tout en bas (§57) : l'action reste trouvable sans attirer l'œil. */}

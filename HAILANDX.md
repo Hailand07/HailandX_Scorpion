@@ -617,6 +617,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-11-30 | §69 : migration `2026-11-30_contact_sur_place.sql` **appliquée en production** (accord du fondateur). |
 | 2026-12-01 | §70 : **lot C** — compte créé avec le nom et le numéro (mot de passe plus tard, rappel), appel de confirmation Hailand avant que le vendeur prépare (Console « Commandes à confirmer », réglage `confirmation_appel`, migration `2026-12-01_appel_confirmation.sql` ⏳). |
 | 2026-12-01 | §70 : migration `2026-12-01_appel_confirmation.sql` **appliquée en production** (accord du fondateur ; fonctions vérifiées avant et après). ⚠️ Tant que la PR du lot C n'est pas fusionnée, la Console n'a pas la page « Commandes à confirmer » : les nouvelles commandes attendent. |
+| 2026-12-01 | §71 : **lot D** — récapitulatif ligne par ligne avant de payer, bouton « Lancer la commande », reçu imprimable ou en PDF, règles d'annulation et de retour selon la catégorie (fiche, récapitulatif, reçu). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1529,3 +1530,12 @@ Décision du fondateur (flux client cible, §68) : au premier achat, le nom et l
 - **Client** : la carte « Commande lancée » et le suivi disent « Hailand vous appelle pour confirmer ». **Vendeur** : pastille « Hailand confirme » et message « Ne préparez pas encore » (lus à part : la liste reste entière si la base n'a pas encore les colonnes).
 - Commandes passées avant la migration : `confirmee` (rien ne change pour elles).
 Tests : `confirmation.test.ts` (7 scénarios : à confirmer, vendeur bloqué, liste réservée à l'équipe, injoignable, confirmée, réglage coupé, valeur par défaut) ; banc : `auth.users.raw_user_meta_data` ajouté (comme en production), appel coupé par défaut pour les autres scénarios. Formulaire « Vos coordonnées » vérifié sur téléphone (390 px).
+
+## 71. Lot D « Récapitulatif, reçu, annulation et retours » (2026-12-01) — ✅ code et tests ; ⚠️ à essayer
+
+D'après la page « Paiement » du fondateur (§68). Aucune migration.
+- **Récapitulatif avant de payer** (page de commande) : « Votre commande » liste chaque article en clair — photo, nom, variante, **quantité × prix unitaire**, total de la ligne, boutique — puis articles, réduction, **livraison** par boutique et **total** ; trois garanties en une ligne chacune (paiement protégé, annulation, retour) ; le bouton dit **« Lancer la commande »** (« · payer X GNF » pour le paiement en ligne, qui ouvre Chap Chap Pay).
+- **Reçu** (`/commandes/[id]/recu`) : numéro de commande (HX-…), date, client, adresse (quartier, Hailand Code, jour prévu), articles par boutique, réduction, livraison, total, mode et état du paiement, règles de remise, d'annulation et de retour ; **« Imprimer ou enregistrer en PDF »** (impression du téléphone) ; jamais le code de remise. Accès : « Voir le reçu » sur « Commande lancée » et sous le total du suivi ; « Suivre ma commande » ramène au suivi.
+- **Règles d'annulation et de retour** (`retours.ts`, une seule source pour la fiche, le récapitulatif et le reçu) : annulation gratuite tant qu'aucun livreur n'est parti, ensuite tout ou partie des frais de livraison dus (§55) ; retour **48 h** après la remise avec photo et motif (litige tranché par l'équipe, §35) ; **ne se retournent pas** : alimentation, santé (`retourRegle` = `aucun`) ; beauté **seulement non ouvert** ; sous-vêtements exclus. Sur la fiche, la ligne « Échange » devient **« Retour »** (selon la catégorie), et la politique propre de la boutique s'affiche à part quand elle existe. Le délai par valeur de produit reste à étudier (décision du fondateur).
+Tests : `retours.test.ts`.
+⏳ Le SMS « le livreur est à 10 min » annoncé dans le suivi arrive au lot E.
