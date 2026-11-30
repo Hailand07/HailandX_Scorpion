@@ -26,7 +26,7 @@ export function addrName(a: Pick<Addr, 'declared_label' | 'hailand_code' | 'temp
 }
 
 /** Lieu lisible d'une adresse : « Kipé · Ratoma » ; à défaut, la commune seule ; à défaut, rien (le code Hailand suffit). */
-export const addrPlace = (a: Pick<Addr, 'quartier_nom' | 'commune_nom'>) => [a.quartier_nom, a.commune_nom].filter(Boolean).join(' · ');
+export const addrPlace = (a: Pick<Addr, 'quartier_nom' | 'commune_nom'>) => [...new Set([a.quartier_nom, a.commune_nom].filter(Boolean))].join(' · ');
 
 /** Précisions pour le livreur : étage, porte, repère. */
 export const addrDetails = (a: Pick<Addr, 'location_floor' | 'location_door' | 'declared_landmark'>) =>

@@ -627,6 +627,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-05 | §76 : page Console « SMS » refaite (état du téléphone passerelle, chiffres sur 24 h, filtres, numéros et codes masqués, relance) ; nouveaux SMS client « commande reçue » (espèces, avec le lien du suivi) et « colis annulé » (boutique ou équipe). Migration `2026-12-05_sms_console.sql` ⏳ à appliquer. |
 | 2026-12-06 | §77 : **alertes SMS de l'équipe** (numéros gérés par le fondateur dans Console → SMS ; commande à confirmer depuis 15 min, colis sans livreur, litige, colis abîmé, demande de retrait, livreur au plafond, téléphone SMS hors ligne, bilan du soir) ; SMS livreur « plafond d'espèces atteint » et vendeur/livreur « versement envoyé » ; tâches planifiées qui envoient sans attendre une page. Migration `2026-12-05_sms_console.sql` ✅ appliquée ; `2026-12-06_alertes_equipe.sql` ✅ appliquée. |
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
+| 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1642,3 +1643,46 @@ Tests : `alertes.test.ts` (9 : droits du fondateur, alerte 15 min une seule fois
 - **Constaté** : (1) le téléphone passerelle ne relève les SMS en attente que **toutes les 15 min** quand Android/Samsung bloque l'éveil par notification (doc sms-gate « Ping ») — réglage à faire : application → Settings → **Ping** → 60 s (plus de batterie, téléphone branché) ; (2) deux SMS « Delivered » chez la passerelle restaient « Envoyé » chez nous : les rappels de remise n'aboutissaient pas (route `/api/sms/passerelle` en 401 « signature invalide » pour une requête non signée : clé présente ; causes possibles : clé différente de l'application, ou rappels envoyés en retard par un téléphone endormi avec leur horodatage d'origine, refusés au-delà de 5 min).
 - **Corrigé** : fenêtre d'horodatage des rappels de la passerelle portée à **48 h** (`GATE_MAX_SKEW_S` ; rejouer est sans effet) ; et la route de veille (`/api/sms/veille`, toutes les 5 min) **demande elle-même l'état** des SMS « envoyés » de moins de 48 h à la passerelle (`GET /messages/{id}`, 30 par passage) → « remis » ou « échec » sans dépendre des rappels. Actif au prochain déploiement Vercel.
 - À vérifier par le fondateur : application → Settings → Webhooks → **Webhook Queue** : une erreur 401 voudrait dire que la clé `SMSGATE_SIGNING_KEY` de Vercel n'est pas celle de l'application (la recopier, puis redéployer).
+
+## 78. Parcours client refait écran par écran, pour un ancien client qui paie en espèces (2026-12-07) — ✅ code ; ⏳ migration `2026-12-07_quartier_boutique.sql` (accord du fondateur à demander) ; ⏳ validation du fondateur écran par écran
+
+Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans comme par une personne de 80 ans, scolarisée ou non. **Une étape à la fois**, gros caractères pour l'important, boutons évidents, aucun texte inutile.
+
+- **Fiche produit** (`app/p/[slug]/page.tsx`) :
+  - le **bouton WhatsApp** est toujours affiché dans la barre du bas ; si la boutique n'a pas de numéro, c'est celui de Hailand (`NEXT_PUBLIC_SUPPORT_WHATSAPP`, ✅ renseigné dans Vercel) ;
+  - le lien panier en bas est retiré : il reste l'icône du panier en haut ;
+  - le nom est écrit en 19 px et le **prix en grand** (30 px), en vert vif sur une pastille noire ;
+  - badges : « Boutique certifiée » et « ★ note · avis » ;
+  - **carte « La boutique est à » + quartier**, placée sous les badges ;
+  - deux garanties seulement : « Paiement protégé » et « Équipe vérifiée » (`Rassurance.tsx`) ;
+  - livraison : le créneau du jour et les frais selon la distance ;
+  - **retirés** : « pas encore détaillé », tableau « Livraison, paiement et retours » et sa note, avis de la boutique, questions au vendeur (`AskQuestion.tsx` supprimé), carte du vendeur.
+- **Étape 1 Panier** (`panier/page.tsx`, `OrderSteps.tsx`) :
+  - en-tête « Étape 1 sur 3 » avec le titre en 30 px et trois barres ;
+  - une grande carte par article : photo, nom, prix, gros boutons − et +, « Retirer » en rouge **en haut à droite, loin de la quantité** ;
+  - plus de « chez le vendeur » ;
+  - « Ajouter un autre article » ;
+  - en bas, le total en grand et le bouton « Continuer : où livrer ? ».
+- **Étape 2 Adresse** (`commande/page.tsx`) :
+  - **adresse seule** : l'adresse choisie est en évidence (cadre bleu épais, quartier en 22 px, Hailand Code) ;
+  - les autres adresses sont **repliées** sous « Changer d'adresse », avec « Nouvelle adresse » ;
+  - plus de texte « aujourd'hui entre 14 h… » ;
+  - bouton « Continuer : paiement ».
+- **Étape 3 Paiement** (nouvelle page `commande/paiement/page.tsx`) :
+  - deux grandes cartes de paiement : 💵 En espèces / 📱 Mobile Money ou carte (« Bientôt disponible » ; plus de mention « essai équipe ») ;
+  - « Le livreur vous appelle au » + numéro, avec « Changer » ;
+  - code promo replié ;
+  - carte « Votre commande » : articles, livraison (km), **total en grand** (« À payer au livreur »), puis 3 garanties en une ligne chacune : paiement protégé, annulation gratuite tant qu'aucun livreur n'est parti, retour 48 h avec photo ;
+  - bouton vert « Lancer la commande ».
+- **Commande lancée** : l'**animation seule, en plein écran, au centre** (2,5 s), puis l'aperçu apparaît.
+- **Aperçu de commande** (`commandes/[id]/page.tsx`) :
+  - en haut, en grand, **ce qui se passe maintenant** : « Hailand va vous appeler » pour confirmer, le vendeur prépare, le livreur arrive, etc., avec le créneau ;
+  - le **code de remise visible dès la commande**, en très grand ;
+  - les articles et leurs prix, puis articles + livraison + total « À payer au livreur » et « Voir le reçu » ;
+  - « Annuler » reste discret, en bas ;
+  - **retirés** : la carte d'explication « Commande lancée », la barre d'étapes, « Retrouver cette commande plus tard » (`GarderSuivi.tsx` supprimé) ;
+  - le badge d'état d'un colis n'apparaît que s'il y a plusieurs colis.
+- **Base partagée** : nouvelle fonction en lecture `fn_shop_quartier(slug)`, qui donne le quartier d'une boutique ouverte (migration `2026-12-07_quartier_boutique.sql`, test `quartier-boutique.test.ts`).
+  - **Pas encore appliquée** : tant qu'elle ne l'est pas, la carte du quartier ne s'affiche pas ; le reste de la page fonctionne.
+  - Aucune table ni colonne ne change, donc `BASE_DE_DONNEES.md` reste inchangé.
+- Vérifié : TypeScript, `next build`, captures au format téléphone de chaque écran avec des données fictives pour les écrans connectés.

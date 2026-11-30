@@ -26,6 +26,6 @@ export function FraisLivraison({ offerId }: { offerId?: string }) {
     })();
     return () => { live = false; };
   }, [session, offerId]);
-  if (!fee) return <span className="text-[12px] font-bold text-muted">calculée à l’adresse</span>;
-  return <span className="text-[13px] font-extrabold">{formatGnf(fee.gnf)} <span className="text-[11.5px] font-bold text-muted">· {fee.km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span></span>;
+  if (!fee) return <span className="text-[14px] font-bold text-muted">Frais selon la distance</span>;
+  return <span className="text-[15px] font-extrabold">Livraison {formatGnf(fee.gnf)} <span className="text-[14px] font-bold text-muted">· {fee.km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span></span>;
 }
