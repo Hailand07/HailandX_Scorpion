@@ -2,7 +2,7 @@
  * Accueil à l'ouverture d'un lien HailandX (demande du fondateur, 2026-12-07, HAILANDX.md §79) : « une belle interface d'ouverture,
  * épurée et fluide, qui souhaite la bienvenue à toute personne qui clique sur un lien, avec un sourire ».
  *
- * - Un sourire seul, au centre, se trace d'un trait de pinceau puis s'étire (choix du fondateur parmi plusieurs propositions) ; puis « Bienvenue » (ou « Bon retour,
+ * - Un sourire seul, au centre, se trace d'un trait de pinceau, sans rebond (choix du fondateur parmi plusieurs propositions) ; puis « Bienvenue » (ou « Bon retour,
  *   Aïssatou » pour un client connu de ce téléphone) et une phrase. Le tout dure ≈ 2,6 s et s'efface vers le haut.
  * - Rendu par le serveur, animé en CSS : visible dès le premier affichage, pendant que la page se charge derrière ; aucune attente
  *   ajoutée. Un toucher n'importe où le passe tout de suite.
@@ -27,7 +27,7 @@ export function Bienvenue() {
       >
         <span className="hx-bv-halo absolute left-1/2 top-1/2 h-[520px] w-[520px] rounded-full" />
         {/* Le sourire (choisi par le fondateur) : un trait de pinceau, plein au milieu, fin aux coins ; il se trace de gauche à droite,
-            puis s'étire comme un vrai sourire. Le tracé est un dévoilement à bord doux (masque en dégradé) : identique sur iPhone et Android. */}
+            sans rebond (demande du fondateur). Le tracé est un dévoilement à bord doux (masque en dégradé) : identique sur iPhone et Android. */}
         <span className="hx-bv-trace relative block h-[150px] w-[220px]">
           <svg viewBox="0 0 220 150" className="hx-bv-sourire h-full w-full overflow-visible" aria-hidden="true">
             <path d="M14 30C40 104 180 104 206 30C174 90 46 90 14 30Z" fill="#12141c" stroke="#12141c" strokeWidth="10" strokeLinejoin="round" />
