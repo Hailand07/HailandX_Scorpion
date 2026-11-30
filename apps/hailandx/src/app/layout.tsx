@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { Ouverture } from '@hailandx/ui';
+import { Bienvenue } from '@/components/Bienvenue';
 import { SourceCapture } from '@/components/SourceCapture';
 import { InAppBrowserNotice } from '@/components/InAppBrowserNotice';
 
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* ⚠️ Polices chargées depuis Google Fonts ; à héberger soi-même avant la mise en production (vitesse en 3G, vie privée). */}
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-dvh bg-bg font-sans text-ink"><Ouverture app="hailandx" /><SourceCapture />{children}<InAppBrowserNotice /></body>
+      <body className="min-h-dvh bg-bg font-sans text-ink"><Bienvenue /><SourceCapture />{children}<InAppBrowserNotice /></body>
     </html>
   );
 }
