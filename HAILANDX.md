@@ -628,6 +628,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §77 : **alertes SMS de l'équipe** (numéros gérés par le fondateur dans Console → SMS ; commande à confirmer depuis 15 min, colis sans livreur, litige, colis abîmé, demande de retrait, livreur au plafond, téléphone SMS hors ligne, bilan du soir) ; SMS livreur « plafond d'espèces atteint » et vendeur/livreur « versement envoyé » ; tâches planifiées qui envoient sans attendre une page. Migration `2026-12-05_sms_console.sql` ✅ appliquée ; `2026-12-06_alertes_equipe.sql` ✅ appliquée. |
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
+| 2026-12-07 | §78 : écrans validés par le fondateur ; migration `fn_shop_quartier` appliquée en production (6 boutiques ouvertes, toutes avec un quartier). |
 | 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (un sourire seul qui se trace d'un trait de pinceau, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 | 2026-12-07 | §79 : rebond du sourire retiré après l'essai du fondateur. |
 | 2026-12-07 | §80 : contours des bâtiments OSM presque invisibles sur la vue satellite ; ils ressortent au balayage et quand le client montre son bâtiment (même chose dans NavigationX). |
@@ -1648,7 +1649,7 @@ Tests : `alertes.test.ts` (9 : droits du fondateur, alerte 15 min une seule fois
 - **Corrigé** : fenêtre d'horodatage des rappels de la passerelle portée à **48 h** (`GATE_MAX_SKEW_S` ; rejouer est sans effet) ; et la route de veille (`/api/sms/veille`, toutes les 5 min) **demande elle-même l'état** des SMS « envoyés » de moins de 48 h à la passerelle (`GET /messages/{id}`, 30 par passage) → « remis » ou « échec » sans dépendre des rappels. Actif au prochain déploiement Vercel.
 - À vérifier par le fondateur : application → Settings → Webhooks → **Webhook Queue** : une erreur 401 voudrait dire que la clé `SMSGATE_SIGNING_KEY` de Vercel n'est pas celle de l'application (la recopier, puis redéployer).
 
-## 78. Parcours client refait écran par écran, pour un ancien client qui paie en espèces (2026-12-07) — ✅ code ; ⏳ migration `2026-12-07_quartier_boutique.sql` (accord du fondateur à demander) ; ⏳ validation du fondateur écran par écran
+## 78. Parcours client refait écran par écran, pour un ancien client qui paie en espèces (2026-12-07) — ✅ code ; ✅ migration `2026-12-07_quartier_boutique.sql` appliquée en production (2026-12-07, accord du fondateur) ; ✅ écrans validés par le fondateur
 
 Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans comme par une personne de 80 ans, scolarisée ou non. **Une étape à la fois**, gros caractères pour l'important, boutons évidents, aucun texte inutile.
 
@@ -1687,7 +1688,7 @@ Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans c
   - **retirés** : la carte d'explication « Commande lancée », la barre d'étapes, « Retrouver cette commande plus tard » (`GarderSuivi.tsx` supprimé) ;
   - le badge d'état d'un colis n'apparaît que s'il y a plusieurs colis.
 - **Base partagée** : nouvelle fonction en lecture `fn_shop_quartier(slug)`, qui donne le quartier d'une boutique ouverte (migration `2026-12-07_quartier_boutique.sql`, test `quartier-boutique.test.ts`).
-  - **Pas encore appliquée** : tant qu'elle ne l'est pas, la carte du quartier ne s'affiche pas ; le reste de la page fonctionne.
+  - ✅ **Appliquée en production le 2026-12-07** (accord du fondateur), contenu identique au fichier : les 6 boutiques ouvertes ont toutes un quartier, et l'exécution sans compte est vérifiée.
   - Aucune table ni colonne ne change, donc `BASE_DE_DONNEES.md` reste inchangé.
 - Vérifié : TypeScript, `next build`, captures au format téléphone de chaque écran avec des données fictives pour les écrans connectés.
 
