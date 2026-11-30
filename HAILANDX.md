@@ -628,6 +628,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §77 : **alertes SMS de l'équipe** (numéros gérés par le fondateur dans Console → SMS ; commande à confirmer depuis 15 min, colis sans livreur, litige, colis abîmé, demande de retrait, livreur au plafond, téléphone SMS hors ligne, bilan du soir) ; SMS livreur « plafond d'espèces atteint » et vendeur/livreur « versement envoyé » ; tâches planifiées qui envoient sans attendre une page. Migration `2026-12-05_sms_console.sql` ✅ appliquée ; `2026-12-06_alertes_equipe.sql` ✅ appliquée. |
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
+| 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (sourire qui se dessine, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1686,3 +1687,18 @@ Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans c
   - **Pas encore appliquée** : tant qu'elle ne l'est pas, la carte du quartier ne s'affiche pas ; le reste de la page fonctionne.
   - Aucune table ni colonne ne change, donc `BASE_DE_DONNEES.md` reste inchangé.
 - Vérifié : TypeScript, `next build`, captures au format téléphone de chaque écran avec des données fictives pour les écrans connectés.
+
+## 79. Accueil « Bienvenue » avec un sourire à l'ouverture d'un lien (2026-12-07) — ✅ code ; ⏳ validation du fondateur
+
+Demande du fondateur : une belle interface d'ouverture, épurée et fluide, qui souhaite la bienvenue avec un sourire à toute personne qui clique sur un lien.
+
+- `components/Bienvenue.tsx` remplace, **dans HailandX seulement**, l'écran d'ouverture commun `Ouverture` (logo et barre de chargement). Vendeur, Flotte et Console gardent le leur.
+- Déroulé (≈ 2,6 s, CSS seulement) :
+  - un disque citron se pose au centre, avec un halo doux ;
+  - les yeux apparaissent, **le sourire se dessine**, puis un clin d'œil ;
+  - « **Bienvenue** » apparaît en grand, avec la phrase « Commandez en confiance, on livre à votre porte. » et HailandX en bas ;
+  - l'écran s'efface vers le haut et laisse la page.
+- Un client déjà connu sur ce téléphone voit « **Bon retour, <prénom>** ». Le prénom est lu dans la session du navigateur et écrit comme simple texte.
+- Rendu par le serveur : l'accueil est visible dès le premier affichage pendant que la page se charge derrière. Il n'ajoute aucune attente.
+- Un toucher le passe tout de suite. Il s'affiche une fois par onglet, et il est raccourci si le téléphone demande moins d'animations.
+- Vérifié : TypeScript, et vidéos au format téléphone pour un visiteur nouveau et un client connu.
