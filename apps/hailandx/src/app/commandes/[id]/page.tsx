@@ -1,30 +1,25 @@
 'use client';
-import { GarderSuivi } from '@/components/GarderSuivi';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Badge, QrScanner, Chargement } from '@hailandx/ui';
-import { BackHeader, browserClient, DisputeThread, mediaUrl, ProofPhoto, RappelMotDePasse, useSession } from '@hailandx/kit';
+import { Animation, Badge, QrScanner, Chargement } from '@hailandx/ui';
+import { BackHeader, browserClient, DisputeThread, Icon, mediaUrl, ProofPhoto, RappelMotDePasse, useSession } from '@hailandx/kit';
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
-import { CommandeLancee, LivreurEnRoute } from '@/components/CommandeLancee';
+import { LivreurEnRoute } from '@/components/CommandeLancee';
 
 interface Order { id: string; total_gnf: number; subtotal_gnf: number; delivery_fee_gnf: number; payment_method: string; payment_status: string; created_at: string }
 interface Parcel { id: string; status: ParcelStatus; subtotal_gnf: number; delivery_fee_gnf: number; discount_gnf: number; promo_code: string | null; cancel_reason: string | null; cancelled_by: string | null; cancel_courier_gnf: number; cancel_provider_gnf: number; shops: { name: string; slug: string; whatsapp: string | null } | null; order_items: { id: string; offer_id: string | null; name_snapshot: string; variant_label: string | null; quantity: number; price_gnf_snapshot: number; offers: { photo_paths: string[] | null } | null }[] }
 
-/** Commande passée il y a moins de 30 minutes : on montre « Commande lancée » (§68). */
-const fresh = (o: { created_at: string }) => Date.now() - Date.parse(o.created_at) < 30 * 60_000;
-
 const CANCELLABLE: ParcelStatus[] = ['attente_vendeur', 'prepare', 'mission_proposee', 'accepte', 'retire'];
 
-const STEPS = [
-  { key: 'confirmee', label: 'Confirmée', help: 'Le vendeur prépare votre colis.' },
-  { key: 'preparee', label: 'Prête', help: 'Un livreur de la Flotte Hailand va le récupérer.' },
-  { key: 'en_route', label: 'En route', help: 'Le livreur est en chemin vers votre porte.' },
-  { key: 'remise', label: 'Remise', help: 'Colis remis. Merci !' },
-] as const;
+const LABEL: Record<string, string> = { confirmee: 'Confirmée', preparee: 'Prête', en_route: 'En route', remise: 'Remise' };
 
-/** Suivi d'une commande : un bloc par colis (un colis par boutique), code de remise, annulation, avis. */
+/**
+ * Aperçu d'une commande (refait le 2026-11-30 à la demande du fondateur, §78) : juste après « Lancer la commande », l'animation
+ * en plein écran, seule ; puis l'essentiel en grand — ce qui se passe maintenant (Hailand vous appelle, le vendeur prépare, le
+ * livreur arrive), le code de remise, les articles, la livraison, le total et le reçu. Pas de barre d'étapes ni d'explications.
+ */
 export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const session = useSession();
@@ -36,6 +31,9 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const [msg, setMsg] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [scanFor, setScanFor] = useState<string | null>(null);
+  // « Commande lancée » en plein écran (§78) : après une commande en espèces (?lancee=1) ou au retour du paiement en ligne.
+  const [lancee, setLancee] = useState(false);
+  useEffect(() => { const q = new URLSearchParams(window.location.search); if (q.get('lancee') === '1' || q.get('paiement') === 'retour') setLancee(true); }, []);
   // Jour de livraison promis à la commande (§64), lu à part : sans la colonne (base pas encore à jour), la page reste entière.
   const [slot, setSlot] = useState<string | null>(null);
   useEffect(() => {
@@ -88,89 +86,128 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   if (session === null) return <main className="mx-auto max-w-md px-5 pt-6"><Link href={`/connexion?next=/commandes/${id}`} className="font-bold text-blue-ink">Se connecter pour suivre la commande</Link></main>;
   if (missing) return <main className="mx-auto max-w-md px-5 pt-6"><p className="text-[14px] font-medium text-muted">Commande introuvable.</p><Link href="/commandes" className="font-bold text-blue-ink">Mes commandes</Link></main>;
 
+  const vivants = parcels.filter((x) => x.status !== 'annule');
+  const toutAnnule = parcels.length > 0 && vivants.length === 0;
+  const avantLivreur = vivants.some((x) => ['attente_vendeur', 'prepare', 'mission_proposee', 'accepte'].includes(x.status));
+  const avecCode = vivants.filter((x) => codes[x.id] && !['remis', 'litige'].includes(x.status));
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-10 pt-4">
-      <BackHeader href="/commandes" title="Aperçu de la commande" label="Retour à mes commandes" />
-      {msg && <p role="status" className="rounded-2xl bg-sand px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
-      {/* Juste après la commande ou le paiement (30 min) : « Commande lancée » (§68). Pas tant que le paiement en ligne attend. */}
-      {order && fresh(order) && parcels.length > 0 && parcels.some((x) => x.status !== 'annule') && (order.payment_method === 'livraison' || order.payment_status === 'bloque') && <CommandeLancee slot={slot} paid={order.payment_method !== 'livraison'} confirming={aConfirmer} recu={`/commandes/${order.id}/recu`} />}
-      {order && aConfirmer && !fresh(order) && parcels.some((x) => x.status === 'attente_vendeur') && (
-        <p role="status" className="rounded-2xl bg-blue-soft px-4 py-3 text-[13.5px] font-semibold leading-snug text-blue-ink">Hailand va vous appeler pour confirmer votre commande et votre adresse. Gardez votre téléphone près de vous : le vendeur prépare le colis juste après.</p>
-      )}
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-bg px-5 pb-12 pt-4">
+      {lancee && <Lancee onDone={() => { setLancee(false); window.history.replaceState(null, '', `/commandes/${id}`); }} />}
+      <BackHeader href="/commandes" title="Votre commande" label="Retour à mes commandes" />
+      {msg && <p role="status" className="rounded-[20px] bg-card px-4 py-3.5 text-[15px] font-semibold">{msg}</p>}
       <RappelMotDePasse />
       {/* Commande entièrement annulée (ex. impayée après 72 h) : plus rien à payer */}
       {order && order.payment_method === 'orange_money' && (order.payment_status !== 'en_attente' || parcels.some((x) => x.status !== 'annule')) && <PaymentBox order={order} onDone={() => load()} />}
       {scanFor && <QrScanner title="Scannez le QR du colis" onClose={() => setScanFor(null)} onResult={async (text) => { const id2 = scanFor; setScanFor(null); const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id2, p_method: 'scan', p_value: text }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : data === 'remis' ? 'Remise confirmée. Merci !' : 'QR non reconnu pour ce colis.'); await load(); }} />}
       {!order ? <Chargement /> : (
         <>
+          {/* 1. Ce qui se passe maintenant, en grand. */}
+          <Etat parcels={parcels} aConfirmer={aConfirmer} slot={avantLivreur ? slot : null} annulee={toutAnnule} />
+
+          {/* 2. Le code de remise : visible dès la commande (§78). */}
+          {avecCode.map((p) => (
+            <section key={p.id} aria-label="Code de remise" className="flex flex-col items-center gap-1.5 rounded-[26px] bg-lime px-5 py-5 text-center">
+              <span className="text-[16px] font-extrabold">Votre code de remise{avecCode.length > 1 ? ` · ${p.shops?.name ?? ''}` : ''}</span>
+              <span className="font-display text-[52px] font-bold leading-none tracking-[0.25em]" aria-label={`Code ${codes[p.id]!.split('').join(' ')}`}>{codes[p.id]}</span>
+              <span className="text-[15px] font-bold">À donner au livreur, à la porte, seulement.</span>
+            </section>
+          ))}
+
+          {/* 3. Chaque colis : suivi quand le livreur est parti, articles, incidents, avis. */}
           {parcels.map((p) => {
             const step = buyerStep(p.status);
-            const idx = STEPS.findIndex((s) => s.key === step);
             return (
-              <section key={p.id} className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-card p-4">
-                <div className="flex items-center justify-between"><h2 className="text-[14px] font-extrabold">{p.shops?.name ?? 'Boutique'}</h2>{step === 'annulee' ? <Badge tone="sand">Annulé</Badge> : step === 'litige' ? <Badge tone="sand">Litige</Badge> : <Badge tone={step === 'remise' ? 'ok' : 'blue'}>{STEPS[idx]!.label}</Badge>}</div>
-                {idx >= 0 && (
-                  <ol className="flex gap-1.5" aria-label="Étapes">{STEPS.map((s, i) => <li key={s.key} className={`h-1.5 flex-1 rounded-full ${i <= idx ? 'bg-blue' : 'bg-line'}`} aria-current={i === idx ? 'step' : undefined} title={s.label} />)}</ol>
-                )}
-                {idx >= 0 && <p className="text-[13px] font-medium text-muted">{STEPS[idx]!.help}</p>}
-                {slot && (p.status === 'attente_vendeur' || p.status === 'prepare' || p.status === 'mission_proposee' || p.status === 'accepte') && <p className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13px] font-extrabold">Livraison prévue {slot}</p>}
+              <section key={p.id} className="flex flex-col gap-3 rounded-[26px] bg-card p-5">
+                <div className="flex items-center justify-between gap-2"><h2 className="truncate text-[17px] font-extrabold">{p.shops?.name ?? 'Boutique'}</h2>{parcels.length < 2 ? null : step === 'annulee' ? <Badge tone="sand">Annulé</Badge> : step === 'litige' ? <Badge tone="sand">Litige</Badge> : <Badge tone={step === 'remise' ? 'ok' : 'blue'}>{LABEL[step] ?? ''}</Badge>}</div>
                 {p.status === 'retire' && incidents[p.id]?.absent_started_at && (
-                  <p role="alert" className="rounded-2xl bg-amber-soft px-3.5 py-3 text-[13.5px] font-extrabold leading-snug text-[#6b5317]">
-                    Le livreur est devant chez vous. Il attend jusqu’à {new Date(Date.parse(incidents[p.id]!.absent_started_at!) + 10 * 60_000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : sortez avec votre code de remise, sinon le colis repart à la boutique.
+                  <p role="alert" className="rounded-[20px] bg-amber-soft px-4 py-3.5 text-[16px] font-extrabold leading-snug text-[#6b5317]">
+                    Le livreur est devant chez vous. Il attend jusqu’à {new Date(Date.parse(incidents[p.id]!.absent_started_at!) + 10 * 60_000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : sortez avec votre code.
                   </p>
                 )}
                 {['accepte', 'retire'].includes(p.status) && <LivreurEnRoute retire={p.status === 'retire'} />}
                 {['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
                 {['remis', 'litige'].includes(p.status) && <ProofPhoto parcelId={p.id} />}
                 {/* Chaque article une seule fois (§56) : photo, quantité × prix unitaire, total de la ligne. */}
-                <ul className="flex flex-col divide-y divide-line-soft">
+                <ul className="flex flex-col gap-3">
                   {groupLines(p.order_items.map((i) => ({ ...i, photo: mediaUrl(i.offers?.photo_paths?.[0]) }))).map((l) => (
-                    <li key={l.key} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                      {l.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photo} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-sand object-cover" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-sand text-[16px] font-extrabold text-muted">{l.name.slice(0, 1).toUpperCase()}</span>}
+                    <li key={l.key} className="flex items-center gap-3">
+                      {l.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photo} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-sand object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-sand text-[18px] font-extrabold text-muted">{l.name.slice(0, 1).toUpperCase()}</span>}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate text-[14px] font-extrabold">{l.name}</span>
-                        {l.variant && <span className="truncate text-[12px] font-semibold text-muted">{l.variant}</span>}
-                        <span className="text-[12.5px] font-semibold text-muted">{l.quantity} × {formatGnf(l.unitGnf)}</span>
+                        <span className="truncate text-[16px] font-bold">{l.name}</span>
+                        <span className="text-[14px] font-semibold text-muted">{l.variant ? `${l.variant} · ` : ''}{l.quantity} × {formatGnf(l.unitGnf)}</span>
                       </span>
-                      <span className="shrink-0 text-[14px] font-extrabold">{formatGnf(l.totalGnf)}</span>
+                      <span className="shrink-0 text-[16px] font-extrabold">{formatGnf(l.totalGnf)}</span>
                     </li>
                   ))}
                 </ul>
-                {p.discount_gnf > 0 && <div className="flex justify-between text-[12.5px] font-bold text-ok"><span>Code promo {p.promo_code}</span><span>− {formatGnf(p.discount_gnf)}</span></div>}
-                {parcels.length > 1 && <div className="flex justify-between text-[12.5px] font-semibold text-muted"><span>Livraison de ce colis</span><span>{formatGnf(p.delivery_fee_gnf)}</span></div>}
-                {p.shops?.whatsapp && !['remis', 'annule'].includes(p.status) && (
-                  <a href={`https://wa.me/${p.shops.whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Bonjour ${p.shops.name}, j’ai passé une commande sur HailandX.`)}`} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-2xl border border-line text-[13.5px] font-extrabold">Écrire au vendeur sur WhatsApp</a>
-                )}
-                {p.status === 'annule' && p.cancel_reason && <p className="rounded-2xl bg-sand px-3 py-2.5 text-[12.5px] font-bold">{incidents[p.id]?.incident_kind ? 'Livraison impossible' : `Annulé ${p.cancelled_by === 'vendeur' ? 'par la boutique' : p.cancelled_by === 'equipe' ? 'par l’équipe Hailand' : ''}`} : « {p.cancel_reason} »{order.payment_method === 'orange_money' ? ' — vous êtes remboursé.': ''}</p>}
-                {codes[p.id] && (p.status === 'accepte' || p.status === 'retire') && (
-                  <div className="flex flex-col items-center gap-1 rounded-2xl bg-lime px-4 py-3">
-                    <span className="text-[12px] font-extrabold">Code de remise — à donner au livreur à la porte</span>
-                    <span className="font-display text-[34px] font-semibold tracking-[0.3em]" aria-label={`Code ${codes[p.id]!.split('').join(' ')}`}>{codes[p.id]}</span>
-                  </div>
-                )}
-                {p.status === 'retire' && <button type="button" onClick={() => setScanFor(p.id)} className="h-12 rounded-2xl bg-ink text-[14px] font-extrabold text-white">Livreur arrivé : scanner le colis</button>}
+                {p.discount_gnf > 0 && <div className="flex justify-between text-[14px] font-bold text-ok"><span>Code promo {p.promo_code}</span><span>− {formatGnf(p.discount_gnf)}</span></div>}
+                {parcels.length > 1 && <div className="flex justify-between text-[14px] font-semibold text-muted"><span>Livraison de ce colis</span><span>{formatGnf(p.delivery_fee_gnf)}</span></div>}
+                {p.status === 'annule' && p.cancel_reason && <p className="rounded-[18px] bg-sand px-4 py-3 text-[14px] font-bold">{incidents[p.id]?.incident_kind ? 'Livraison impossible' : `Annulé ${p.cancelled_by === 'vendeur' ? 'par la boutique' : p.cancelled_by === 'equipe' ? 'par l’équipe Hailand' : ''}`} : « {p.cancel_reason} »{order.payment_method === 'orange_money' ? ' — vous êtes remboursé.': ''}</p>}
+                {p.status === 'retire' && <button type="button" onClick={() => setScanFor(p.id)} className="h-14 rounded-[18px] bg-ink text-[16px] font-extrabold text-white">Livreur arrivé : scanner le colis</button>}
                 {/* Plusieurs colis encore annulables : chacun peut être annulé seul ; sinon un seul bouton pour toute la commande (en bas). */}
                 {CANCELLABLE.includes(p.status) && parcels.filter((x) => CANCELLABLE.includes(x.status)).length > 1 && <CancelParcel parcel={p.id} status={p.status} onDone={async (text) => { setMsg(text); await load(); }} />}
                 {p.status === 'annule' && p.cancelled_by === 'acheteur' && p.cancel_courier_gnf + p.cancel_provider_gnf > 0 && order.payment_method !== 'livraison' && (
-                  <p className="rounded-2xl bg-sand px-3 py-2.5 text-[12.5px] font-bold">Annulé après le départ du livreur : {formatGnf(p.cancel_courier_gnf)} pour son déplacement{p.cancel_provider_gnf > 0 ? ` et ${formatGnf(p.cancel_provider_gnf)} de frais de paiement` : ''} ont été retenus ; le reste vous est rendu.</p>
+                  <p className="rounded-[18px] bg-sand px-4 py-3 text-[14px] font-bold">Annulé après le départ du livreur : {formatGnf(p.cancel_courier_gnf)} pour son déplacement{p.cancel_provider_gnf > 0 ? ` et ${formatGnf(p.cancel_provider_gnf)} de frais de paiement` : ''} ont été retenus ; le reste vous est rendu.</p>
                 )}
                 {p.status === 'remis' && <Review parcel={p.id} onDone={() => load()} />}
                 {(p.status === 'retire' || p.status === 'remis' || p.status === 'litige' || p.status === 'annule') && <Problem parcel={p.id} status={p.status} onDone={() => load()} />}
               </section>
             );
           })}
-          <div className="flex flex-col gap-1 rounded-2xl bg-sand px-4 py-3 text-[13.5px] font-semibold">
+
+          {/* 4. Ce que ça coûte, et le reçu. */}
+          <section aria-label="Montant" className="flex flex-col gap-2 rounded-[26px] bg-card p-5 text-[16px] font-semibold">
             <div className="flex justify-between"><span className="text-muted">Articles{parcels.some((x) => x.discount_gnf > 0) ? ' (après réduction)' : ''}</span><span>{formatGnf(order.subtotal_gnf)}</span></div>
             <div className="flex justify-between"><span className="text-muted">Livraison</span><span>{formatGnf(order.delivery_fee_gnf)}</span></div>
-            <div className="flex justify-between text-[15px] font-extrabold"><span>Total {parcels.length && parcels.every((x) => x.status === 'annule') ? '— commande annulée' : order.payment_method === 'livraison' ? 'à payer en espèces' : ''}</span><span>{formatGnf(order.total_gnf)}</span></div>
-            <Link href={`/commandes/${order.id}/recu`} className="self-start text-[13px] font-extrabold text-blue-ink">Voir le reçu (imprimable)</Link>
-          </div>
-          {parcels.some((x) => !['remis', 'annule'].includes(x.status)) && <GarderSuivi orderId={id} />}
+            <div className="mt-1 flex flex-col gap-0.5 rounded-[18px] bg-ink px-5 py-4 text-white">
+              <span className="text-[15px] font-bold">{toutAnnule ? 'Commande annulée' : order.payment_method === 'livraison' ? 'À payer au livreur' : 'Payé'}</span>
+              <span className="font-display text-[32px] font-semibold leading-tight text-lime">{formatGnf(order.total_gnf)}</span>
+            </div>
+            <Link href={`/commandes/${order.id}/recu`} className="mt-1 flex h-14 items-center justify-center gap-2 rounded-[18px] border border-line text-[16px] font-extrabold"><Icon name="print" size={20} stroke={2.1} />Voir le reçu</Link>
+          </section>
           {/* Discret, tout en bas (§57) : l'action reste trouvable sans attirer l'œil. */}
           {parcels.some((x) => CANCELLABLE.includes(x.status)) && <CancelOrder parcels={parcels.filter((x) => CANCELLABLE.includes(x.status)).map((x) => ({ id: x.id, status: x.status }))} onDone={async (text) => { setMsg(text); await load(); }} />}
         </>
       )}
     </main>
+  );
+}
+
+/**
+ * « Commande lancée » (§78) : l'animation SEULE, au centre, en plein écran, juste après « Lancer la commande » (ou au retour du
+ * paiement en ligne). Elle se joue une fois (2,5 s), puis l'aperçu apparaît. Animations réduites : l'image finale, 1,5 s.
+ */
+function Lancee({ onDone }: { onDone: () => void }) {
+  const [sortie, setSortie] = useState(false);
+  const fin = useCallback(() => { setSortie(true); setTimeout(onDone, 450); }, [onDone]);
+  useEffect(() => { const t = setTimeout(fin, 4200); return () => clearTimeout(t); }, [fin]);
+  return (
+    <div role="status" aria-label="Commande lancée" className={`fixed inset-0 z-[90] flex items-center justify-center bg-card transition-opacity duration-500 ${sortie ? 'opacity-0' : 'opacity-100'}`}>
+      <Animation src="/animations/commande-lancee.json" className="aspect-square w-[min(82vw,380px)]" label="Commande lancée" onComplete={() => setTimeout(fin, 700)} />
+    </div>
+  );
+}
+
+/** Ce qui se passe maintenant (§78), en une phrase et en grand. */
+function Etat({ parcels, aConfirmer, slot, annulee }: { parcels: Parcel[]; aConfirmer: boolean; slot: string | null; annulee: boolean }) {
+  const s = parcels.find((x) => x.status !== 'annule')?.status;
+  const [icon, titre, texte, ton]: [Parameters<typeof Icon>[0]['name'], string, string, string] =
+    annulee ? ['close', 'Commande annulée', 'Vous ne payez rien.', 'bg-sand']
+    : aConfirmer && s === 'attente_vendeur' ? ['phone', 'Hailand va vous appeler', 'Pour confirmer votre commande. Gardez votre téléphone près de vous.', 'bg-blue-soft text-blue-ink']
+    : s === 'retire' ? ['truck', 'Votre colis arrive', 'Le livreur est en route vers chez vous.', 'bg-ok-soft']
+    : s === 'accepte' ? ['truck', 'Un livreur va chercher votre colis', 'Il le prend chez le vendeur, puis vient chez vous.', 'bg-ok-soft']
+    : s === 'remis' ? ['check', 'Colis remis', 'Merci pour votre commande !', 'bg-ok-soft']
+    : s === 'litige' ? ['alert', 'Problème signalé', 'L’équipe Hailand s’en occupe.', 'bg-amber-soft']
+    : ['box', 'Le vendeur prépare votre colis', 'Un livreur l’apporte ensuite chez vous.', 'bg-ok-soft'];
+  return (
+    <section aria-live="polite" className={`flex flex-col gap-3 rounded-[26px] px-5 py-5 ${ton}`}>
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-card"><Icon name={icon} size={30} stroke={2.2} /></span>
+        <span className="flex min-w-0 flex-col gap-1"><span className="font-display text-[24px] font-semibold leading-tight">{titre}</span><span className="text-[16px] font-semibold leading-snug">{texte}</span></span>
+      </div>
+      {slot && <p className="flex items-center gap-2 rounded-[16px] bg-card px-4 py-3 text-[16px] font-extrabold"><Icon name="clock" size={20} stroke={2.2} />Livraison {slot}</p>}
+    </section>
   );
 }
 
