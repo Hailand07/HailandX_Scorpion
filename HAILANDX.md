@@ -631,6 +631,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (un sourire seul qui se trace d'un trait de pinceau, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 | 2026-12-07 | §79 : rebond du sourire retiré après l'essai du fondateur. |
 | 2026-12-07 | §80 : contours des bâtiments OSM presque invisibles sur la vue satellite ; ils ressortent au balayage et quand le client montre son bâtiment (même chose dans NavigationX). |
+| 2026-12-07 | §81 : vue satellite épurée (calques légers, cercle sans fond, réticule, étiquettes et coordonnées retirés) et feuille du bas réduite au strict nécessaire (HailandX, Vendeur, NavigationX). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1718,3 +1719,21 @@ Demande du fondateur : sur la vue satellite de l'étape adresse, les contours 2D
   - le remplissage des contours est quasi invisible : il ne sert qu'à les retrouver pour la détection, qui ne change pas.
 - Même correction dans la copie de NavigationX (dépôt Lynx, `src/components/registration/BuildingScan.tsx`).
 - Vérifié : TypeScript (HailandX, Vendeur, Lynx). Rendu à juger sur téléphone, avec une vraie image satellite.
+
+## 81. Vue satellite épurée : la vue d'abord, le strict nécessaire en bas (2026-12-07) — ✅ code ; ⏳ essai du fondateur
+
+Demande du fondateur, après essai sur téléphone : les couleurs des bâtiments détectés (vert, violet) et le fond du grand cercle sont trop lourds ; la priorité absolue est la vue, elle ne doit jamais être gênée ; en bas, seulement le strict nécessaire, pour que l'utilisateur ne se perde pas.
+
+- **Carte** (`packages/scorpion/src/parcours/BuildingScan.tsx`, et la copie de NavigationX) :
+  - bâtiment retenu ou touché : trait de 2 px, fond à 8 % (au lieu de 3,5 px et 30 %) ;
+  - bâtiments certifiés voisins : trait fin à 40 % ;
+  - « chez vous » (violet) : trait de 1,5 px, fond à 6 % (au lieu de 28 %) ;
+  - **cercle de précision sans fond** (trait fin) ; l'anneau tournant ne s'affiche que pendant l'analyse ;
+  - balayage et contours examinés plus légers ; voile hors du cercle de choix à 30 % ; limites du quartier plus fines ;
+  - **retirés** : les lignes graduées en « + » et leurs étiquettes (m), la mention « ±x m », l'étiquette au-dessus des crochets (« CERTIFIÉ HAILAND »…) et la pastille des coordonnées en haut ;
+  - les crochets autour du bâtiment restent, plus fins.
+- **Feuille du bas** : un repère discret (« ✓ Certifié Hailand » ou « Chez vous »), un titre, **une ligne au plus**, le bouton, puis les actions secondaires :
+  - **retirés** : surface, recouvrement, distance, niveau, nombre de contours, explications sur les niveaux et le tableau de l'analyse ;
+  - pendant l'analyse : « Recherche de votre bâtiment… » seulement ;
+  - position peu précise : une seule ligne d'alerte.
+- Vérifié : TypeScript (HailandX, Vendeur, Lynx), tests (68 + 71), captures sur la vraie image satellite à l'endroit de la photo du fondateur (balayage, résultat, choix).

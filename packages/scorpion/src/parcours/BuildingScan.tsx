@@ -7,9 +7,8 @@ import * as turf from '@turf/turf';
 import { osmPolygonsAround } from '../osmDetection';
 import { certifiedBuildingsNear, type BuildingsClient } from '../certifiedBuildings';
 import { IMPRECISE_ACCURACY_M, SCAN_RADIUS_M, bboxOf, detectAtTap, detectBuilding, maxTapDistance, type CandidateInput, type Detection, type TapResult } from '../buildingDetection';
-import { fmtCoord, fmtM } from '../gpsAcquisition';
-import { Ico, LevelBadge } from './ui';
-import { effectiveLevelOf, type DeclarationRecord } from './declarations';
+import { Ico } from './ui';
+import { type DeclarationRecord } from './declarations';
 import { ownMatchForCandidate, ownMatchForPoint, ownOutlines } from './ownBuilding';
 import { searchQuartiers, type QuartierHit } from '../quartierSearch';
 
@@ -94,8 +93,6 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [det, setDet] = useState<Detection | null>(null);
-  const [lit, setLit] = useState(0);
-  const [hailandSeen, setHailandSeen] = useState<number | null>(null);
   const [center, setCenter] = useState<{ x: number; y: number } | null>(null);
   const [pxPerM, setPxPerM] = useState(0);
   const [target, setTarget] = useState<Rect | null>(null);
@@ -201,7 +198,6 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       if (free) { setPhase('pick'); return; }
       void certifiedBuildingsNear(sb as unknown as BuildingsClient, position).then((hailand) => {
         if (cancelled) return;
-        setHailandSeen(hailand.length);
         const d = detectBuilding(position, accuracy, hailand);
         setDet(d); onDetected(d); setPhase('result');
       });
@@ -259,7 +255,6 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       if (free) { setPhase('pick'); return; } // sans carte, rien à toucher : le bandeau d'erreur explique
       void certifiedBuildingsNear(sb as unknown as BuildingsClient, position).then((hailand) => {
         if (cancelled) return;
-        setHailandSeen(hailand.length);
         const d = detectBuilding(position, accuracy, hailand);
         setDet(d);
         onDetected(d);
@@ -283,36 +278,35 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       measureScreen();
       // Limites du quartier cherché (adresse montrée à distance, §69) : sous les contours des bâtiments.
       map.addSource('reg-quartier', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-quartier-fill', type: 'fill', source: 'reg-quartier', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.12 } });
-      map.addLayer({ id: 'reg-quartier-line', type: 'line', source: 'reg-quartier', paint: { 'line-color': '#60a5fa', 'line-width': 2.5 } });
+      map.addLayer({ id: 'reg-quartier-fill', type: 'fill', source: 'reg-quartier', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.05 } });
+      map.addLayer({ id: 'reg-quartier-line', type: 'line', source: 'reg-quartier', paint: { 'line-color': '#60a5fa', 'line-width': 1.6, 'line-opacity': 0.85 } });
       // Contours OSM (tuiles Mapbox Streets) dessinés par-dessus l'image satellite.
       map.addSource('reg-osm', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
       // Remplissage quasi invisible : il sert seulement à retrouver les contours (`osmPolygonsAround`), pas à être vu.
       map.addLayer({ id: OSM_FILL, type: 'fill', source: 'reg-osm', 'source-layer': 'building', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.01 } });
       map.addLayer({ id: OSM_LINE, type: 'line', source: 'reg-osm', 'source-layer': 'building', paint: { 'line-color': '#ffffff', 'line-opacity': osmOpacite(OSM_OPACITE.discret), 'line-opacity-transition': { duration: 700, delay: 0 }, 'line-width': 1 } });
       map.addSource('reg-hailand', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-hailand-line', type: 'line', source: 'reg-hailand', paint: { 'line-color': COLOR_L3, 'line-width': 1.6, 'line-opacity': 0.9 } });
+      map.addLayer({ id: 'reg-hailand-line', type: 'line', source: 'reg-hailand', paint: { 'line-color': COLOR_L3, 'line-width': 1, 'line-opacity': 0.4 } });
       map.addSource('reg-own', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-own-fill', type: 'fill', source: 'reg-own', paint: { 'fill-color': COLOR_OWN, 'fill-opacity': 0.28 } });
-      map.addLayer({ id: 'reg-own-line', type: 'line', source: 'reg-own', paint: { 'line-color': COLOR_OWN, 'line-width': 3 } });
+      map.addLayer({ id: 'reg-own-fill', type: 'fill', source: 'reg-own', paint: { 'fill-color': COLOR_OWN, 'fill-opacity': 0.06 } });
+      map.addLayer({ id: 'reg-own-line', type: 'line', source: 'reg-own', paint: { 'line-color': COLOR_OWN, 'line-width': 1.5, 'line-opacity': 0.85 } });
       map.addSource('reg-scan', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-scan-line', type: 'line', source: 'reg-scan', paint: { 'line-color': HUD_CYAN, 'line-width': 2, 'line-opacity': 0.95 } });
+      map.addLayer({ id: 'reg-scan-line', type: 'line', source: 'reg-scan', paint: { 'line-color': HUD_CYAN, 'line-width': 1.4, 'line-opacity': 0.8 } });
       map.addSource('reg-chosen', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-chosen-fill', type: 'fill', source: 'reg-chosen', paint: { 'fill-color': COLOR_L2, 'fill-opacity': 0.3 } });
-      map.addLayer({ id: 'reg-chosen-line', type: 'line', source: 'reg-chosen', paint: { 'line-color': COLOR_L2, 'line-width': 3.5 } });
+      map.addLayer({ id: 'reg-chosen-fill', type: 'fill', source: 'reg-chosen', paint: { 'fill-color': COLOR_L2, 'fill-opacity': 0.08 } });
+      map.addLayer({ id: 'reg-chosen-line', type: 'line', source: 'reg-chosen', paint: { 'line-color': COLOR_L2, 'line-width': 2 } });
       // Limite de désignation par touche (cercle pointillé), affichée seulement en mode « montrer mon bâtiment ».
       // Voile sombre hors du cercle : le regard va vers l'intérieur, là où le bâtiment doit être touché.
       map.addSource('reg-mask', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-mask-fill', type: 'fill', source: 'reg-mask', paint: { 'fill-color': '#05070d', 'fill-opacity': 0.5 } });
+      map.addLayer({ id: 'reg-mask-fill', type: 'fill', source: 'reg-mask', paint: { 'fill-color': '#05070d', 'fill-opacity': 0.3 } });
       map.addSource('reg-limit', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-limit-line', type: 'line', source: 'reg-limit', paint: { 'line-color': '#ffffff', 'line-width': 1.6, 'line-dasharray': [2, 2], 'line-opacity': 0.8 } });
+      map.addLayer({ id: 'reg-limit-line', type: 'line', source: 'reg-limit', paint: { 'line-color': '#ffffff', 'line-width': 1.2, 'line-dasharray': [2, 2], 'line-opacity': 0.7 } });
       map.addSource('reg-tap', { type: 'geojson', data: empty });
-      map.addLayer({ id: 'reg-tap-fill', type: 'fill', source: 'reg-tap', paint: { 'fill-color': COLOR_L2, 'fill-opacity': 0.25 } });
-      map.addLayer({ id: 'reg-tap-line', type: 'line', source: 'reg-tap', paint: { 'line-color': COLOR_L2, 'line-width': 2.5, 'line-dasharray': [2, 1.5] } });
+      map.addLayer({ id: 'reg-tap-fill', type: 'fill', source: 'reg-tap', paint: { 'fill-color': COLOR_L2, 'fill-opacity': 0.08 } });
+      map.addLayer({ id: 'reg-tap-line', type: 'line', source: 'reg-tap', paint: { 'line-color': COLOR_L2, 'line-width': 2 } });
 
       const hailandP = certifiedBuildingsNear(sb as unknown as BuildingsClient, position).then((list) => {
         if (cancelled) return list;
-        setHailandSeen(list.length);
         hailandRef.current = list;
         (map.getSource('reg-hailand') as mapboxgl.GeoJSONSource | undefined)?.setData(fc(list.map((b) => b.polygon)));
         // Ses propres adresses sont dessinées « chez vous » (violet), pour qu'il les reconnaisse tout de suite.
@@ -343,7 +337,6 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
         const next = () => {
           if (cancelled) return;
           i += 1;
-          setLit(i);
           (map.getSource('reg-scan') as mapboxgl.GeoJSONSource | undefined)?.setData(fc(d.examined.slice(0, i).map((c) => c.polygon)));
           if (i < n) timers.push(window.setTimeout(next, step));
           else timers.push(window.setTimeout(() => finish(d), 450));
@@ -505,207 +498,71 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
           ? COLOR_L3
           : COLOR_L2
         : '#ffffff';
-  const frameLabel =
-    own
-      ? 'CHEZ VOUS'
-      : phase === 'pick'
-      ? tr?.kind === 'osm'
-        ? 'BÂTIMENT DÉSIGNÉ'
-        : tr?.kind === 'certifie'
-          ? 'CERTIFIÉ HAILAND'
-          : 'EMPLACEMENT INDIQUÉ'
-      : phase === 'result'
-        ? chosen
-          ? isL3
-            ? 'CERTIFIÉ HAILAND'
-            : 'BÂTIMENT DÉTECTÉ'
-          : 'AUCUNE CIBLE'
-        : 'ANALYSE…';
   const primaryCls = 'mt-2.5 flex h-[52px] w-full items-center justify-center rounded-[18px] bg-blue text-[16px] font-bold text-white active:opacity-80 disabled:opacity-40';
-  // Graduations : pas de 10, 20, 50 ou 100 m selon le zoom, pour que les étiquettes restent lisibles.
-  const tickStep = [10, 20, 50, 100].find((m) => m * pxPerM >= 42) ?? 100;
-  const nearest = det?.examined[0];
   const btn = (label: string, onClick: () => void) => (
     <button type="button" onClick={onClick} className={primaryCls}>
       {label}
     </button>
   );
+  // Feuille du bas (§81, demande du fondateur) : le strict nécessaire, pour ne jamais perdre l'utilisateur — un repère discret
+  // (certifié, chez vous), un titre, une ligne au plus, le bouton. Pas de chiffres techniques (surface, recouvrement, niveau…).
   /** Notification « c'est déjà votre emplacement » : aucune action d'enregistrement, on prévient seulement. */
   const ownSheet = (d: DeclarationRecord, more: { links?: Link[]; hint?: string }) => ({
-    details: (
-      <div role="status">
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-[12.5px] font-bold tracking-[0.07em]" style={{ color: '#9333ea' }}>
-            CHEZ VOUS
-          </div>
-          <LevelBadge level={effectiveLevelOf(d)} />
-        </div>
-        <div className="mt-1.5 text-[21px] font-bold leading-tight">C’est déjà votre emplacement</div>
-        <p className="mt-0.5 font-mono text-[13px] font-semibold text-muted">{d.hailandCode}</p>
-        <p className="mt-2 text-[13.5px] font-medium leading-snug text-muted">
-          Ce bâtiment est déjà enregistré à votre compte{d.declared.label ? ` (${d.declared.label})` : ''}. Il ne sera pas enregistré une seconde fois : utilisez simplement cette adresse.
-        </p>
-      </div>
-    ),
+    details: <Tete tag="Chez vous" tagColor="#9333ea" titre="C’est déjà votre adresse" ligne={[d.declared.label, d.hailandCode].filter(Boolean).join(' · ')} />,
     primary: btn('Utiliser cette adresse', () => onUseExisting(d)),
     ...more,
   });
   const sheet: { details: React.ReactNode; primary?: React.ReactNode; links?: Link[]; hint?: string } =
     own && phase === 'pick'
-      ? ownSheet(own, { hint: 'Pour corriger, touchez un autre endroit de la carte.' })
+      ? ownSheet(own, { hint: 'Touchez ailleurs pour changer.' })
       : own && phase === 'result'
       ? ownSheet(own, { links: [{ label: 'Relancer la localisation', onClick: onRetry }, { label: 'Choisir un autre bâtiment', onClick: startPick, tone: 'blue' }] })
       : phase === 'pick'
       ? !tr
         ? {
-            details: (
-              <div role="status">
-                <div className="text-[12.5px] font-bold tracking-[0.07em] text-muted">INDIQUEZ VOTRE BÂTIMENT</div>
-                <div className="mt-1.5 text-[21px] font-bold leading-tight">Touchez votre bâtiment sur la carte</div>
-                <p className="mt-1 text-[14px] font-medium leading-snug text-muted">
-                  {free
-                    ? 'Déplacez la carte avec un doigt, agrandissez avec deux, puis touchez le toit de votre bâtiment. Le livreur confirmera l’endroit à la première livraison.'
-                    : `Déplacez et agrandissez la vue satellite si besoin. Votre bâtiment doit se trouver dans le cercle pointillé (à moins de ${Math.round(maxTapDistance(accuracy))} m de votre position).`}
-                </p>
-              </div>
-            ),
+            details: <Tete titre="Touchez votre bâtiment" ligne={free ? 'Déplacez la carte, puis touchez votre toit.' : 'Il se trouve dans le cercle.'} />,
             links: !free && onOutside ? [{ label: 'Mon bâtiment est hors du cercle', onClick: onOutside, tone: 'blue' }] : undefined,
           }
         : tr.kind === 'trop_loin'
           ? {
-              details: (
-                <div role="status">
-                  <div className="text-[12.5px] font-bold tracking-[0.07em] text-muted">INDIQUEZ VOTRE BÂTIMENT</div>
-                  <div className="mt-1.5 text-[21px] font-bold leading-tight">Trop loin de votre position</div>
-                  <p className="mt-1 text-[14px] font-medium leading-snug text-[#a3321f]">
-                    Ce point est à {Math.round(tr.distance)} m de la position reçue (maximum {Math.round(tr.max)} m). Touchez un bâtiment dans le cercle pointillé.
-                  </p>
-                  <p className="mt-2 text-[13px] font-medium leading-snug text-muted">Votre bâtiment est vraiment en dehors du cercle ? Alors la position reçue était fausse : on la reprend.</p>
-                </div>
-              ),
+              details: <Tete titre="Trop loin de vous" ligne="Touchez un bâtiment dans le cercle." />,
               primary: onOutside ? btn('Mon bâtiment est hors du cercle', onOutside) : undefined,
             }
           : {
               details: (
-                <div role="status">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-[12.5px] font-bold tracking-[0.07em] text-muted">INDIQUEZ VOTRE BÂTIMENT</div>
-                    <LevelBadge level={tr.kind === 'certifie' ? 3 : tr.kind === 'osm' ? 2 : 1} />
-                  </div>
-                  <div className="mt-1.5 text-[21px] font-bold leading-tight">
-                    {tr.kind === 'certifie' ? tr.candidate.label || 'Bâtiment certifié Hailand' : tr.kind === 'osm' ? 'Est-ce votre bâtiment ?' : 'Emplacement indiqué'}
-                  </div>
-                  {tr.kind === 'certifie' && tr.candidate.code && <p className="mt-0.5 text-[13.5px] font-medium text-muted">{tr.candidate.code}</p>}
-                  <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                    {(tr.kind === 'zone'
-                      ? [
-                          ['DE VOUS', `${Math.round(tr.distance)} m`],
-                          ['CONTOURS', '0'],
-                          ['NIVEAU', '1'],
-                        ]
-                      : [
-                          ['SURFACE', `${Math.round(tr.candidate.area).toLocaleString('fr-FR')} m²`],
-                          ['DE VOUS', `${Math.round(tr.distance)} m`],
-                          ['TOUCHE', tr.kind === 'certifie' || tr.method === 'dedans' || tr.candidate.distance < 0.5 ? 'dedans' : `à ${fmtM(tr.candidate.distance)} m`],
-                        ]
-                    ).map(([k, v]) => (
-                      <div key={k} className="rounded-2xl bg-bg px-2 py-2">
-                        <dt className="text-[10.5px] font-bold tracking-[0.06em] text-muted">{k}</dt>
-                        <dd className="mt-0.5 font-mono text-[15px] font-bold">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="mt-2 text-[12.5px] font-medium leading-snug text-muted">
-                    {tr.kind === 'certifie'
-                      ? 'Bâtiment certifié par Hailand : si c’est bien le vôtre, votre adresse y sera rattachée officiellement (niveau 3).'
-                      : tr.kind === 'osm'
-                        ? 'Bâtiment trouvé autour du point touché : votre adresse sera enregistrée au niveau 2.'
-                        : 'Aucun contour dessiné ici : votre repère est posé exactement à l’endroit touché (niveau 1). Touchez à nouveau pour l’ajuster.'}
-                  </p>
-                </div>
+                <Tete
+                  tag={tr.kind === 'certifie' ? 'Certifié Hailand' : undefined}
+                  tagColor="#15803d"
+                  titre={tr.kind === 'certifie' ? tr.candidate.label || 'Bâtiment certifié' : tr.kind === 'osm' ? 'Est-ce votre bâtiment ?' : 'Votre emplacement'}
+                  ligne={tr.kind === 'zone' ? 'Repère posé à l’endroit touché.' : adminLine || undefined}
+                />
               ),
               primary: btn(tr.kind === 'zone' ? 'Confirmer cet emplacement' : 'Confirmer ce bâtiment', confirmPick),
-              hint: 'Pour corriger, touchez un autre endroit de la carte.',
+              hint: 'Touchez ailleurs pour changer.',
             }
       : phase !== 'result'
-        ? {
-            details: (
-              <div role="status">
-                <div className="text-[12.5px] font-bold tracking-[0.07em] text-muted">IDENTIFICATION DU BÂTIMENT</div>
-                <div className="mt-1 text-[20px] font-bold">{phase === 'loading' ? 'Chargement de la vue satellite…' : 'Analyse des contours…'}</div>
-                <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 font-mono text-[13px]">
-                  <dt className="text-muted">Position retenue</dt>
-                  <dd className="text-right font-bold">±{fmtM(accuracy)} m</dd>
-                  <dt className="text-muted">Rayon d’examen</dt>
-                  <dd className="text-right font-bold">{SCAN_RADIUS_M} m</dd>
-                  <dt className="text-muted">Bâtiments certifiés Hailand proches</dt>
-                  <dd className="text-right font-bold">{hailandSeen ?? '…'}</dd>
-                  <dt className="text-muted">Contours examinés</dt>
-                  <dd className="text-right font-bold tabular-nums">{det ? `${Math.min(lit, det.examined.length)} / ${det.examined.length}` : '…'}</dd>
-                  <dt className="text-muted">Contour le plus proche</dt>
-                  <dd className="text-right font-bold">{nearest && lit > 0 ? (nearest.contains ? 'position dedans' : `${fmtM(nearest.distance)} m`) : '…'}</dd>
-                </dl>
-              </div>
-            ),
-          }
+        ? { details: <Tete titre={phase === 'loading' ? 'Chargement…' : 'Recherche de votre bâtiment…'} /> }
         : chosen
           ? {
               details: (
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-[12.5px] font-bold tracking-[0.07em]" style={{ color: isL3 ? '#15803d' : '#b45309' }}>
-                      {isL3 ? (det?.method === 'hailand_proche' ? 'CERTIFIÉ HAILAND · LE PLUS PROCHE' : 'BÂTIMENT CERTIFIÉ HAILAND') : det?.method === 'osm_proche' ? 'BÂTIMENT LE PLUS PROCHE' : 'BÂTIMENT DÉTECTÉ'}
-                    </div>
-                    <LevelBadge level={isL3 ? 3 : 2} />
-                  </div>
-                  <div className="mt-1.5 text-[21px] font-bold leading-tight">{isL3 ? chosen.label || 'Bâtiment certifié Hailand' : 'Est-ce votre bâtiment ?'}</div>
-                  <p className="mt-0.5 text-[14px] font-medium text-muted">{isL3 && chosen.code ? `${chosen.code} · ` : ''}{adminLine}</p>
-                  <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                    {[
-                      ['SURFACE', `${Math.round(chosen.area).toLocaleString('fr-FR')} m²`],
-                      ['RECOUVREMENT', `${Math.round(chosen.overlap * 100)} %`],
-                      ['DISTANCE', chosen.contains ? 'dedans' : `${fmtM(chosen.distance)} m`],
-                    ].map(([k, v]) => (
-                      <div key={k} className="rounded-2xl bg-bg px-2 py-2">
-                        <dt className="text-[10.5px] font-bold tracking-[0.06em] text-muted">{k}</dt>
-                        <dd className="mt-0.5 font-mono text-[15px] font-bold">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="mt-2 text-[12.5px] font-medium leading-snug text-muted">
-                    {isL3
-                      ? 'Bâtiment certifié par Hailand : si c’est bien le vôtre, votre adresse y sera rattachée officiellement (niveau 3).'
-                      : `${det?.examined.length ?? 0} contour(s) examiné(s) dans un rayon de ${SCAN_RADIUS_M} m. Recouvrement : part du cercle de précision qui tombe dans le bâtiment.`}
-                  </p>
-                  {imprecise && (
-                    <p role="alert" className="mt-2 rounded-2xl bg-[#f5a524]/15 px-3 py-2 text-[13px] font-semibold leading-snug text-[#8a5a00]">
-                      Position connue à ±{Math.round(accuracy)} m seulement. Vérifiez sur la vue satellite que c’est bien votre bâtiment ; sinon, touchez « Choisir un autre bâtiment ».
-                    </p>
-                  )}
-                </div>
+                <Tete
+                  tag={isL3 ? 'Certifié Hailand' : undefined}
+                  tagColor="#15803d"
+                  titre={isL3 ? chosen.label || 'Bâtiment certifié' : 'Est-ce votre bâtiment ?'}
+                  ligne={adminLine || undefined}
+                  alerte={imprecise ? 'Position peu précise : vérifiez que c’est bien le vôtre.' : undefined}
+                />
               ),
               primary: btn('Confirmer ce bâtiment', onConfirm),
               links: [{ label: 'Relancer la localisation', onClick: onRetry }, ...(!noSatellite ? [{ label: 'Choisir un autre bâtiment', onClick: startPick, tone: 'blue' as const }] : [])],
             }
           : {
-              details: (
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-[12.5px] font-bold tracking-[0.07em] text-muted">AUCUN BÂTIMENT IDENTIFIÉ</div>
-                    <LevelBadge level={1} />
-                  </div>
-                  <div className="mt-1.5 text-[21px] font-bold leading-tight">Nous n’avons pas trouvé votre bâtiment</div>
-                  <p className="mt-1 text-[14px] font-medium leading-snug text-muted">
-                    {noSatellite
-                      ? `La vue satellite ne se charge pas (réseau faible). Votre adresse sera enregistrée comme une zone (niveau 1) autour de votre position mesurée à ±${Math.round(accuracy)} m : le livreur appellera en arrivant. Vous pourrez la refaire plus tard.`
-                      : `${det?.examined.length ?? 0} contour(s) examiné(s) à moins de ${SCAN_RADIUS_M} m, aucun ne correspond à votre position. Montrez-nous votre bâtiment sur la vue satellite.`}
-                  </p>
-                </div>
-              ),
-              primary: noSatellite ? btn('Continuer avec cette position', onConfirm) : btn('Indiquer mon bâtiment sur la carte', startPick),
+              details: noSatellite
+                ? <Tete titre="Vue satellite indisponible" ligne="On garde votre position ; le livreur vous appellera en arrivant." />
+                : <Tete titre="Bâtiment non trouvé" ligne="Montrez-le sur la carte." />,
+              primary: noSatellite ? btn('Continuer avec cette position', onConfirm) : btn('Indiquer mon bâtiment', startPick),
               links: [{ label: 'Relancer la localisation', onClick: onRetry }],
             };
-  const ticks = pxPerM ? [1, 2, 3, 4, 5].map((k) => k * tickStep).filter((m) => m * pxPerM > rPx + 8) : [];
 
   return (
     <div className="fixed inset-0 z-[60] mx-auto max-w-md overflow-hidden bg-black font-sans text-ink">
@@ -719,28 +576,9 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
           <defs>
             <linearGradient id="reg-sweep" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor={HUD_CYAN} stopOpacity="0" />
-              <stop offset="1" stopColor={HUD_CYAN} stopOpacity="0.35" />
+              <stop offset="1" stopColor={HUD_CYAN} stopOpacity="0.22" />
             </linearGradient>
           </defs>
-          {/* Lignes de précision en « + », graduées en mètres */}
-          <g stroke="#fff" strokeOpacity={0.55} strokeWidth={1}>
-            <line x1={0} y1={center.y} x2={center.x - rPx - 4} y2={center.y} />
-            <line x1={center.x + rPx + 4} y1={center.y} x2={size.w} y2={center.y} />
-            <line x1={center.x} y1={0} x2={center.x} y2={center.y - rPx - 4} />
-            <line x1={center.x} y1={center.y + rPx + 4} x2={center.x} y2={size.h} />
-            {ticks.map((m) => (
-              <g key={m}>
-                <line x1={center.x + m * pxPerM} y1={center.y - 5} x2={center.x + m * pxPerM} y2={center.y + 5} />
-                <line x1={center.x - m * pxPerM} y1={center.y - 5} x2={center.x - m * pxPerM} y2={center.y + 5} />
-                <line x1={center.x - 5} y1={center.y - m * pxPerM} x2={center.x + 5} y2={center.y - m * pxPerM} />
-              </g>
-            ))}
-          </g>
-          {ticks.slice(0, 3).filter((m) => center.x + m * pxPerM + 40 < size.w).map((m) => (
-            <text key={m} x={center.x + m * pxPerM + 3} y={center.y - 8} fontSize={10} fill="#fff" fillOpacity={0.75} fontFamily="ui-monospace, monospace">
-              {m} m
-            </text>
-          ))}
           {/* Balayage pendant l'analyse */}
           {(phase === 'loading' || phase === 'scanning') && (
             <g className="motion-safe:animate-[spin_2.4s_linear_infinite]" style={{ transformOrigin: `${center.x}px ${center.y}px` }}>
@@ -750,15 +588,14 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
               />
             </g>
           )}
-          {/* Cercle de précision et anneau tournant */}
-          <circle cx={center.x} cy={center.y} r={rPx} fill={HUD_CYAN} fillOpacity={0.14} stroke={HUD_CYAN} strokeWidth={1.6} />
-          <g className={phase === 'result' ? '' : 'motion-safe:animate-[spin_6s_linear_infinite]'} style={{ transformOrigin: `${center.x}px ${center.y}px` }}>
-            <circle cx={center.x} cy={center.y} r={rPx + 9} fill="none" stroke="#fff" strokeOpacity={0.6} strokeWidth={1.2} strokeDasharray="2 7" />
-          </g>
+          {/* Cercle de précision : un trait fin, sans fond (la vue d'abord, §81) ; l'anneau tournant seulement pendant l'analyse. */}
+          <circle cx={center.x} cy={center.y} r={rPx} fill="none" stroke={HUD_CYAN} strokeOpacity={0.75} strokeWidth={1.2} />
+          {phase !== 'result' && (
+            <g className="motion-safe:animate-[spin_6s_linear_infinite]" style={{ transformOrigin: `${center.x}px ${center.y}px` }}>
+              <circle cx={center.x} cy={center.y} r={rPx + 9} fill="none" stroke="#fff" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="2 7" />
+            </g>
+          )}
           <circle cx={center.x} cy={center.y} r={4.5} fill="#fff" stroke={HUD_CYAN} strokeWidth={2} />
-          <text x={center.x + rPx + 12} y={center.y + rPx + 16} fontSize={10.5} fill="#fff" fontFamily="ui-monospace, monospace">
-            ±{fmtM(accuracy)} m
-          </text>
         </svg>
       )}
 
@@ -769,12 +606,9 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
           style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }}
           aria-hidden="true"
         >
-          {(['left-0 top-0 border-l-2 border-t-2', 'right-0 top-0 border-r-2 border-t-2', 'left-0 bottom-0 border-l-2 border-b-2', 'right-0 bottom-0 border-r-2 border-b-2'] as const).map((c) => (
-            <span key={c} className={`absolute h-5 w-5 ${c} ${locked ? '' : 'motion-safe:animate-pulse'}`} style={{ borderColor: frameColor }} />
+          {(['left-0 top-0 border-l-[1.5px] border-t-[1.5px]', 'right-0 top-0 border-r-[1.5px] border-t-[1.5px]', 'left-0 bottom-0 border-l-[1.5px] border-b-[1.5px]', 'right-0 bottom-0 border-r-[1.5px] border-b-[1.5px]'] as const).map((c) => (
+            <span key={c} className={`absolute h-4 w-4 ${c} ${locked ? '' : 'motion-safe:animate-pulse'}`} style={{ borderColor: frameColor, opacity: 0.85 }} />
           ))}
-          <span className={`absolute -top-5 whitespace-nowrap font-mono text-[10.5px] font-bold tracking-wide text-white drop-shadow ${frame.x + 170 > size.w ? 'right-0' : 'left-0'}`}>
-            {frameLabel}
-          </span>
         </div>
       )}
 
@@ -801,13 +635,7 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
           )}
           {qPicked && qHits.length === 0 && <span className="w-fit rounded-full bg-black/70 px-3 py-1.5 text-[12.5px] font-bold text-white backdrop-blur">Quartier {qPicked.nom} : cherchez votre maison dans le contour bleu, puis touchez-la.</span>}
         </div>
-      ) : (
-        <div className="pointer-events-none absolute inset-x-0 top-6 z-10 flex justify-center">
-          <div className="flex h-9 items-center gap-2.5 rounded-full bg-black/70 px-3.5 font-mono text-[12px] font-bold tracking-wide text-white backdrop-blur">
-            {free ? 'Désignation sans GPS' : `${fmtCoord(position[1])} · ${fmtCoord(position[0])}`}
-          </div>
-        </div>
-      )}
+      ) : null}
       {toast && (
         <p key={toast.id} role="alert" className="absolute inset-x-4 top-[72px] z-20 rounded-xl bg-[#3a2a0a]/92 px-3.5 py-2.5 text-center text-[13px] font-bold leading-snug text-[#fcd38a] shadow-lg backdrop-blur motion-safe:animate-[pulse_0.6s_ease-out_1]">
           {toast.text}
@@ -862,6 +690,21 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
     </div>
   );
 };
+
+/** En-tête de la feuille du bas (§81) : repère discret, titre, une ligne au plus, alerte éventuelle. */
+const Tete: React.FC<{ tag?: string; tagColor?: string; titre: string; ligne?: string; alerte?: string }> = ({ tag, tagColor, titre, ligne, alerte }) => (
+  <div role="status">
+    {tag && (
+      <span className="mb-1.5 inline-flex items-center gap-1 text-[12.5px] font-extrabold tracking-[0.04em]" style={{ color: tagColor }}>
+        <Ico name="check" size={13} stroke={3} />
+        {tag}
+      </span>
+    )}
+    <div className="text-[22px] font-bold leading-tight">{titre}</div>
+    {ligne && <p className="mt-1 text-[15px] font-medium leading-snug text-muted">{ligne}</p>}
+    {alerte && <p role="alert" className="mt-2 rounded-2xl bg-[#f5a524]/15 px-3 py-2 text-[13.5px] font-semibold leading-snug text-[#8a5a00]">{alerte}</p>}
+  </div>
+);
 
 /** Action secondaire de la feuille (relancer, choisir un autre bâtiment…). */
 type Link = { label: string; onClick: () => void; tone?: 'blue' };
