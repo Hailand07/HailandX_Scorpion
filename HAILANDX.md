@@ -630,6 +630,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
 | 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (un sourire seul qui se trace d'un trait de pinceau, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 | 2026-12-07 | §79 : rebond du sourire retiré après l'essai du fondateur. |
+| 2026-12-07 | §80 : contours des bâtiments OSM presque invisibles sur la vue satellite ; ils ressortent au balayage et quand le client montre son bâtiment (même chose dans NavigationX). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1703,3 +1704,17 @@ Demande du fondateur : une belle interface d'ouverture, épurée et fluide, qui 
 - Rendu par le serveur : l'accueil est visible dès le premier affichage pendant que la page se charge derrière. Il n'ajoute aucune attente.
 - Un toucher le passe tout de suite. Il s'affiche une fois par onglet, et il est raccourci si le téléphone demande moins d'animations.
 - Vérifié : TypeScript, et vidéos au format téléphone pour un visiteur nouveau et un client connu.
+
+## 80. Contours des bâtiments plus discrets sur la vue satellite (2026-12-07) — ✅ code ; ⏳ essai du fondateur
+
+Demande du fondateur : sur la vue satellite de l'étape adresse, les contours 2D des maisons (issus d'OSM, par les tuiles Mapbox Streets) gênent la vue. Ils doivent être discrets, et ne ressortir que lorsqu'ils servent.
+
+- `packages/scorpion/src/parcours/BuildingScan.tsx` (HailandX et Vendeur) :
+  - **par défaut**, les contours sont presque invisibles (trait blanc à 10 %, et encore moins quand la carte est éloignée) ;
+  - **au passage du balayage** (l'analyse du début), ils ressortent (50 %) ; les contours examinés s'allument toujours un à un en cyan ;
+  - **quand le client montre lui-même son bâtiment**, ils sont visibles (30 %) pour qu'il voie ce qu'il peut toucher ;
+  - le **bâtiment détecté ou touché** garde sa couleur pleine (vert certifié, orange sinon, violet « chez vous ») ;
+  - les changements se font en fondu (0,7 s) ;
+  - le remplissage des contours est quasi invisible : il ne sert qu'à les retrouver pour la détection, qui ne change pas.
+- Même correction dans la copie de NavigationX (dépôt Lynx, `src/components/registration/BuildingScan.tsx`).
+- Vérifié : TypeScript (HailandX, Vendeur, Lynx). Rendu à juger sur téléphone, avec une vraie image satellite.

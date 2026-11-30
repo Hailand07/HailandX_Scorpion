@@ -60,6 +60,16 @@ type Phase = 'loading' | 'scanning' | 'result' | 'pick';
 type Rect = { x: number; y: number; w: number; h: number };
 
 const OSM_FILL = 'reg-osm-fill';
+const OSM_LINE = 'reg-osm-line';
+
+/**
+ * Contours des bâtiments OSM sur la vue satellite (demande du fondateur, HAILANDX.md §80) : ils ne doivent jamais gêner la vue.
+ * Presque invisibles par défaut ; ils ressortent seulement quand ils servent : au passage du balayage (l'analyse), et quand le
+ * client montre lui-même son bâtiment (il voit ce qu'il peut toucher). Le bâtiment détecté ou touché a sa propre couleur.
+ * Opacité du trait selon le moment ; un peu moins quand la carte est éloignée (les contours y sont serrés).
+ */
+const OSM_OPACITE: Record<'discret' | 'balayage' | 'choix', number> = { discret: 0.1, balayage: 0.5, choix: 0.3 };
+const osmOpacite = (v: number) => ['interpolate', ['linear'], ['zoom'], 15, v * 0.5, 18, v] as unknown as number;
 const HUD_CYAN = '#38bdf8';
 const COLOR_L3 = '#22c55e';
 const COLOR_L2 = '#f5a524';
@@ -128,6 +138,12 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
   const reveal = () => { clearTimeout(busyTimer.current); setBusy(false); };
   /** Alerte brève (ex. toucher hors du cercle) : chaque nouveau toucher la relance. */
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  // Contours OSM : visibles au balayage et quand le client montre son bâtiment ; discrets le reste du temps (§80).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map?.getLayer(OSM_LINE)) return;
+    map.setPaintProperty(OSM_LINE, 'line-opacity', osmOpacite(OSM_OPACITE[phase === 'scanning' ? 'balayage' : phase === 'pick' ? 'choix' : 'discret']));
+  }, [phase]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
   useEffect(() => {
     const el = mapDivRef.current;
@@ -271,8 +287,9 @@ export const BuildingScan: React.FC<Props> = ({ sb, token, position, accuracy, a
       map.addLayer({ id: 'reg-quartier-line', type: 'line', source: 'reg-quartier', paint: { 'line-color': '#60a5fa', 'line-width': 2.5 } });
       // Contours OSM (tuiles Mapbox Streets) dessinés par-dessus l'image satellite.
       map.addSource('reg-osm', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
-      map.addLayer({ id: OSM_FILL, type: 'fill', source: 'reg-osm', 'source-layer': 'building', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.06 } });
-      map.addLayer({ id: 'reg-osm-line', type: 'line', source: 'reg-osm', 'source-layer': 'building', paint: { 'line-color': '#ffffff', 'line-opacity': 0.45, 'line-width': 1 } });
+      // Remplissage quasi invisible : il sert seulement à retrouver les contours (`osmPolygonsAround`), pas à être vu.
+      map.addLayer({ id: OSM_FILL, type: 'fill', source: 'reg-osm', 'source-layer': 'building', paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.01 } });
+      map.addLayer({ id: OSM_LINE, type: 'line', source: 'reg-osm', 'source-layer': 'building', paint: { 'line-color': '#ffffff', 'line-opacity': osmOpacite(OSM_OPACITE.discret), 'line-opacity-transition': { duration: 700, delay: 0 }, 'line-width': 1 } });
       map.addSource('reg-hailand', { type: 'geojson', data: empty });
       map.addLayer({ id: 'reg-hailand-line', type: 'line', source: 'reg-hailand', paint: { 'line-color': COLOR_L3, 'line-width': 1.6, 'line-opacity': 0.9 } });
       map.addSource('reg-own', { type: 'geojson', data: empty });
