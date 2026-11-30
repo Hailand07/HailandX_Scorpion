@@ -629,6 +629,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
 | 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (un sourire seul qui se trace d'un trait de pinceau, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
+| 2026-12-07 | §79 : rebond du sourire retiré après l'essai du fondateur. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1694,7 +1695,7 @@ Demande du fondateur : une belle interface d'ouverture, épurée et fluide, qui 
 
 - `components/Bienvenue.tsx` remplace, **dans HailandX seulement**, l'écran d'ouverture commun `Ouverture` (logo et barre de chargement). Vendeur, Flotte et Console gardent le leur.
 - Déroulé (≈ 2,6 s, CSS seulement) :
-  - **un sourire seul** se trace au centre d'un trait de pinceau, de gauche à droite (bord doux), puis s'étire légèrement comme un vrai sourire ; une lueur citron s'allume derrière ;
+  - **un sourire seul** se trace au centre d'un trait de pinceau, de gauche à droite (bord doux), **sans rebond** (retiré après l'essai du fondateur) ; une lueur citron s'allume derrière ;
   - choix du fondateur : après plusieurs propositions (visage citron, logo devenu visage, grand rire, coucou, 5 animations du sourire seul), il a retenu le **sourire seul, large, affiné** et l'animation **« Le trait »** ;
   - « **Bienvenue** » apparaît en grand, avec la phrase « Commandez en confiance, on livre à votre porte. » et HailandX en bas ;
   - l'écran s'efface vers le haut et laisse la page.
