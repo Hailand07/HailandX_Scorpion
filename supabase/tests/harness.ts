@@ -34,10 +34,10 @@ create table public.buildings (id text primary key, status text, is_validated bo
 create function public.st_asgeojson(g text) returns text language sql immutable as $$ select g $$;
 -- Point intérieur d'un contour : le banc n'a pas de vraie géométrie ; on revient au point d'ancrage de la déclaration.
 create function public.st_pointonsurface(g text) returns public.geometry language sql immutable as $$ select null::public.geometry $$;
-create table public.quartiers (id text primary key, nom text, commune_id text);
+create table public.quartiers (id text primary key, nom text, commune_id text, centroid public.geometry);
 create table public.declarations (
   id uuid primary key default gen_random_uuid(), user_id uuid not null, gps_point public.geometry not null, anchor_point public.geometry,
-  gps_accuracy_m real, detected_level smallint not null default 1, certified_building_id text, quartier_id text, commune_id text, declared_label text check (declared_label in ('Domicile', 'Travail', 'Autre')), hailand_code text, location_floor text, location_door text, declared_landmark text, certification_status text, certification_requested_at timestamptz, osm_polygon_geom text, osm_polygon_id text, status text not null default 'active');
+  gps_accuracy_m real, detected_level smallint not null default 1, certified_building_id text, quartier_id text, commune_id text, declared_label text check (declared_label in ('Domicile', 'Travail', 'Autre')), hailand_code text, location_floor text, location_door text, declared_landmark text, certification_status text, certification_requested_at timestamptz, osm_polygon_geom text, osm_polygon_id text, status text not null default 'active', created_at timestamptz not null default now());
 create function public.trg_decl_stub() returns trigger language plpgsql as $f$ begin if new.certification_status = 'demandee' and old.certification_status is distinct from 'demandee' then new.certification_requested_at := now(); end if; return new; end $f$;
 create trigger decl_stub before update on public.declarations for each row execute function public.trg_decl_stub();
 create table public.agents (id uuid primary key, full_name text, role text not null, active boolean not null default true, created_at timestamptz not null default now());
@@ -52,7 +52,7 @@ alter default privileges in schema public grant all on sequences to anon, authen
 grant all on all tables in schema public to anon, authenticated;
 insert into auth.users (id) values ${Object.values(U).map((u) => `('${u}')`).join(', ')};
 insert into public.agents (id, role) values ('${U.admin}', 'admin');
-insert into public.quartiers (id, nom) values ('qtr-coleah', 'Coleah Domino');
+insert into public.quartiers (id, nom, centroid) values ('qtr-coleah', 'Coleah Domino', point(-13.676, 9.52));
 insert into public.communes (id, nom) values ('cm-matam', 'Matam');
 `;
 
@@ -110,6 +110,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-05_sms_console.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-06_alertes_equipe.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-07_quartier_boutique.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-08_guidage_appel.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

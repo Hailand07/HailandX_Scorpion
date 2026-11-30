@@ -29,7 +29,7 @@ export function MesInformations({ boutique, securiteHref, ajouterHref }: { bouti
       if (!u) return;
       const { data } = await sb.from('declarations')
         .select('id,declared_label,hailand_code,location_floor,location_door,declared_landmark,certification_status,temporary_until,created_at,quartiers(nom),communes(nom)')
-        .eq('user_id', u.id).eq('status', 'active').order('created_at', { ascending: false });
+        .eq('user_id', u.id).eq('status', 'active').neq('located_by', 'appel').order('created_at', { ascending: false });
       type Row = Omit<Adresse, 'quartier' | 'commune' | 'level'> & { quartiers?: { nom: string } | null; communes?: { nom: string } | null };
       const rows = ((data as unknown as Row[] | null) ?? []).filter((a) => !a.temporary_until || Date.parse(a.temporary_until) > Date.now());
       const avecNiveau = await Promise.all(rows.map(async ({ quartiers, communes, ...a }) => {

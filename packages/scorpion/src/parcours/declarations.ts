@@ -86,7 +86,8 @@ export async function myDeclarations(sb: SupabaseClient): Promise<DeclarationRec
     const { data: s } = await sb.auth.getSession();
     const uid = s.session?.user.id;
     if (!uid) return [];
-    const { data } = await sb.from('declarations').select(SELECT).eq('user_id', uid).eq('status', 'active').order('created_at', { ascending: false });
+    // Les points « à guider par appel » (§82) ne sont pas des adresses : on ne les montre pas.
+    const { data } = await sb.from('declarations').select(SELECT).eq('user_id', uid).eq('status', 'active').neq('located_by', 'appel').order('created_at', { ascending: false });
     return (data ?? []).map(fromRow);
   } catch { return []; }
 }
