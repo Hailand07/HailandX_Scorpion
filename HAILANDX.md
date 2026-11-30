@@ -628,7 +628,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §77 : **alertes SMS de l'équipe** (numéros gérés par le fondateur dans Console → SMS ; commande à confirmer depuis 15 min, colis sans livreur, litige, colis abîmé, demande de retrait, livreur au plafond, téléphone SMS hors ligne, bilan du soir) ; SMS livreur « plafond d'espèces atteint » et vendeur/livreur « versement envoyé » ; tâches planifiées qui envoient sans attendre une page. Migration `2026-12-05_sms_console.sql` ✅ appliquée ; `2026-12-06_alertes_equipe.sql` ✅ appliquée. |
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
-| 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (sourire qui se dessine, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
+| 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (le logo HailandX devient un visage au large sourire, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1694,8 +1694,8 @@ Demande du fondateur : une belle interface d'ouverture, épurée et fluide, qui 
 
 - `components/Bienvenue.tsx` remplace, **dans HailandX seulement**, l'écran d'ouverture commun `Ouverture` (logo et barre de chargement). Vendeur, Flotte et Console gardent le leur.
 - Déroulé (≈ 2,6 s, CSS seulement) :
-  - un disque citron se pose au centre, avec un halo doux ;
-  - les yeux apparaissent, **le sourire se dessine**, puis un clin d'œil ;
+  - **le logo HailandX** (carré noir, X citron) se pose au centre, avec un halo doux ;
+  - le X tourne et s'efface, le carré s'arrondit en visage ; deux yeux citron apparaissent, **un large sourire se dessine**, puis un clin d'œil (proposition « sourire-X » choisie par le fondateur parmi 3, sourire élargi à sa demande) ;
   - « **Bienvenue** » apparaît en grand, avec la phrase « Commandez en confiance, on livre à votre porte. » et HailandX en bas ;
   - l'écran s'efface vers le haut et laisse la page.
 - Un client déjà connu sur ce téléphone voit « **Bon retour, <prénom>** ». Le prénom est lu dans la session du navigateur et écrit comme simple texte.

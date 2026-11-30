@@ -2,7 +2,7 @@
  * Accueil à l'ouverture d'un lien HailandX (demande du fondateur, 2026-12-07, HAILANDX.md §79) : « une belle interface d'ouverture,
  * épurée et fluide, qui souhaite la bienvenue à toute personne qui clique sur un lien, avec un sourire ».
  *
- * - Un disque citron se pose, les yeux apparaissent, le sourire se dessine, un clin d'œil ; puis « Bienvenue » (ou « Bon retour,
+ * - Le logo HailandX se pose, le X tourne et s'efface, le carré s'arrondit en visage : les yeux, un large sourire, un clin d'œil ; puis « Bienvenue » (ou « Bon retour,
  *   Aïssatou » pour un client connu de ce téléphone) et une phrase. Le tout dure ≈ 2,6 s et s'efface vers le haut.
  * - Rendu par le serveur, animé en CSS : visible dès le premier affichage, pendant que la page se charge derrière ; aucune attente
  *   ajoutée. Un toucher n'importe où le passe tout de suite.
@@ -26,13 +26,16 @@ export function Bienvenue() {
         className="hx-bienvenue fixed inset-0 z-[1000] flex flex-col items-center justify-center overflow-hidden bg-bg px-8 text-ink"
       >
         <span className="hx-bv-halo absolute left-1/2 top-1/2 h-[520px] w-[520px] rounded-full" />
-        <svg viewBox="0 0 200 200" className="hx-bv-visage relative h-[176px] w-[176px]" aria-hidden="true">
-          <circle cx="100" cy="100" r="92" fill="#c8f25a" />
-          <g className="hx-bv-yeux" fill="#12141c">
-            <ellipse cx="72" cy="84" rx="9" ry="12" />
-            <ellipse className="hx-bv-clin" cx="128" cy="84" rx="9" ry="12" />
+        <svg viewBox="0 0 200 200" className="hx-bv-visage relative h-[176px] w-[176px] overflow-visible" aria-hidden="true">
+          {/* Le logo HailandX (carré noir, X citron) devient un visage : le carré s'arrondit, le X laisse place aux yeux et au sourire. */}
+          <circle cx="100" cy="100" r="92" fill="#12141c" />
+          <rect className="hx-bv-carre" x="8" y="8" width="184" height="184" rx="53" fill="#12141c" />
+          <path className="hx-bv-x" d="M66 62 134 138M134 62 66 138" fill="none" stroke="#c8f25a" strokeWidth="22" strokeLinecap="round" />
+          <g fill="#c8f25a">
+            <ellipse className="hx-bv-oeil" cx="70" cy="82" rx="10" ry="13" />
+            <ellipse className="hx-bv-oeil hx-bv-clin" cx="130" cy="82" rx="10" ry="13" />
           </g>
-          <path className="hx-bv-sourire" d="M58 116c11 22 27 32 42 32s31-10 42-32" fill="none" stroke="#12141c" strokeWidth="11" strokeLinecap="round" pathLength={1} />
+          <path className="hx-bv-sourire" d="M44 112c14 24 33 35 56 35s42-11 56-35" fill="none" stroke="#c8f25a" strokeWidth="12" strokeLinecap="round" pathLength={1} />
         </svg>
         <span className="relative mt-9 flex flex-col items-center gap-3 text-center">
           <span id="hx-bienvenue-titre" suppressHydrationWarning className="hx-bv-titre font-display text-[40px] font-semibold leading-[1.05] tracking-[-0.03em]">Bienvenue</span>
