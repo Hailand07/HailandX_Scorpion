@@ -640,6 +640,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §84 (lot 3) : HailandMap, onglet « Relevés Flotte » — approuver (adresse du client à la porte, niveau 3 si bâtiment certifié, sinon « Certifier ce bâtiment ») ou refuser ; migration `2026-12-10_releve_decision.sql` à appliquer. |
 | 2026-12-01 | §84 : migration `2026-12-10_releve_decision.sql` appliquée en production avec l'accord du fondateur (4 fonctions identiques au dépôt, réservées aux comptes connectés). |
 | 2026-12-01 | §85 (lot 4) : page « Mes adresses » (façade, vue du ciel, quartier, Hailand Code, certifiée) ; `fn_mes_adresses` (migration à appliquer). |
+| 2026-12-01 | §85 : migration `2026-12-11_mes_adresses.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; essai en lecture sur un vrai compte : 6 adresses, toutes avec quartier et code). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1801,7 +1802,7 @@ Suite de §83 : chaque relevé d'emplacement fait par un livreur arrive dans Hai
 - **Suite** : lot 4 (« Mes adresses » dans HailandX : façade, satellite, Hailand Code ; l'adresse approuvée est déjà proposée au paiement, avec « Le livreur connaît déjà votre porte »).
 - Vérifié : 518 tests de base (dont le scénario complet relevé → refus → approbation), HailandMap (lint, 87 tests), Lynx (lint, 71 tests), capture de l'onglet avec des données fictives.
 
-## 85. Lot 4 : « Mes adresses » dans HailandX (2026-12-01) — ✅ code et tests ; ⏳ migration `2026-12-11_mes_adresses.sql` à appliquer ; ⏳ validation du fondateur
+## 85. Lot 4 : « Mes adresses » dans HailandX (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-11_mes_adresses.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
 
 Dernière étape du nouveau parcours (§82–§84) : le client voit chaque adresse que le livreur a relevée et que HailandMap a approuvée.
 
