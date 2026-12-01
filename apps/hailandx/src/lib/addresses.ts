@@ -13,7 +13,8 @@ type Row = Omit<Addr, 'quartier_nom' | 'commune_nom'> & { quartiers?: { nom: str
 export const isLive = (a: Pick<Addr, 'temporary_until'>, now = Date.now()) => !a.temporary_until || Date.parse(a.temporary_until) > now;
 
 export async function myAddresses(sb: SupabaseClient, uid: string): Promise<Addr[]> {
-  const q = (cols: string) => sb.from('declarations').select(cols).eq('user_id', uid).eq('status', 'active').order('created_at', { ascending: false });
+  // Les points « à guider par appel » (§82) ne sont pas des adresses relevées : ni montrés, ni proposés.
+  const q = (cols: string) => sb.from('declarations').select(cols).eq('user_id', uid).eq('status', 'active').neq('located_by', 'appel').order('created_at', { ascending: false });
   let r = await q(`${COLS},temporary_until`);
   if (r.error && /temporary_until/.test(r.error.message)) r = await q(COLS);
   return ((r.data as unknown as Row[] | null) ?? []).map(({ quartiers, communes, ...a }) => ({ ...a, temporary_until: a.temporary_until ?? null, quartier_nom: quartiers?.nom ?? null, commune_nom: communes?.nom ?? null })).filter((a) => isLive(a));

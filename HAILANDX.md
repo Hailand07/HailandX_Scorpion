@@ -628,10 +628,13 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §77 : **alertes SMS de l'équipe** (numéros gérés par le fondateur dans Console → SMS ; commande à confirmer depuis 15 min, colis sans livreur, litige, colis abîmé, demande de retrait, livreur au plafond, téléphone SMS hors ligne, bilan du soir) ; SMS livreur « plafond d'espèces atteint » et vendeur/livreur « versement envoyé » ; tâches planifiées qui envoient sans attendre une page. Migration `2026-12-05_sms_console.sql` ✅ appliquée ; `2026-12-06_alertes_equipe.sql` ✅ appliquée. |
 | 2026-12-06 | §77 bis : numéros du fondateur et des 3 opérateurs ajoutés, alerte réelle et essai envoyés ; remise des SMS fiabilisée (rappels en retard acceptés 48 h, état demandé à la passerelle toutes les 5 min) ; réglage « Ping » du téléphone conseillé. |
 | 2026-12-07 | §78 : parcours client refait écran par écran (fiche épurée, WhatsApp toujours, prix en grand, quartier de la boutique ; panier, adresse et paiement en 3 étapes séparées ; animation « commande lancée » en plein écran ; aperçu avec l'état en grand et le code de remise). Migration `fn_shop_quartier` en attente d'accord. |
+| 2026-12-07 | §78 : écrans validés par le fondateur ; migration `fn_shop_quartier` appliquée en production (6 boutiques ouvertes, toutes avec un quartier). |
 | 2026-12-07 | §79 : accueil « Bienvenue » à l'ouverture d'un lien (un sourire seul qui se trace d'un trait de pinceau, choisi par le fondateur, « Bon retour, <prénom> » pour un client connu, ≈ 2,6 s, toucher pour passer). |
 | 2026-12-07 | §79 : rebond du sourire retiré après l'essai du fondateur. |
 | 2026-12-07 | §80 : contours des bâtiments OSM presque invisibles sur la vue satellite ; ils ressortent au balayage et quand le client montre son bâtiment (même chose dans NavigationX). |
 | 2026-12-07 | §81 : vue satellite épurée (calques légers, cercle sans fond, réticule, étiquettes et coordonnées retirés) et feuille du bas réduite au strict nécessaire (HailandX, Vendeur, NavigationX). |
+| 2026-12-08 | §82 (lot 1) : plus d'étape « adresse » — Panier → Paiement ; « Vous êtes à … », le livreur appelle pour les indications la première fois ; adresses relevées proposées ensuite. Migration `2026-12-08_guidage_appel.sql` à appliquer avant la fusion. |
+| 2026-12-01 | §82 : migration `2026-12-08_guidage_appel.sql` appliquée en production avec l'accord du fondateur (fonctions identiques au dépôt). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1648,7 +1651,7 @@ Tests : `alertes.test.ts` (9 : droits du fondateur, alerte 15 min une seule fois
 - **Corrigé** : fenêtre d'horodatage des rappels de la passerelle portée à **48 h** (`GATE_MAX_SKEW_S` ; rejouer est sans effet) ; et la route de veille (`/api/sms/veille`, toutes les 5 min) **demande elle-même l'état** des SMS « envoyés » de moins de 48 h à la passerelle (`GET /messages/{id}`, 30 par passage) → « remis » ou « échec » sans dépendre des rappels. Actif au prochain déploiement Vercel.
 - À vérifier par le fondateur : application → Settings → Webhooks → **Webhook Queue** : une erreur 401 voudrait dire que la clé `SMSGATE_SIGNING_KEY` de Vercel n'est pas celle de l'application (la recopier, puis redéployer).
 
-## 78. Parcours client refait écran par écran, pour un ancien client qui paie en espèces (2026-12-07) — ✅ code ; ⏳ migration `2026-12-07_quartier_boutique.sql` (accord du fondateur à demander) ; ⏳ validation du fondateur écran par écran
+## 78. Parcours client refait écran par écran, pour un ancien client qui paie en espèces (2026-12-07) — ✅ code ; ✅ migration `2026-12-07_quartier_boutique.sql` appliquée en production (2026-12-07, accord du fondateur) ; ✅ écrans validés par le fondateur
 
 Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans comme par une personne de 80 ans, scolarisée ou non. **Une étape à la fois**, gros caractères pour l'important, boutons évidents, aucun texte inutile.
 
@@ -1687,7 +1690,7 @@ Demande du fondateur (2026-11-30) : un parcours compris par un enfant de 5 ans c
   - **retirés** : la carte d'explication « Commande lancée », la barre d'étapes, « Retrouver cette commande plus tard » (`GarderSuivi.tsx` supprimé) ;
   - le badge d'état d'un colis n'apparaît que s'il y a plusieurs colis.
 - **Base partagée** : nouvelle fonction en lecture `fn_shop_quartier(slug)`, qui donne le quartier d'une boutique ouverte (migration `2026-12-07_quartier_boutique.sql`, test `quartier-boutique.test.ts`).
-  - **Pas encore appliquée** : tant qu'elle ne l'est pas, la carte du quartier ne s'affiche pas ; le reste de la page fonctionne.
+  - ✅ **Appliquée en production le 2026-12-07** (accord du fondateur), contenu identique au fichier : les 6 boutiques ouvertes ont toutes un quartier, et l'exécution sans compte est vérifiée.
   - Aucune table ni colonne ne change, donc `BASE_DE_DONNEES.md` reste inchangé.
 - Vérifié : TypeScript, `next build`, captures au format téléphone de chaque écran avec des données fictives pour les écrans connectés.
 
@@ -1737,3 +1740,23 @@ Demande du fondateur, après essai sur téléphone : les couleurs des bâtiments
   - pendant l'analyse : « Recherche de votre bâtiment… » seulement ;
   - position peu précise : une seule ligne d'alerte.
 - Vérifié : TypeScript (HailandX, Vendeur, Lynx), tests (68 + 71), captures sur la vraie image satellite à l'endroit de la photo du fondateur (balayage, résultat, choix).
+
+## 82. Plus d'étape « adresse » : le livreur appelle pour les indications, la première fois (lot 1, 2026-12-08) — ✅ code et tests ; ✅ migration `2026-12-08_guidage_appel.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
+
+Décision du fondateur (2026-11-30, notes manuscrites et échanges) : le client **n'indique plus chez lui sur la vue satellite**. Le livreur l'appelle pour les indications, **la première fois seulement** ; sur place, il relève l'emplacement (lot 2), HailandMap l'approuve (lot 3) et le client le retrouve dans « Mes adresses » avec quartier, commune, photo satellite, photo de façade et Hailand Code (lot 4). Ensuite, plus besoin d'indications par téléphone pour cette adresse (d'autres appels restent possibles). Deux appels différents : **l'appel Hailand** confirme la commande et rassure (§70, inchangé) ; **l'appel du livreur** sert aux indications.
+
+- **Parcours** : 2 étapes au lieu de 3, **Panier → Paiement**. `/commande` (l'ancienne étape adresse) renvoie au paiement ; `OrderSteps` affiche « Étape 2 sur 2 ».
+- **Page Paiement, bloc « Où livrer ? »** :
+  - **sans adresse relevée** : la position est prise **en silence** à l'ouverture de la page, et le client voit seulement « **Vous êtes à Kipé · Ratoma** » (`fn_resolve_admin_address`, rien n'est écrit en base) ; puis « Le livreur vous appellera au … », « Il vous appellera pour vous trouver. Seulement cette fois : ensuite, il connaîtra votre porte. » et le lien discret « **Livrer dans un autre quartier ?** » (recherche de quartier) ;
+  - **position refusée** : « Dans quel quartier livrer ? » avec la recherche ouverte ; la commande attend seulement le quartier ;
+  - **avec des adresses relevées** : l'adresse choisie en évidence (« Le livreur connaît déjà votre porte »), les autres repliées sous « Changer d'adresse », et « **Un autre endroit** » (le livreur appelle, puis relève ce nouvel emplacement) ;
+  - hors de la zone de livraison : alerte et bouton désactivé.
+- **Base** (migration `2026-12-08_guidage_appel.sql`, ajouts seulement) :
+  - `declarations.located_by` accepte `appel` : point du client au moment de la commande (position du téléphone, ou centre du quartier choisi), sans rattachement à un bâtiment certifié ; ces points ne sont **pas** montrés comme adresses (`myAddresses`, « Mes informations », `myDeclarations`) ;
+  - `fn_point_appel(lng, lat, précision, quartier)` crée ce point **seulement au moment de « Lancer la commande »**, ou réutilise celui du même compte à moins de 100 m (ou du même quartier) ; la commande passe ensuite par `fn_place_order`, inchangée ;
+  - `fn_delivery_quote_at(lng, lat, offres)` : frais de livraison depuis un point, avant toute écriture.
+  - ⚠️ Le déclencheur d'insertion des déclarations attribue aussi un Hailand Code à ces points (il ne distingue pas `appel`). Ce code n'est montré nulle part ; le relevé du livreur (lot 2) donnera l'adresse réelle.
+- **Retiré du parcours client** : la vue satellite et la détection de bâtiment, « Envoyer un lien à une personne sur place », « Placer moi-même le point ». Ces outils restent dans le code (page `/adresse`, NavigationX) et serviront au relevé du livreur.
+- **Ordre de mise en ligne** : migration appliquée **avant** la fusion, comme prévu. Vérifié en production : contrainte à jour, 2 fonctions identiques au dépôt, droits « comptes connectés » seulement, frais calculés depuis un point (essai annulé, rien écrit), 403 quartiers sur 403 avec un centre.
+- **Suite** : lot 2 (Flotte : « Appeler le client pour les indications », relevé à la remise), lot 3 (HailandMap : approbation, niveau 3), lot 4 (HailandX : « Mes adresses » détaillées).
+- Vérifié : TypeScript, tests de base (515, dont `guidage-appel.test.ts`), captures téléphone (nouveau client, autre quartier, position refusée, client avec adresse relevée).
