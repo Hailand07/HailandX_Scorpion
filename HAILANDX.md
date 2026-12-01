@@ -638,6 +638,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §83 (lot 2) : Flotte — « Appeler le client pour les indications », puis à la porte relevé de l'emplacement (porte, photo de façade, nom) envoyé avec la remise ; table `field_surveys`, `fn_releve_emplacement` (migration à appliquer). |
 | 2026-12-01 | §83 : migration `2026-12-09_releve_livreur.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; table protégée : lecture livreur, agents et équipe, aucune écriture directe, rien pour les visiteurs). |
 | 2026-12-01 | §84 (lot 3) : HailandMap, onglet « Relevés Flotte » — approuver (adresse du client à la porte, niveau 3 si bâtiment certifié, sinon « Certifier ce bâtiment ») ou refuser ; migration `2026-12-10_releve_decision.sql` à appliquer. |
+| 2026-12-01 | §84 : migration `2026-12-10_releve_decision.sql` appliquée en production avec l'accord du fondateur (4 fonctions identiques au dépôt, réservées aux comptes connectés). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1780,7 +1781,7 @@ Suite de §82 : pour une commande « à guider par appel », le point du client 
 - **Suite** : lot 3 (HailandMap : onglet des relevés, approuver = adresse niveau 3 rattachée au client), lot 4 (HailandX : « Mes adresses » avec façade, satellite, Hailand Code ; le client choisit ensuite cette adresse et le livreur vient sans indications).
 - Vérifié : TypeScript (Flotte, HailandX), 517 tests de base (dont `releve-livreur.test.ts`), captures téléphone de la mission avec des données fictives.
 
-## 84. Lot 3 : HailandMap approuve les relevés des livreurs (2026-12-01) — ✅ code et tests ; ⏳ migration `2026-12-10_releve_decision.sql` à appliquer ; ⏳ validation du fondateur
+## 84. Lot 3 : HailandMap approuve les relevés des livreurs (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-10_releve_decision.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
 
 Suite de §83 : chaque relevé d'emplacement fait par un livreur arrive dans HailandMap, onglet **Revue → « Relevés Flotte »** (onglet ouvert par défaut).
 
