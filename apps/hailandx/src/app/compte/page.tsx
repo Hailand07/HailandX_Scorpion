@@ -51,8 +51,8 @@ export default function AccountPage() {
     <Screen className="gap-[18px] pt-6">
       {/* §87 : le client venu par un lien revient où il était (la fiche ou la boutique d'où il a ouvert « Mon espace »), sans passer par l'accueil. */}
       {retour && (
-        <Link href={retour.href} aria-label={`Retour : ${retour.titre}`} className="-ml-1 flex h-11 w-fit items-center gap-1.5 pr-3 text-[15px] font-extrabold text-blue-ink">
-          <Icon name="back" size={20} stroke={2.2} />Retour
+        <Link href={retour.href} aria-label={`Retour : ${retour.titre}`} className="-ml-1 flex h-10 w-fit items-center gap-1 pr-3 text-[13.5px] font-semibold text-muted">
+          <Icon name="back" size={16} stroke={2} />Retour
         </Link>
       )}
       <div className="flex flex-col gap-1">

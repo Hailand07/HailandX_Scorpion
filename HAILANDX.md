@@ -643,7 +643,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §85 : migration `2026-12-11_mes_adresses.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; essai en lecture sur un vrai compte : 6 adresses, toutes avec quartier et code). |
 | 2026-12-01 | §86 : « Mon espace » (bouton sur la fiche et la boutique, page refaite : commandes, adresses, informations), « Voir mon adresse » au paiement, SMS « adresse enregistrée » à l'approbation d'un relevé (migration `2026-12-12_sms_adresse.sql` ⏳ à appliquer). 518 tests. |
 | 2026-12-01 | §86 : migration `2026-12-12_sms_adresse.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt, droits vérifiés). |
-| 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client. |
+| 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client ; petit et discret (gris, à la demande du fondateur). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
