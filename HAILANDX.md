@@ -636,6 +636,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-08 | §82 (lot 1) : plus d'étape « adresse » — Panier → Paiement ; « Vous êtes à … », le livreur appelle pour les indications la première fois ; adresses relevées proposées ensuite. Migration `2026-12-08_guidage_appel.sql` à appliquer avant la fusion. |
 | 2026-12-01 | §82 : migration `2026-12-08_guidage_appel.sql` appliquée en production avec l'accord du fondateur (fonctions identiques au dépôt). |
 | 2026-12-01 | §83 (lot 2) : Flotte — « Appeler le client pour les indications », puis à la porte relevé de l'emplacement (porte, photo de façade, nom) envoyé avec la remise ; table `field_surveys`, `fn_releve_emplacement` (migration à appliquer). |
+| 2026-12-01 | §83 : migration `2026-12-09_releve_livreur.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; table protégée : lecture livreur, agents et équipe, aucune écriture directe, rien pour les visiteurs). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1762,7 +1763,7 @@ Décision du fondateur (2026-11-30, notes manuscrites et échanges) : le client 
 - **Suite** : lot 2 (Flotte : « Appeler le client pour les indications », relevé à la remise), lot 3 (HailandMap : approbation, niveau 3), lot 4 (HailandX : « Mes adresses » détaillées).
 - Vérifié : TypeScript, tests de base (515, dont `guidage-appel.test.ts`), captures téléphone (nouveau client, autre quartier, position refusée, client avec adresse relevée).
 
-## 83. Lot 2 : le livreur appelle pour les indications, puis relève l'emplacement à la remise (2026-12-01) — ✅ code et tests ; ⏳ migration `2026-12-09_releve_livreur.sql` à appliquer ; ⏳ validation du fondateur
+## 83. Lot 2 : le livreur appelle pour les indications, puis relève l'emplacement à la remise (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-09_releve_livreur.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
 
 Suite de §82 : pour une commande « à guider par appel », le point du client n'est qu'une indication. Le livreur appelle le client, se fait guider jusqu'à la porte, puis enregistre l'emplacement pour que la prochaine fois il n'y ait plus besoin d'indications.
 
