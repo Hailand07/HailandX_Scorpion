@@ -639,6 +639,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §83 : migration `2026-12-09_releve_livreur.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; table protégée : lecture livreur, agents et équipe, aucune écriture directe, rien pour les visiteurs). |
 | 2026-12-01 | §84 (lot 3) : HailandMap, onglet « Relevés Flotte » — approuver (adresse du client à la porte, niveau 3 si bâtiment certifié, sinon « Certifier ce bâtiment ») ou refuser ; migration `2026-12-10_releve_decision.sql` à appliquer. |
 | 2026-12-01 | §84 : migration `2026-12-10_releve_decision.sql` appliquée en production avec l'accord du fondateur (4 fonctions identiques au dépôt, réservées aux comptes connectés). |
+| 2026-12-01 | §85 (lot 4) : page « Mes adresses » (façade, vue du ciel, quartier, Hailand Code, certifiée) ; `fn_mes_adresses` (migration à appliquer). |
+| 2026-12-01 | §85 : migration `2026-12-11_mes_adresses.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; essai en lecture sur un vrai compte : 6 adresses, toutes avec quartier et code). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1799,3 +1801,16 @@ Suite de §83 : chaque relevé d'emplacement fait par un livreur arrive dans Hai
 - **NavigationX** : les points « appel » ne sont plus montrés comme adresses de l'utilisateur.
 - **Suite** : lot 4 (« Mes adresses » dans HailandX : façade, satellite, Hailand Code ; l'adresse approuvée est déjà proposée au paiement, avec « Le livreur connaît déjà votre porte »).
 - Vérifié : 518 tests de base (dont le scénario complet relevé → refus → approbation), HailandMap (lint, 87 tests), Lynx (lint, 71 tests), capture de l'onglet avec des données fictives.
+
+## 85. Lot 4 : « Mes adresses » dans HailandX (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-11_mes_adresses.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
+
+Dernière étape du nouveau parcours (§82–§84) : le client voit chaque adresse que le livreur a relevée et que HailandMap a approuvée.
+
+- **Page `/compte/adresses`** (lien « Mes adresses » dans le compte ; « Mes informations » y renvoie) : une grande carte par adresse :
+  - en haut, la **photo de la façade** prise par le livreur et la **vue du ciel** (image satellite fixe Mapbox avec un repère sur la porte) ; la vue du ciel seule, plus basse, quand il n'y a pas de façade ;
+  - le **nom** (Domicile, Travail…) en grand, le **quartier et la commune**, un badge « **Certifiée** » (niveau 3) ou « Relevée » ;
+  - le **Hailand Code** dans un bandeau noir ; le repère et les précisions ; « Le livreur vient directement à cette porte. » ;
+  - sans adresse : « Pas encore d'adresse — à votre prochaine commande, le livreur vous appelle pour vous trouver, puis enregistre votre porte » ; en bas : « Une nouvelle adresse ? À la commande, choisissez « Un autre endroit » ».
+  - L'ancienne page `/adresse` (vue satellite) n'est plus proposée depuis le compte.
+- **Base** (migration `2026-12-11_mes_adresses.sql`, ajout seulement) : `fn_mes_adresses()` — les adresses du compte connecté (sans les points « appel »), avec quartier, commune, niveau, position et la photo de façade du relevé approuvé. La photo reste dans le stockage privé ; le client la lit par un lien temporaire (déjà permis : il est l'acheteur du colis).
+- Vérifié : TypeScript (HailandX, Vendeur), 518 tests de base (dont `fn_mes_adresses` : façade, exclusion des points « appel », aucun accès pour un autre compte ni un visiteur), captures téléphone avec des données fictives et une vraie vue du ciel.

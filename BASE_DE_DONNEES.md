@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 51** (2026-12-01) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 53** (2026-12-01) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -525,3 +525,5 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-01 | 49 | `2026-12-09_releve_livreur.sql` **appliquée en production** (accord du fondateur) : `field_surveys` et `fn_releve_emplacement` existent. |
 | 2026-12-01 | 50 | `field_surveys.address_id` ; fonctions `fn_releves`, `fn_releve_accepter`, `fn_releve_refuser` ; `fn_proof_readable` lisible aussi par les agents pour les photos de façade — `2026-12-10_releve_decision.sql`, ⏳ à appliquer (HailandX §84). |
 | 2026-12-01 | 51 | `2026-12-10_releve_decision.sql` **appliquée en production** (accord du fondateur) : `field_surveys.address_id`, `fn_releves`, `fn_releve_accepter`, `fn_releve_refuser`, `fn_proof_readable` élargie. |
+| 2026-12-01 | 52 | Fonction de lecture `fn_mes_adresses` (adresses du compte avec quartier, niveau, position et façade du relevé approuvé) — `2026-12-11_mes_adresses.sql` (HailandX §85). Aucune table ni colonne modifiée. |
+| 2026-12-01 | 53 | `2026-12-11_mes_adresses.sql` **appliquée en production** (accord du fondateur) : `fn_mes_adresses` existe. |

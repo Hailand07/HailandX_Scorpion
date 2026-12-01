@@ -88,7 +88,7 @@ export function MesInformations({ boutique, securiteHref, ajouterHref }: { bouti
             </div>
           );
         })}
-        {ajouterHref && <Link href={ajouterHref} className="mx-1 self-start text-[13px] font-extrabold text-blue-ink">+ Ajouter une adresse</Link>}
+        {ajouterHref && <Link href={ajouterHref} className="mx-1 self-start text-[13px] font-extrabold text-blue-ink">Voir mes adresses en détail</Link>}
       </section>
     </div>
   );

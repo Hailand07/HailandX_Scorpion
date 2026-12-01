@@ -108,5 +108,16 @@ describe('relevé de l’emplacement par le livreur (§83)', () => {
     expect(await one('select status, address_id from field_surveys where id = $1', [ids[1]])).toEqual({ status: 'accepte', address_id: addr });
     expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title = 'Votre adresse est enregistrée'`, [U.acheteur])).n).toBe(1);
     expect((await as(db, AGENT, () => q('select id from fn_releves($1)', ['a_verifier']))).length).toBe(1); // celui du premier essai
+    // « Mes adresses » du client (§85) : l'adresse relevée, avec sa façade ; jamais les points « appel » ; rien pour un autre compte.
+    const mes = await as(db, U.acheteur, () => q<{ id: string; label: string; relevee: boolean; facade_photo: string | null; quartier: string; lat: number }>('select * from fn_mes_adresses()'));
+    const m = mes.find((x) => x.id === addr);
+    expect(m).toMatchObject({ label: 'Travail', relevee: true, lat: DOOR.lat + 0.02 }); // quartier : attribué par le déclencheur de production (absent du banc)
+    expect(m!.facade_photo).toMatch(/facade\.jpg$/);
+    expect((await as(db, U.acheteur, () => one<{ ok: boolean }>('select fn_proof_readable($1) ok', [m!.facade_photo]))).ok).toBe(true);
+    const appels = (await q<{ id: string }>(`select id from declarations where user_id = $1 and located_by = 'appel'`, [U.acheteur])).map((x) => x.id);
+    expect(appels.length).toBeGreaterThan(0);
+    expect(mes.some((x) => appels.includes(x.id))).toBe(false);
+    expect((await as(db, U.acheteur2, () => q('select id from fn_mes_adresses()'))).map((x) => (x as { id: string }).id)).not.toContain(addr);
+    expect(await as(db, 'anon', () => refused(db.query('select * from fn_mes_adresses()')))).toMatch(/permission|connexion/);
   });
 });
