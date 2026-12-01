@@ -53,16 +53,28 @@ input, textarea, select { font-size: 16px; } /* évite le zoom automatique sur i
   .hx-ouverture-logo, .hx-ouverture-barre { animation: none; width: 100%; }
 }
 
-/* Chargement HX commun (Chargement.tsx ; copies dans NavigationX et HailandMap_EMC) : traits tracés puis effacés, en boucle. */
+/* Chargement commun (Chargement.tsx ; copies dans NavigationX et HailandMap_EMC) : losanges citron qui glissent, en boucle. */
 .hx-chargement { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; }
 .hx-chargement-ligne { position: static; inset: auto; min-height: 160px; }
-.hx-chargement-logo { border-radius: 20px; animation: hx-respire 1.9s ease-in-out infinite; box-shadow: 0 10px 30px rgba(18, 20, 28, .18); }
-.hx-chargement .hx-trait { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hx-trace 1.9s cubic-bezier(.6, 0, .3, 1) infinite both; }
 .hx-chargement-texte { font-size: 13px; font-weight: 700; color: inherit; opacity: .7; letter-spacing: .01em; text-align: center; padding: 0 24px; }
-@keyframes hx-trace { 0% { stroke-dashoffset: 1; opacity: 1; } 30% { stroke-dashoffset: 0; } 72% { stroke-dashoffset: 0; opacity: 1; } 92%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes hx-respire { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+/* Chargement « taquin » (2026-12-01, choix du fondateur) : 7 losanges citron, l'un après l'autre glisse dans la place vide. */
+.hx-glisse { position: relative; width: 40px; height: 40px; transform: rotate(45deg) scale(1.3); }
+.hx-glisse i { position: absolute; left: 13.5px; top: 13.5px; width: 13px; height: 13px; border-radius: 3.5px; background: #c8f25a; animation-duration: 1.6s; animation-iteration-count: infinite; animation-fill-mode: both; }
+.hx-glisse i:nth-child(1) { transform: translate(14px, 0px); animation-name: hx-glisse-1; }
+@keyframes hx-glisse-1 { 0% { transform: translate(14px, 0px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 12.5% { transform: translate(0px, 0px); } 87.5% { transform: translate(0px, 0px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 100% { transform: translate(0px, 14px); } }
+.hx-glisse i:nth-child(2) { transform: translate(14px, -14px); animation-name: hx-glisse-2; }
+@keyframes hx-glisse-2 { 0% { transform: translate(14px, -14px); } 12.5% { transform: translate(14px, -14px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 25% { transform: translate(14px, 0px); } 100% { transform: translate(14px, 0px); } }
+.hx-glisse i:nth-child(3) { transform: translate(0px, -14px); animation-name: hx-glisse-3; }
+@keyframes hx-glisse-3 { 0% { transform: translate(0px, -14px); } 25% { transform: translate(0px, -14px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 37.5% { transform: translate(14px, -14px); } 100% { transform: translate(14px, -14px); } }
+.hx-glisse i:nth-child(4) { transform: translate(-14px, -14px); animation-name: hx-glisse-4; }
+@keyframes hx-glisse-4 { 0% { transform: translate(-14px, -14px); } 37.5% { transform: translate(-14px, -14px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 50% { transform: translate(0px, -14px); } 100% { transform: translate(0px, -14px); } }
+.hx-glisse i:nth-child(5) { transform: translate(-14px, 0px); animation-name: hx-glisse-5; }
+@keyframes hx-glisse-5 { 0% { transform: translate(-14px, 0px); } 50% { transform: translate(-14px, 0px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 62.5% { transform: translate(-14px, -14px); } 100% { transform: translate(-14px, -14px); } }
+.hx-glisse i:nth-child(6) { transform: translate(-14px, 14px); animation-name: hx-glisse-6; }
+@keyframes hx-glisse-6 { 0% { transform: translate(-14px, 14px); } 62.5% { transform: translate(-14px, 14px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 75% { transform: translate(-14px, 0px); } 100% { transform: translate(-14px, 0px); } }
+.hx-glisse i:nth-child(7) { transform: translate(0px, 14px); animation-name: hx-glisse-7; }
+@keyframes hx-glisse-7 { 0% { transform: translate(0px, 14px); } 75% { transform: translate(0px, 14px); animation-timing-function: cubic-bezier(.65, 0, .35, 1); } 87.5% { transform: translate(-14px, 14px); } 100% { transform: translate(-14px, 14px); } }
 @media (prefers-reduced-motion: reduce) {
-  .hx-chargement-logo { animation: none; }
-  .hx-chargement .hx-trait { stroke-dashoffset: 0; animation: hx-clignote 1.6s ease-in-out infinite; }
+  .hx-glisse i:nth-child(n) { animation-name: hx-clignote; animation-timing-function: ease-in-out; }
 }
 @keyframes hx-clignote { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
