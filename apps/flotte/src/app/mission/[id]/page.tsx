@@ -30,6 +30,9 @@ const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
 const cta = 'flex h-14 w-full shrink-0 items-center justify-center gap-2.5 rounded-[18px] bg-lime text-[16px] font-extrabold text-ink disabled:opacity-40';
 const ghost = 'flex h-[52px] w-full shrink-0 items-center justify-center gap-2.5 rounded-[18px] border border-night-line bg-night text-[14.5px] font-extrabold disabled:opacity-40';
 const LEVEL: Record<number, string> = { 3: 'bâtiment certifié (niveau 3)', 2: 'bâtiment repéré (niveau 2)', 1: 'zone approximative (niveau 1) : appelez' };
+/** Adresse « à guider par appel » (§82) : point indicatif, le client guide le livreur au téléphone, puis le livreur la relève (§83). */
+const isAppel = (s: Stop) => s.located_by === 'appel';
+const NOMS = ['Domicile', 'Travail', 'Autre'] as const;
 const place = (s: Stop) => [s.quartier, s.commune && `commune de ${s.commune}`].filter(Boolean).join(' · ') || 'Quartier non renseigné';
 const details = (s: Stop) => [s.floor && `étage ${s.floor}`, s.door && `porte ${s.door}`, s.landmark].filter(Boolean).join(' · ');
 const errText = (e: { message: string }) => e.message.replace(/^[^:]{0,60}:\s*/, '');
@@ -60,7 +63,12 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const [shot, setShot] = useState<File | null>(null);
   const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const [done, setDone] = useState<{ cod: number } | null>(null);
+  const [done, setDone] = useState<{ cod: number; releve?: 'ok' | string } | null>(null);
+  // Relevé de l'emplacement (§83) : photo de la façade, nom de l'adresse, repère.
+  const [facade, setFacade] = useState<File | null>(null);
+  const [facadeUrl, setFacadeUrl] = useState<string | null>(null);
+  const [nom, setNom] = useState<(typeof NOMS)[number] | null>(null);
+  const [repere, setRepere] = useState('');
   const [busy, setBusy] = useState(false);
   const lastAlong = useRef(0);
   const lastFetch = useRef(0);
@@ -194,19 +202,29 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     e.preventDefault(); setMsg(null); setBusy(true);
     // La position la plus récente est envoyée juste avant : le serveur vérifie la proximité de l'adresse.
     if (fix) await sb!.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng });
-    let photoPath: string;
-    try { photoPath = await uploadProof(sb!, session!.user.id, id, shot!); }
-    catch (err) { setBusy(false); return setMsg({ tone: 'err', text: err instanceof Error ? err.message : 'Photo non envoyée.' }); }
+    const appel = info ? isAppel(info.dropoff) : false;
+    let photoPath: string; let facadePath: string | null = null;
+    try {
+      photoPath = await uploadProof(sb!, session!.user.id, id, shot!);
+      // La photo de la façade s'envoie AVANT la remise : le stockage n'accepte les photos que pendant la livraison (§83).
+      if (appel && facade) facadePath = await uploadProof(sb!, session!.user.id, id, facade);
+    } catch (err) { setBusy(false); return setMsg({ tone: 'err', text: err instanceof Error ? err.message : 'Photo non envoyée.' }); }
     const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id, p_method: 'code', p_value: code, p_photo: photoPath });
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     if (data === 'remis') {
       voice.say('Livraison terminée. Merci.', true);
+      // Relevé de l'emplacement (§83) : la porte enregistrée, la façade, le nom ; n'empêche jamais la fin de la livraison.
+      let releve: 'ok' | string | undefined;
+      if (appel && facadePath && nom) {
+        const r = await sb!.rpc('fn_releve_emplacement', { p_parcel: id, p_photo: facadePath, p_label: nom, p_repere: repere.trim() || null });
+        releve = r.error ? errText(r.error) : 'ok';
+      }
       const since = new Date(); since.setHours(0, 0, 0, 0);
       const t = await sb!.from('parcels').select('delivery_fee_gnf').eq('courier_id', session!.user.id).eq('status', 'remis').gte('delivered_at', since.toISOString());
       const rows = (t.data as { delivery_fee_gnf: number }[] | null) ?? [];
       setDay({ count: rows.length, fees: rows.reduce((n, r) => n + r.delivery_fee_gnf, 0) });
-      return setDone({ cod: info?.cod_amount_gnf ?? 0 });
+      return setDone({ cod: info?.cod_amount_gnf ?? 0, releve });
     }
     setCode(''); await load();
     setMsg({ tone: 'err', text: 'Code incorrect. Demandez-le à l’acheteur (visible dans son suivi de commande).' });
@@ -278,6 +296,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
         <div className="flex w-full flex-col gap-2.5 rounded-[22px] border border-night-line bg-night-card p-4 text-left">
           <span className={row}><span className="text-night-muted">Gain de la course</span><span className="font-display font-semibold text-lime">+ {formatGnf(courierGainGnf(info?.fee_gnf ?? 0, share))}</span></span>
           {done.cod > 0 && <span className={row}><span className="text-night-muted">Espèces encaissées (à reverser)</span><span className="font-display font-semibold">{formatGnf(done.cod)}</span></span>}
+          {done.releve && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Emplacement du client</span><span className={done.releve === 'ok' ? 'text-lime' : 'text-[#ffb4a8]'}>{done.releve === 'ok' ? 'Relevé · à vérifier' : 'Non relevé'}</span></span>{done.releve !== 'ok' && <span className="text-[12.5px] font-semibold text-night-muted">{done.releve}</span>}</>}
           {day && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Aujourd’hui</span><span className="font-display font-semibold">{formatGnf(courierGainGnf(day.fees, share))} · {day.count} livraison{day.count > 1 ? 's' : ''}</span></span></>}
         </div>
         <Link href="/" className={cta}>Retour aux missions</Link>
@@ -318,7 +337,15 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
             {geoError && <p role="alert" className="rounded-2xl bg-[#3a2f12] px-4 py-3 text-[13px] font-semibold text-amber">{geoError}</p>}
             {info.status === 'accepte' && <StopCard letter="R" title="Retrait" stop={info.pickup} heading={info.pickup.name ?? 'Boutique'} leg={overview && hasMe ? overview.legs[0] ?? null : null} callLabel="Appeler la boutique" />}
             <StopCard letter="D" title="Dépôt" stop={info.dropoff} heading={place(info.dropoff)} leg={overview ? overview.legs[overview.legs.length - 1] ?? null : null} callLabel="Appeler l’acheteur" showPlace={false} />
-            <button type="button" onClick={start} className={cta}>{Ico.nav(18)}{near ? 'Je suis arrivé' : leg === 'pickup' ? 'Démarrer la navigation vers le retrait' : 'Démarrer la navigation vers le dépôt'}</button>
+            {isAppel(info.dropoff) && (
+              <div className="flex flex-col gap-2 rounded-[18px] border border-lime/40 bg-lime/10 p-3.5">
+                <span className="text-[14px] font-extrabold text-lime">Première livraison à cette adresse</span>
+                <span className="text-[13px] font-semibold leading-snug">Le point D est la position du client au moment de la commande. Allez dans le quartier, puis <b>appelez le client : il vous guide jusqu’à sa porte</b>. À la porte, vous enregistrerez l’emplacement.</span>
+                {buyerTel && <a href={buyerTel} className={cta}>{Ico.phone(18)}Appeler le client pour les indications</a>}
+              </div>
+            )}
+            <button type="button" onClick={start} className={cta}>{Ico.nav(18)}{near ? 'Je suis arrivé' : leg === 'pickup' ? 'Démarrer la navigation vers le retrait' : isAppel(info.dropoff) ? 'Naviguer vers le quartier du client' : 'Démarrer la navigation vers le dépôt'}</button>
+            {leg === 'dropoff' && isAppel(info.dropoff) && !near && <button type="button" onClick={() => setMode('arrivee')} className={ghost}>Je suis à la porte du client</button>}
             {info.status === 'accepte' && <button type="button" disabled={busy} onClick={release} className="h-10 shrink-0 text-[13px] font-bold text-night-muted">Je ne peux plus faire cette mission</button>}
           </section>
         </>
@@ -370,8 +397,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                 <span className="font-display text-[24px] font-semibold"><span className="text-lime">{prog ? minutes(prog.remainingSeconds) : '–'}</span> · {prog ? meters(prog.remaining) : distTarget !== null ? meters(distTarget) : '–'}</span>
                 <span className="truncate text-[12.5px] font-bold text-night-muted">{prog ? `Arrivée ${arrivalClock(new Date(), prog.remainingSeconds)} · ` : ''}{info.status === 'accepte' ? `Étape 1 sur 2 : retrait chez ${info.pickup.name ?? 'la boutique'}` : `Étape 2 sur 2 : dépôt chez ${stopName}`}</span>
               </div>
-              {near
-                ? <button type="button" onClick={() => setMode('arrivee')} className="h-[52px] shrink-0 rounded-2xl bg-lime px-4 text-[14px] font-extrabold text-ink">Je suis arrivé</button>
+              {near || (leg === 'dropoff' && isAppel(info.dropoff))
+                ? <button type="button" onClick={() => setMode('arrivee')} className="h-[52px] shrink-0 rounded-2xl bg-lime px-4 text-[14px] font-extrabold text-ink">{near ? 'Je suis arrivé' : 'À la porte'}</button>
                 : <button type="button" onClick={() => { setMode('apercu'); setSurvol(false); if (voice.supported) window.speechSynthesis.cancel(); }} aria-label="Arrêter le guidage" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl bg-[#3a1a1a] text-[#ffb4a8]">{Ico.close(22)}</button>}
             </div>
           </div>
@@ -410,6 +437,11 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
               <>
                 {/* Maquette F6 : remise au client, dans l'ordre code → photo → espèces. */}
                 <div className="flex items-center gap-3"><StopBadge letter="D" size={32} /><span className="flex min-w-0 flex-col"><span className="font-display text-[19px] font-semibold">Remise au client</span><span className="truncate text-[12.5px] font-bold text-night-muted">{place(info.dropoff)}{info.dropoff.code ? ` · code ${info.dropoff.code}` : ''}</span></span></div>
+                {isAppel(info.dropoff) ? (
+                  <Releve fixed={!!info.dropoff.fixed} busy={busy} canFix={!!fix} onFix={fixDropoff} tel={buyerTel}
+                    facadeUrl={facadeUrl} onFacade={(f) => { setFacade(f); setFacadeUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }}
+                    nom={nom} onNom={setNom} repere={repere} onRepere={setRepere} />
+                ) : (<>
                 {(details(info.dropoff) || info.dropoff.level < 3) && <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed">{[details(info.dropoff), info.dropoff.level < 3 ? LEVEL[info.dropoff.level] : ''].filter(Boolean).join(' · ')}</p>}
                 {info.dropoff.located_by && info.dropoff.located_by !== 'gps' && <p className="rounded-2xl bg-[#3a2f12] px-3.5 py-3 text-[13px] font-bold leading-relaxed text-[#fcd38a]">Adresse montrée sur la carte par le client, sans mesure GPS : vérifiez l’endroit avec lui avant de remettre.</p>}
                 {mediaUrl(info.dropoff.photo) && (
@@ -423,19 +455,20 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                   ? <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed text-lime">Point de remise corrigé à votre position.</p>
                   : <button type="button" onClick={fixDropoff} disabled={busy || !fix} className={ghost}>Je suis à la bonne porte, le point est faux</button>}
                 {buyerTel && <a href={buyerTel} className={ghost}>{Ico.phone(18)}Appeler le client · {formatGnPhone(buyerTel.slice(4))}</a>}
+                </>)}
                 {info.dropoff.contact_phone && <a href={telHref(info.dropoff.contact_phone) ?? undefined} className={ghost}>{Ico.phone(18)}Appeler la personne sur place · {formatGnPhone(info.dropoff.contact_phone)}</a>}
                 <form onSubmit={handover} className="flex flex-col gap-3">
-                  <label htmlFor="code-remise" className="text-[13.5px] font-extrabold">1. Code à 4 chiffres donné par le client</label>
+                  <label htmlFor="code-remise" className="text-[13.5px] font-extrabold">{isAppel(info.dropoff) ? '3' : '1'}. Code à 4 chiffres donné par le client</label>
                   <input id="code-remise" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="• • • •" disabled={left === 0}
                     className={`h-[62px] shrink-0 rounded-[18px] border-[1.5px] bg-night text-center font-display text-[30px] font-bold tracking-[0.6em] outline-none focus:border-lime ${code.length === 4 ? 'border-lime' : 'border-night-line'}`} />
-                  <span className="text-[13.5px] font-extrabold">2. Photo du colis remis</span>
+                  <span className="text-[13.5px] font-extrabold">{isAppel(info.dropoff) ? '4' : '2'}. Photo du colis remis</span>
                   <label className={`${ghost} cursor-pointer ${shot ? 'border-lime text-lime' : ''}`}>
                     {Ico.camera(20)}{shot ? 'Photo prise · la reprendre' : 'Prendre la photo'}
                     <input type="file" accept="image/*" capture="environment" aria-label="Photo de la remise" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setShot(f); setShotUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }} />
                   </label>
                   {shotUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={shotUrl} alt="Aperçu de la photo de remise" className="h-28 w-full shrink-0 rounded-2xl object-cover" />}
-                  {info.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}3. Encaisser {formatGnf(info.cod_amount_gnf)} en espèces</p>}
-                  <button type="submit" disabled={busy || code.length !== 4 || left === 0 || !shot} className={cta}>{busy ? 'Envoi et vérification…' : code.length !== 4 ? 'Saisissez le code' : !shot ? 'Prenez la photo' : 'Valider la remise'}</button>
+                  {info.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}{isAppel(info.dropoff) ? '5' : '3'}. Encaisser {formatGnf(info.cod_amount_gnf)} en espèces</p>}
+                  <button type="submit" disabled={busy || code.length !== 4 || left === 0 || !shot || (isAppel(info.dropoff) && (!info.dropoff.fixed || !facade || !nom))} className={cta}>{busy ? 'Envoi et vérification…' : isAppel(info.dropoff) && !info.dropoff.fixed ? 'Enregistrez d’abord la porte' : isAppel(info.dropoff) && (!facade || !nom) ? 'Photo de la façade et nom de l’adresse' : code.length !== 4 ? 'Saisissez le code' : !shot ? 'Prenez la photo' : 'Valider la remise'}</button>
                   <p className="text-center text-[12px] font-semibold text-night-muted">{left === 0 ? 'Colis verrouillé : contactez l’équipe Hailand.' : info.handover_failures > 0 ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Le client voit ce code dans son suivi de commande ; il peut aussi scanner lui-même le QR du colis.'}</p>
                 </form>
                 {left > 0 && (
@@ -454,6 +487,34 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   );
 }
 
+/**
+ * Relevé de l'emplacement à la porte (§83), pour une adresse « à guider par appel » : 1) la porte (position du livreur),
+ * 2) la photo de la façade et le nom de l'adresse (demandé au client) avec un repère facultatif. Envoyé avec la remise.
+ */
+function Releve(p: { fixed: boolean; busy: boolean; canFix: boolean; onFix: () => void; tel: string | null; facadeUrl: string | null; onFacade: (f: File | null) => void; nom: (typeof NOMS)[number] | null; onNom: (n: (typeof NOMS)[number]) => void; repere: string; onRepere: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[18px] border border-lime/40 bg-lime/10 p-3.5">
+      <span className="text-[14px] font-extrabold text-lime">Première livraison ici : enregistrez l’emplacement</span>
+      {p.tel && <a href={p.tel} className={ghost}>{Ico.phone(18)}Appeler le client pour les indications</a>}
+      <span className="text-[13.5px] font-extrabold">1. La porte du client</span>
+      {p.fixed
+        ? <p className="flex items-center gap-2 rounded-2xl bg-night px-3.5 py-3 text-[13.5px] font-bold text-lime">{Ico.check(18)}Porte enregistrée à votre position</p>
+        : <button type="button" onClick={p.onFix} disabled={p.busy || !p.canFix} className={cta}>{Ico.locate(18)}Je suis à la porte du client</button>}
+      <span className="text-[13.5px] font-extrabold">2. Photo de la façade et nom de l’adresse</span>
+      <label className={`${ghost} cursor-pointer ${p.facadeUrl ? 'border-lime text-lime' : ''}`}>
+        {Ico.camera(20)}{p.facadeUrl ? 'Façade prise · la reprendre' : 'Photographier la façade'}
+        <input type="file" accept="image/*" capture="environment" aria-label="Photo de la façade" className="sr-only" onChange={(e) => p.onFacade(e.target.files?.[0] ?? null)} />
+      </label>
+      {p.facadeUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={p.facadeUrl} alt="Aperçu de la façade" className="h-28 w-full shrink-0 rounded-2xl object-cover" />}
+      <div role="radiogroup" aria-label="Nom de l’adresse (demandez au client)" className="grid grid-cols-3 gap-2">
+        {NOMS.map((n) => <button key={n} type="button" role="radio" aria-checked={p.nom === n} onClick={() => p.onNom(n)} className={`h-12 rounded-2xl border text-[14px] font-extrabold ${p.nom === n ? 'border-lime bg-lime text-ink' : 'border-night-line bg-night'}`}>{n}</button>)}
+      </div>
+      <input value={p.repere} onChange={(e) => p.onRepere(e.target.value.slice(0, 200))} placeholder="Repère (facultatif) : portail bleu, après la mosquée…" aria-label="Repère"
+        className="h-12 rounded-2xl border border-night-line bg-night px-3.5 text-[14px] font-semibold outline-none focus:border-lime" />
+    </div>
+  );
+}
+
 /** Fiche d'un arrêt (R : retrait, D : dépôt) dans l'aperçu de la mission. */
 function StopCard({ letter, title, stop, heading, leg, callLabel, showPlace = true }: { letter: 'R' | 'D'; title: string; stop: Stop; heading: string; leg: { distance: number; duration: number } | null; callLabel: string; showPlace?: boolean }) {
   const tel = telHref(stop.phone);
@@ -465,7 +526,7 @@ function StopCard({ letter, title, stop, heading, leg, callLabel, showPlace = tr
         <span className="text-[11.5px] font-extrabold tracking-[0.04em] text-night-muted">{title.toUpperCase()}{leg ? ` · ${meters(leg.distance)} · ${minutes(leg.duration)}` : ''}</span>
         <span className="text-[15px] font-extrabold">{heading}</span>
         {showPlace && <span className="text-[13px] font-semibold text-night-text/85">{place(stop)}</span>}
-        {(stop.code || letter === 'D') && <span className="text-[12.5px] font-semibold text-night-muted">{stop.code ? `Code ${stop.code}` : 'Sans code'}{letter === 'D' ? ` · ${LEVEL[stop.level] ?? ''}` : ''}</span>}
+        {(stop.code || letter === 'D') && <span className="text-[12.5px] font-semibold text-night-muted">{stop.code ? `Code ${stop.code}` : 'Sans code'}{letter === 'D' ? ` · ${isAppel(stop) ? 'à guider par appel' : LEVEL[stop.level] ?? ''}` : ''}</span>}
         {extra && <span className="text-[12.5px] font-semibold text-night-muted">{letter === 'R' ? 'Repère : ' : ''}{extra}</span>}
         {stop.contact_phone && <a href={telHref(stop.contact_phone) ?? undefined} className="mt-1 w-fit rounded-full bg-lime/15 px-2.5 py-1 text-[12px] font-extrabold text-lime">Personne sur place · {formatGnPhone(stop.contact_phone)}</a>}
       </div>
