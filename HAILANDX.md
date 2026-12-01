@@ -642,6 +642,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §85 (lot 4) : page « Mes adresses » (façade, vue du ciel, quartier, Hailand Code, certifiée) ; `fn_mes_adresses` (migration à appliquer). |
 | 2026-12-01 | §85 : migration `2026-12-11_mes_adresses.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; essai en lecture sur un vrai compte : 6 adresses, toutes avec quartier et code). |
 | 2026-12-01 | §86 : « Mon espace » (bouton sur la fiche et la boutique, page refaite : commandes, adresses, informations), « Voir mon adresse » au paiement, SMS « adresse enregistrée » à l'approbation d'un relevé (migration `2026-12-12_sms_adresse.sql` ⏳ à appliquer). 518 tests. |
+| 2026-12-01 | §86 : migration `2026-12-12_sms_adresse.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt, droits vérifiés). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1816,7 +1817,7 @@ Dernière étape du nouveau parcours (§82–§84) : le client voit chaque adres
 - **Base** (migration `2026-12-11_mes_adresses.sql`, ajout seulement) : `fn_mes_adresses()` — les adresses du compte connecté (sans les points « appel »), avec quartier, commune, niveau, position et la photo de façade du relevé approuvé. La photo reste dans le stockage privé ; le client la lit par un lien temporaire (déjà permis : il est l'acheteur du colis).
 - Vérifié : TypeScript (HailandX, Vendeur), 518 tests de base (dont `fn_mes_adresses` : façade, exclusion des points « appel », aucun accès pour un autre compte ni un visiteur), captures téléphone avec des données fictives et une vraie vue du ciel.
 
-## 86. « Mon espace » pour le client venu par un lien, et SMS « adresse enregistrée » (2026-12-01) — ✅ code et tests ; ⏳ migration `2026-12-12_sms_adresse.sql` à appliquer (accord du fondateur à demander) ; ✅ écrans validés par le fondateur
+## 86. « Mon espace » pour le client venu par un lien, et SMS « adresse enregistrée » (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-12_sms_adresse.sql` appliquée en production (2026-12-01, accord du fondateur) ; ✅ écrans validés par le fondateur
 
 Constat du fondateur : le client venu par un lien (parcours fermé, décision du 2026-10-30) ne voyait ni ses adresses, ni son Hailand Code, ni ses informations ; seul « Mes commandes » apparaissait, et seulement après une commande.
 
