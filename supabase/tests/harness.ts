@@ -52,6 +52,9 @@ alter default privileges in schema public grant all on sequences to anon, authen
 grant all on all tables in schema public to anon, authenticated;
 insert into auth.users (id) values ${Object.values(U).map((u) => `('${u}')`).join(', ')};
 insert into public.agents (id, role) values ('${U.admin}', 'admin');
+-- Adresse administrative d'un point : le banc n'a pas de limites ; tout point tombe à Coleah Domino, commune de Matam.
+create function public.fn_resolve_admin_address(p_lng double precision, p_lat double precision) returns table (region_id text, region_nom text, prefecture_id text, prefecture_nom text, commune_id text, commune_nom text, quartier_id text, quartier_nom text, source text)
+  language sql stable as $$ select null::text, null::text, null::text, null::text, 'cm-matam', 'Matam', 'qtr-coleah', 'Coleah Domino', 'banc' $$;
 insert into public.quartiers (id, nom, centroid) values ('qtr-coleah', 'Coleah Domino', point(-13.676, 9.52));
 insert into public.communes (id, nom) values ('cm-matam', 'Matam');
 `;
@@ -112,6 +115,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-07_quartier_boutique.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-08_guidage_appel.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-09_releve_livreur.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-10_releve_decision.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 49** (2026-12-01) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 50** (2026-12-01) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -328,8 +328,8 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 ### `field_surveys` — relevés d'emplacement faits par les livreurs (0 ligne) 🟠
 **À quoi ça sert** (HailandX §83, ✅ migration `2026-12-09_releve_livreur.sql` appliquée le 2026-12-01) : depuis §82, le client n'indique plus chez lui ; le livreur l'appelle pour les indications, la première fois. À la porte, il enregistre la position, photographie la façade et demande le nom de l'adresse. Le relevé arrive ici, « à vérifier » ; HailandMap l'approuve ensuite (lot 3) et le client le retrouve dans « Mes adresses » (lot 4).
 **Colonnes** : `parcel_id` (un relevé par colis), `courier_id`, `client_id`, `declaration_id` (le point « à guider par appel » de la commande), `lat`, `lng` (la porte), `facade_photo` (stockage privé `hx-preuves`), `label` (`Domicile`, `Travail`, `Autre`), `repere`, `status` (`a_verifier`, `accepte`, `refuse`), `note`, `decided_by`, `decided_at`, `created_at`.
-**Qui l'écrit** : le livreur, par `fn_releve_emplacement`, dans l'heure qui suit la remise, seulement pour une adresse `appel`. Lecture : le livreur (ses relevés), les agents et l'équipe. Personne n'écrit directement.
-**Modifier à la main** : 🟠 non — la décision passera par HailandMap (lot 3).
+**Qui l'écrit** : le livreur, par `fn_releve_emplacement`, dans l'heure qui suit la remise, seulement pour une adresse `appel` ; les agents décident dans **HailandMap → Revue → Relevés Flotte** (`fn_releve_accepter` crée l'adresse du client à la porte et la note dans `address_id` ; `fn_releve_refuser` avec motif ; ⏳ migration `2026-12-10_releve_decision.sql`, à appliquer). Lecture : le livreur (ses relevés), les agents et l'équipe (`fn_releves`). Personne n'écrit directement.
+**Modifier à la main** : 🟠 non — passez par HailandMap.
 
 ### `settings` — réglages (18 lignes) 🟠
 Réglages modifiables **par le fondateur** dans **Console → Paramètres** (avec un motif, inscrit au journal) :
@@ -523,3 +523,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-01 | 47 | `2026-12-08_guidage_appel.sql` **appliquée en production** (accord du fondateur) : `located_by = 'appel'`, `fn_point_appel`, `fn_delivery_quote_at` existent. |
 | 2026-12-01 | 48 | Nouvelle table `field_surveys` (relevés des livreurs) et fonction `fn_releve_emplacement` — `2026-12-09_releve_livreur.sql`, ⏳ à appliquer (HailandX §83, lot 2). |
 | 2026-12-01 | 49 | `2026-12-09_releve_livreur.sql` **appliquée en production** (accord du fondateur) : `field_surveys` et `fn_releve_emplacement` existent. |
+| 2026-12-01 | 50 | `field_surveys.address_id` ; fonctions `fn_releves`, `fn_releve_accepter`, `fn_releve_refuser` ; `fn_proof_readable` lisible aussi par les agents pour les photos de façade — `2026-12-10_releve_decision.sql`, ⏳ à appliquer (HailandX §84). |
