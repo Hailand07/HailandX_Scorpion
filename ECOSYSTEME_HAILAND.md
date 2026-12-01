@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 170** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 172** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,11 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-01 (révision 170).**
+**Dernière mise à jour de cette section : 2026-12-01 (révision 172).**
+
+- **Fait (2026-12-01, `HAILANDX.md` §83, lot 2)** : Flotte — pour une commande « à guider par appel », le livreur appelle le client pour les indications, puis à la porte **relève l'emplacement** (position, photo de façade, nom de l'adresse) avec la remise.
+  - **Base partagée** : nouvelle table `field_surveys` (relevés à vérifier) et `fn_releve_emplacement` (migration `2026-12-09_releve_livreur.sql`, ✅ **appliquée en production le 2026-12-01** avec l'accord du fondateur). `BASE_DE_DONNEES.md` révision 49.
+  - **Prochaine étape** : lot 3 dans **HailandMap** (onglet des relevés : approuver ou refuser ; approuvé = adresse niveau 3 rattachée au client), puis lot 4 (« Mes adresses » dans HailandX).
 
 - **Décidé / fait (2026-12-08, `HAILANDX.md` §82, lot 1)** : **plus d'étape « adresse »** dans HailandX.
   - Le client n'indique plus chez lui sur la vue satellite ; **le livreur l'appelle pour les indications, la première fois seulement**, puis relève l'emplacement sur place (lot 2) ; HailandMap l'approuve (lot 3) ; le client le voit dans « Mes adresses » (lot 4).

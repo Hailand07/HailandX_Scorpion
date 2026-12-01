@@ -86,6 +86,9 @@ do $q$ begin
   if to_regclass('public.sms_outbox') is not null then
     execute 'create table sauvegarde_20261022.sms_outbox as table public.sms_outbox';
   end if;
+  if to_regclass('public.field_surveys') is not null then
+    execute 'create table sauvegarde_20261022.field_surveys as table public.field_surveys';
+  end if;
 end $q$;
 
 -- ── 2. Données d'usage : tout est vidé (y compris celles des administrateurs) ─────────────────────────────────────────────
@@ -100,6 +103,8 @@ begin
   -- Versements (migration 2026-11-07) : liés aux boutiques et aux livreurs, vidés dans la même instruction.
   if to_regclass('public.payout_requests') is not null then t := 'public.payout_requests, ' || t; end if;
   if to_regclass('public.sms_outbox') is not null then t := 'public.sms_outbox, ' || t; end if;
+  -- Relevés des livreurs (migration 2026-12-09, §83) : liés aux colis et aux adresses, vidés dans la même instruction.
+  if to_regclass('public.field_surveys') is not null then t := 'public.field_surveys, ' || t; end if;
   if to_regclass('public.payouts') is not null then t := 'public.payouts, public.payout_methods, ' || t; end if;
   execute 'truncate table ' || t;
 end $q$;

@@ -635,6 +635,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-07 | §81 : vue satellite épurée (calques légers, cercle sans fond, réticule, étiquettes et coordonnées retirés) et feuille du bas réduite au strict nécessaire (HailandX, Vendeur, NavigationX). |
 | 2026-12-08 | §82 (lot 1) : plus d'étape « adresse » — Panier → Paiement ; « Vous êtes à … », le livreur appelle pour les indications la première fois ; adresses relevées proposées ensuite. Migration `2026-12-08_guidage_appel.sql` à appliquer avant la fusion. |
 | 2026-12-01 | §82 : migration `2026-12-08_guidage_appel.sql` appliquée en production avec l'accord du fondateur (fonctions identiques au dépôt). |
+| 2026-12-01 | §83 (lot 2) : Flotte — « Appeler le client pour les indications », puis à la porte relevé de l'emplacement (porte, photo de façade, nom) envoyé avec la remise ; table `field_surveys`, `fn_releve_emplacement` (migration à appliquer). |
+| 2026-12-01 | §83 : migration `2026-12-09_releve_livreur.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; table protégée : lecture livreur, agents et équipe, aucune écriture directe, rien pour les visiteurs). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1760,3 +1762,19 @@ Décision du fondateur (2026-11-30, notes manuscrites et échanges) : le client 
 - **Ordre de mise en ligne** : migration appliquée **avant** la fusion, comme prévu. Vérifié en production : contrainte à jour, 2 fonctions identiques au dépôt, droits « comptes connectés » seulement, frais calculés depuis un point (essai annulé, rien écrit), 403 quartiers sur 403 avec un centre.
 - **Suite** : lot 2 (Flotte : « Appeler le client pour les indications », relevé à la remise), lot 3 (HailandMap : approbation, niveau 3), lot 4 (HailandX : « Mes adresses » détaillées).
 - Vérifié : TypeScript, tests de base (515, dont `guidage-appel.test.ts`), captures téléphone (nouveau client, autre quartier, position refusée, client avec adresse relevée).
+
+## 83. Lot 2 : le livreur appelle pour les indications, puis relève l'emplacement à la remise (2026-12-01) — ✅ code et tests ; ✅ migration `2026-12-09_releve_livreur.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
+
+Suite de §82 : pour une commande « à guider par appel », le point du client n'est qu'une indication. Le livreur appelle le client, se fait guider jusqu'à la porte, puis enregistre l'emplacement pour que la prochaine fois il n'y ait plus besoin d'indications.
+
+- **Flotte, mission** (`apps/flotte/src/app/mission/[id]/page.tsx`) :
+  - aperçu : carte « **Première livraison à cette adresse** » qui explique que le point D est la position du client au moment de la commande, avec un gros bouton « **Appeler le client pour les indications** » ; « Naviguer vers le quartier du client » ; « Je suis à la porte du client » ;
+  - à la porte, avant la remise, un bloc « Première livraison ici : enregistrez l'emplacement » : 1) « **Je suis à la porte du client** » (position du livreur = point de remise, `fn_mission_fix_dropoff` existante, jusqu'à 5 km du point) ; 2) **photo de la façade** (appareil photo), **nom de l'adresse** demandé au client (Domicile, Travail, Autre) et un repère facultatif ;
+  - puis comme d'habitude : code, photo du colis, espèces. « Valider la remise » reste désactivé tant que la porte, la façade et le nom manquent ;
+  - à la validation, la façade est envoyée avant la remise (le stockage n'accepte les photos que pendant la livraison), puis le relevé ; l'écran « Livraison terminée » affiche « Emplacement du client : Relevé · à vérifier ». Un échec du relevé n'empêche jamais la fin de la livraison.
+- **Base** (migration `2026-12-09_releve_livreur.sql`, ajouts seulement) :
+  - nouvelle table `field_surveys` (relevés : colis, livreur, client, point « appel », porte, photo de façade, nom, repère, état `a_verifier` / `accepte` / `refuse`) ; lecture par le livreur (ses relevés), les agents et l'équipe ; aucune écriture directe ;
+  - `fn_releve_emplacement(colis, photo, nom, repère)` : dans l'heure qui suit la remise, par le livreur du colis, seulement pour une adresse `appel` ; position = porte corrigée, sinon dernière position (moins de 15 min) ; un relevé par colis ;
+  - scripts de remise à zéro des comptes (`supabase/maintenance/`) : `field_surveys` sauvegardée et vidée avec les colis.
+- **Suite** : lot 3 (HailandMap : onglet des relevés, approuver = adresse niveau 3 rattachée au client), lot 4 (HailandX : « Mes adresses » avec façade, satellite, Hailand Code ; le client choisit ensuite cette adresse et le livreur vient sans indications).
+- Vérifié : TypeScript (Flotte, HailandX), 517 tests de base (dont `releve-livreur.test.ts`), captures téléphone de la mission avec des données fictives.
