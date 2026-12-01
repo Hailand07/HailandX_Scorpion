@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 169** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 170** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,11 +450,11 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 169).**
+**Dernière mise à jour de cette section : 2026-12-01 (révision 170).**
 
 - **Décidé / fait (2026-12-08, `HAILANDX.md` §82, lot 1)** : **plus d'étape « adresse »** dans HailandX.
   - Le client n'indique plus chez lui sur la vue satellite ; **le livreur l'appelle pour les indications, la première fois seulement**, puis relève l'emplacement sur place (lot 2) ; HailandMap l'approuve (lot 3) ; le client le voit dans « Mes adresses » (lot 4).
-  - **Base partagée** : `declarations.located_by` accepte `appel` ; `fn_point_appel`, `fn_delivery_quote_at` (migration `2026-12-08_guidage_appel.sql`, ⏳ à appliquer avec l'accord du fondateur, **avant** la fusion). `BASE_DE_DONNEES.md` révision 46.
+  - **Base partagée** : `declarations.located_by` accepte `appel` ; `fn_point_appel`, `fn_delivery_quote_at` (migration `2026-12-08_guidage_appel.sql`, ✅ **appliquée en production le 2026-12-01** avec l'accord du fondateur, avant la fusion). `BASE_DE_DONNEES.md` révision 47.
   - **Prochaine étape** : validation du lot 1, puis lots 2 (Flotte), 3 (HailandMap), 4 (« Mes adresses »).
 
 - **Fait (2026-12-07, `HAILANDX.md` §78)** : **parcours client refait écran par écran** à la demande du fondateur.

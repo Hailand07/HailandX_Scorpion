@@ -634,6 +634,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-07 | §80 : contours des bâtiments OSM presque invisibles sur la vue satellite ; ils ressortent au balayage et quand le client montre son bâtiment (même chose dans NavigationX). |
 | 2026-12-07 | §81 : vue satellite épurée (calques légers, cercle sans fond, réticule, étiquettes et coordonnées retirés) et feuille du bas réduite au strict nécessaire (HailandX, Vendeur, NavigationX). |
 | 2026-12-08 | §82 (lot 1) : plus d'étape « adresse » — Panier → Paiement ; « Vous êtes à … », le livreur appelle pour les indications la première fois ; adresses relevées proposées ensuite. Migration `2026-12-08_guidage_appel.sql` à appliquer avant la fusion. |
+| 2026-12-01 | §82 : migration `2026-12-08_guidage_appel.sql` appliquée en production avec l'accord du fondateur (fonctions identiques au dépôt). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1740,7 +1741,7 @@ Demande du fondateur, après essai sur téléphone : les couleurs des bâtiments
   - position peu précise : une seule ligne d'alerte.
 - Vérifié : TypeScript (HailandX, Vendeur, Lynx), tests (68 + 71), captures sur la vraie image satellite à l'endroit de la photo du fondateur (balayage, résultat, choix).
 
-## 82. Plus d'étape « adresse » : le livreur appelle pour les indications, la première fois (lot 1, 2026-12-08) — ✅ code et tests ; ⏳ migration `2026-12-08_guidage_appel.sql` à appliquer AVANT la fusion ; ⏳ validation du fondateur
+## 82. Plus d'étape « adresse » : le livreur appelle pour les indications, la première fois (lot 1, 2026-12-08) — ✅ code et tests ; ✅ migration `2026-12-08_guidage_appel.sql` appliquée en production (2026-12-01, accord du fondateur) ; ⏳ fusion et essai
 
 Décision du fondateur (2026-11-30, notes manuscrites et échanges) : le client **n'indique plus chez lui sur la vue satellite**. Le livreur l'appelle pour les indications, **la première fois seulement** ; sur place, il relève l'emplacement (lot 2), HailandMap l'approuve (lot 3) et le client le retrouve dans « Mes adresses » avec quartier, commune, photo satellite, photo de façade et Hailand Code (lot 4). Ensuite, plus besoin d'indications par téléphone pour cette adresse (d'autres appels restent possibles). Deux appels différents : **l'appel Hailand** confirme la commande et rassure (§70, inchangé) ; **l'appel du livreur** sert aux indications.
 
@@ -1756,6 +1757,6 @@ Décision du fondateur (2026-11-30, notes manuscrites et échanges) : le client 
   - `fn_delivery_quote_at(lng, lat, offres)` : frais de livraison depuis un point, avant toute écriture.
   - ⚠️ Le déclencheur d'insertion des déclarations attribue aussi un Hailand Code à ces points (il ne distingue pas `appel`). Ce code n'est montré nulle part ; le relevé du livreur (lot 2) donnera l'adresse réelle.
 - **Retiré du parcours client** : la vue satellite et la détection de bâtiment, « Envoyer un lien à une personne sur place », « Placer moi-même le point ». Ces outils restent dans le code (page `/adresse`, NavigationX) et serviront au relevé du livreur.
-- **Ordre de mise en ligne** : appliquer la migration **avant** de fusionner la PR (la page Paiement appelle `fn_point_appel` et `fn_delivery_quote_at`).
+- **Ordre de mise en ligne** : migration appliquée **avant** la fusion, comme prévu. Vérifié en production : contrainte à jour, 2 fonctions identiques au dépôt, droits « comptes connectés » seulement, frais calculés depuis un point (essai annulé, rien écrit), 403 quartiers sur 403 avec un centre.
 - **Suite** : lot 2 (Flotte : « Appeler le client pour les indications », relevé à la remise), lot 3 (HailandMap : approbation, niveau 3), lot 4 (HailandX : « Mes adresses » détaillées).
 - Vérifié : TypeScript, tests de base (515, dont `guidage-appel.test.ts`), captures téléphone (nouveau client, autre quartier, position refusée, client avec adresse relevée).
