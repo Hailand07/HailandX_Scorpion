@@ -643,6 +643,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §85 : migration `2026-12-11_mes_adresses.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; essai en lecture sur un vrai compte : 6 adresses, toutes avec quartier et code). |
 | 2026-12-01 | §86 : « Mon espace » (bouton sur la fiche et la boutique, page refaite : commandes, adresses, informations), « Voir mon adresse » au paiement, SMS « adresse enregistrée » à l'approbation d'un relevé (migration `2026-12-12_sms_adresse.sql` ⏳ à appliquer). 518 tests. |
 | 2026-12-01 | §86 : migration `2026-12-12_sms_adresse.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt, droits vérifiés). |
+| 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client ; petit et discret (gris, à la demande du fondateur). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1823,6 +1824,7 @@ Constat du fondateur : le client venu par un lien (parcours fermé, décision du
 
 - **Bouton « Mon espace »** (`components/SuiviCommande.tsx`) sur la fiche produit et la boutique, dès que le client est connecté (même sans commande) ; remplace « Mes commandes ».
 - **Page « Mon espace »** (`/compte`, refaite) : « Bonjour <prénom> · numéro masqué », trois grandes cartes — **Mes commandes** (« N en cours » en bleu), **Mes adresses** (nombre · Hailand Code), **Mes informations** (nom et numéro) — puis Notifications, Mot de passe et e-mail, Aide, Se déconnecter. Toujours aucun lien vers l'accueil ni d'autres boutiques.
+- **« Retour »** en haut de « Mon espace » (demande du fondateur) : ramène le client à la fiche produit ou à la boutique d'où il a ouvert « Mon espace » (retenue dans le navigateur par le bouton, `lib/retour.ts`) ; absent si rien n'est retenu. Pas de carte « reprendre mes achats » : le fondateur juge le bouton suffisant.
 - **Mes commandes** : retour vers « Mon espace » ; **Mes adresses** sans connexion : bouton « Me connecter » (retour à la page après le code) ; **Paiement** : « Voir mon adresse » sous « Le livreur connaît déjà votre porte ».
 - **SMS « adresse enregistrée »** (accord du fondateur) : quand HailandMap approuve un relevé (`fn_releve_accepter`), un SMS part au numéro de la commande : « HailandX : votre adresse <nom> est enregistree. Le livreur viendra directement a votre porte. Voir : …/compte/adresses ». Un par colis ; un échec du SMS ne bloque jamais l'approbation. La notification dans l'application mène aussi à « Mes adresses ». Console → SMS : sorte « Client · Adresse enregistrée ».
 - **Base** (`2026-12-12_sms_adresse.sql`) : `sms_outbox.kind` accepte `adresse` ; `fn_releve_accepter` reprise à l'identique, plus le SMS. Aucune donnée modifiée.

@@ -51,7 +51,7 @@ export default async function ShopPage({ params }: Params) {
         <div className="flex items-end justify-between gap-3">
           <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-bg bg-ink font-display text-2xl font-bold" style={{ color: s.color }}>{s.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={s.logoUrl} alt="" className="h-full w-full object-cover" /> : s.initials}</span>
           {/* Client venu par un lien : ses commandes restent accessibles depuis la boutique, sous la couverture et non plus dessus (§56). */}
-          <SuiviCommande className="mb-1" />
+          <SuiviCommande className="mb-1" retour={{ href: `/b/${s.slug}`, titre: s.name, sous: 'La boutique', photo: s.logoUrl ?? null, sorte: 'boutique' }} />
         </div>
         <div className="flex flex-col gap-1">
           <h1 className="flex items-center gap-2 font-display text-[22px] font-semibold tracking-tight">{s.name}<VerifiedMark size={20} /></h1>

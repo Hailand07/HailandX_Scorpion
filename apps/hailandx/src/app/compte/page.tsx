@@ -1,5 +1,6 @@
 'use client';
 import { myAddresses } from '@/lib/addresses';
+import { lireRetour, type Retour } from '@/lib/retour';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -13,6 +14,8 @@ import { Chargement } from '@hailandx/ui';
  */
 export default function AccountPage() {
   const session = useSession();
+  const [retour, setRetour] = useState<Retour | null>(null);
+  useEffect(() => { setRetour(lireRetour()); }, []);
   const [counts, setCounts] = useState<{ addr: number; unread: number; encours: number } | null>(null);
 
   useEffect(() => {
@@ -46,6 +49,12 @@ export default function AccountPage() {
   const prenom = (meta.first_name || meta.full_name || '').trim().split(/\s+/)[0];
   return (
     <Screen className="gap-[18px] pt-6">
+      {/* §87 : le client venu par un lien revient où il était (la fiche ou la boutique d'où il a ouvert « Mon espace »), sans passer par l'accueil. */}
+      {retour && (
+        <Link href={retour.href} aria-label={`Retour : ${retour.titre}`} className="-ml-1 flex h-10 w-fit items-center gap-1 pr-3 text-[13.5px] font-semibold text-muted">
+          <Icon name="back" size={16} stroke={2} />Retour
+        </Link>
+      )}
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-[28px] font-semibold tracking-tight">Mon espace</h1>
         <p className="text-[16px] font-semibold text-muted">{prenom ? `Bonjour ${prenom} · ` : ''}{maskPhone(session.user.phone)}</p>
