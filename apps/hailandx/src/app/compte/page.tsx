@@ -55,7 +55,7 @@ export default function AccountPage() {
       <section aria-label="Mes achats" className="flex flex-col gap-2">
         <GroupTitle>Mes achats</GroupTitle>
         <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
-          <ListRow href="/adresse" icon="pin" label="Adresses de livraison" value={counts ? <span className="text-[13px] font-bold text-muted">{counts.addr}</span> : null} last />
+          <ListRow href="/compte/adresses" icon="pin" label="Mes adresses" value={counts ? <span className="text-[13px] font-bold text-muted">{counts.addr}</span> : null} last />
         </div>
       </section>
 

@@ -6,7 +6,7 @@ export default function InformationsPage() {
   return (
     <Screen className="gap-4 pt-4">
       <BackHeader href="/compte" title="Mes informations" label="Retour à mon compte" />
-      <MesInformations securiteHref="/compte/securite" ajouterHref="/adresse" />
+      <MesInformations securiteHref="/compte/securite" ajouterHref="/compte/adresses" />
     </Screen>
   );
 }
