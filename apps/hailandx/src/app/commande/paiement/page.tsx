@@ -295,7 +295,7 @@ function Livraison(p: {
             <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue text-white"><Icon name="pin" size={22} stroke={2.2} /></span>
             <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[20px] font-extrabold leading-tight">{addrName(choisie)}</span><span className="truncate text-[15px] font-semibold text-muted">{addrPlace(choisie) || choisie.hailand_code}</span></span>
           </div>
-          <p className="text-[15px] font-semibold leading-snug text-ok">Le livreur connaît déjà votre porte.</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-semibold leading-snug text-ok">Le livreur connaît déjà votre porte.<Link href="/compte/adresses" className="font-extrabold text-blue-ink underline underline-offset-2">Voir mon adresse</Link></p>
           <div className="border-t border-line-soft pt-3">{p.telephone}</div>
         </div>
       ) : (

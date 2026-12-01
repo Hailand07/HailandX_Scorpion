@@ -8,6 +8,7 @@ export const SMS_KIND: Record<string, { label: string; pour: string }> = {
   proche: { label: 'Livreur à 10 min', pour: 'Client' },
   attente: { label: 'Livreur devant la porte', pour: 'Client' },
   annule: { label: 'Colis annulé', pour: 'Client' },
+  adresse: { label: 'Adresse enregistrée', pour: 'Client' },
   plafond: { label: 'Plafond d’espèces atteint', pour: 'Livreur' },
   versement: { label: 'Versement envoyé', pour: 'Vendeur ou livreur' },
   alerte_confirmation: { label: 'Commande à confirmer depuis 15 min', pour: 'Équipe' },

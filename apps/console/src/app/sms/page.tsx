@@ -176,6 +176,7 @@ export default function SmsPage() {
               <li>Client · colis en route : au retrait, avec le code de remise (masqué ici).</li>
               <li>Client · livreur à 10 min, puis devant la porte (client absent).</li>
               <li>Client · colis annulé : par la boutique ou l’équipe, avec le motif.</li>
+              <li>Client · adresse enregistrée : quand HailandMap approuve le relevé du livreur, avec le lien de « Mes adresses ».</li>
               <li>Livreur · plafond d’espèces atteint ; vendeur et livreur · versement envoyé.</li>
               <li>Équipe · alertes (voir « Numéros qui reçoivent les alertes ») et bilan du soir à 20 h.</li>
             </ul>
