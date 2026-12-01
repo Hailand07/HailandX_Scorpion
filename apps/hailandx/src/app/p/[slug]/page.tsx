@@ -101,7 +101,7 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
             <span className="text-[11.5px] font-bold text-blue-ink">Voir la boutique</span>
           </span>
         </Link>
-        <span className="flex shrink-0 items-center gap-2"><SuiviCommande /><CartButton /></span>
+        <span className="flex shrink-0 items-center gap-2"><SuiviCommande retour={{ href: `/p/${p.slug}?b=${shop.slug}`, titre: p.name, sous: shop.name, photo: p.photoUrls?.[0] ?? p.photoUrl ?? null, sorte: 'produit' }} /><CartButton /></span>
       </header>
 
       <div className="px-[18px]">
