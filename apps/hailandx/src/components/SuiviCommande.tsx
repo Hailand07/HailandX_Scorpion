@@ -1,20 +1,17 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { browserClient, useSession } from '@hailandx/kit';
+import { Icon, useSession } from '@hailandx/kit';
 
 /**
- * Accès aux commandes pour le client venu par un lien (§49, §53, §56) : pas de menu, mais dès qu'il est connecté et a déjà commandé,
- * un bouton « Mes commandes » sur chaque fiche et chaque boutique. Il mène toujours à la liste (chaque commande s'y ouvre en « Aperçu »).
+ * « Mon espace » pour le client venu par un lien (§86, remplace « Mes commandes » de §49/§53/§56) : pas de menu, mais dès qu'il est
+ * connecté, un bouton sur chaque fiche et chaque boutique mène à son espace (commandes, adresses, informations). Aucun lien vers l'accueil.
  */
 export function SuiviCommande({ className = '' }: { className?: string }) {
   const session = useSession();
-  const [has, setHas] = useState(false);
-  useEffect(() => {
-    const sb = browserClient(); const uid = session?.user.id;
-    if (!sb || !uid) { setHas(false); return; }
-    void sb.from('orders').select('id').eq('buyer_id', uid).limit(1).then(({ data }) => setHas(Boolean(data?.length)));
-  }, [session]);
-  if (!has) return null;
-  return <Link href="/commandes" className={`flex h-11 items-center rounded-2xl border border-line bg-card px-3.5 text-[13px] font-extrabold ${className}`}>Mes commandes</Link>;
+  if (!session) return null;
+  return (
+    <Link href="/compte" className={`flex h-11 items-center gap-1.5 rounded-2xl border border-line bg-card pl-2.5 pr-3.5 text-[13px] font-extrabold ${className}`}>
+      <Icon name="user" size={18} stroke={2.2} />Mon espace
+    </Link>
+  );
 }

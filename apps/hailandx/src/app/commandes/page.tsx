@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BUYER_STEPS, formatGnf, isOrderActive, orderStep, type ParcelStatus, STEP_HEADLINE } from '@hailandx/commerce';
-import { browserClient, mediaUrl, Screen, Segmented, useSession } from '@hailandx/kit';
+import { BackHeader, browserClient, mediaUrl, Screen, Segmented, useSession } from '@hailandx/kit';
 import { Chargement } from '@hailandx/ui';
 import { groupLines } from '@/lib/orderLines';
 
@@ -49,7 +49,7 @@ export default function OrdersPage() {
 
   return (
     <Screen className="gap-4 pt-6">
-      <h1 className="font-display text-[26px] font-semibold tracking-tight">Mes commandes</h1>
+      <BackHeader href="/compte" title="Mes commandes" label="Retour à mon espace" />
       {session === null && (
         <section className="flex flex-col gap-3 rounded-[22px] border border-line-soft bg-card p-5">
           <p className="text-[14px] font-semibold text-muted">Connectez-vous pour suivre vos colis.</p>

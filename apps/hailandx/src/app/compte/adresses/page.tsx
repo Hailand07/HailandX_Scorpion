@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { BackHeader, browserClient, Icon, Screen, useSession } from '@hailandx/kit';
 import { Chargement } from '@hailandx/ui';
 
@@ -42,8 +43,13 @@ export default function MesAdressesPage() {
 
   return (
     <Screen className="gap-4 pt-4">
-      <BackHeader href="/compte" title="Mes adresses" label="Retour à mon compte" />
-      {session === null ? <p className="text-[16px] font-semibold text-muted">Connectez-vous pour voir vos adresses.</p>
+      <BackHeader href="/compte" title="Mes adresses" label="Retour à mon espace" />
+      {session === null ? (
+        <section className="flex flex-col gap-4 rounded-[26px] bg-card px-6 py-7">
+          <p className="text-[17px] font-semibold leading-snug">Entrez votre numéro pour voir vos adresses. Un code arrive par SMS.</p>
+          <Link href="/connexion?next=/compte/adresses" className="flex h-14 items-center justify-center rounded-[18px] bg-ink text-[16px] font-extrabold text-white">Me connecter</Link>
+        </section>
+      )
         : list === null ? <Chargement />
         : list.length === 0 ? (
           <section className="flex flex-col items-center gap-3 rounded-[26px] bg-card px-6 py-8 text-center">

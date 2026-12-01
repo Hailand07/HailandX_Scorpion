@@ -3,14 +3,17 @@ import { myAddresses } from '@/lib/addresses';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-import { browserClient, GroupTitle, Icon, ListRow, RappelMotDePasse, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
+import { browserClient, Icon, ListRow, RappelMotDePasse, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
 import { maskPhone } from '@hailandx/commerce';
 import { Chargement } from '@hailandx/ui';
 
-/** Compte de l'acheteur : moi, et rien d'autre. La vente se fait dans HailandX Vendeur ; l'équipe a sa console à part. */
+/**
+ * « Mon espace » de l'acheteur (§86) : ses commandes, ses adresses, ses informations. Le client venu par un lien y arrive par le bouton
+ * « Mon espace » de la fiche et de la boutique ; aucun lien vers l'accueil (parcours fermé, décision du 2026-10-30).
+ */
 export default function AccountPage() {
   const session = useSession();
-  const [counts, setCounts] = useState<{ addr: number; unread: number } | null>(null);
+  const [counts, setCounts] = useState<{ addr: number; unread: number; encours: number } | null>(null);
 
   useEffect(() => {
     const sb = browserClient(); const uid = session?.user.id;
@@ -18,7 +21,9 @@ export default function AccountPage() {
     Promise.all([
       myAddresses(sb, uid).then((l) => ({ count: l.filter((x) => !x.temporary_until).length })),
       unreadNotifications(sb, 'acheteur'),
-    ]).then(([a, n]) => setCounts({ addr: a.count ?? 0, unread: n }));
+      sb.from('orders').select('parcels(status)').eq('buyer_id', uid).order('created_at', { ascending: false }).limit(50)
+        .then(({ data }) => ((data as { parcels: { status: string }[] }[] | null) ?? []).flatMap((o) => o.parcels).filter((p) => !['remis', 'annule', 'litige'].includes(p.status)).length),
+    ]).then(([a, n, e]) => setCounts({ addr: a.count ?? 0, unread: n, encours: e }));
   }, [session]);
 
   if (session === undefined) return <Screen className="pt-6"><Chargement /></Screen>;
@@ -37,44 +42,48 @@ export default function AccountPage() {
     );
   }
 
-  const since = new Date(session.user.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const meta = (session.user.user_metadata ?? {}) as { full_name?: string; first_name?: string };
+  const prenom = (meta.first_name || meta.full_name || '').trim().split(/\s+/)[0];
   return (
     <Screen className="gap-[18px] pt-6">
-      <h1 className="font-display text-[26px] font-semibold tracking-tight">Compte</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display text-[28px] font-semibold tracking-tight">Mon espace</h1>
+        <p className="text-[16px] font-semibold text-muted">{prenom ? `Bonjour ${prenom} · ` : ''}{maskPhone(session.user.phone)}</p>
+      </div>
 
-      {/* §63 : le profil mène à « Mes informations » (identité, adresses, quartiers). */}
-      <Link href="/compte/informations" aria-label="Mes informations" className="flex items-center gap-3.5 rounded-[22px] border border-line-soft bg-card p-4">
-        <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[18px] bg-blue-soft text-blue"><Icon name="user" size={24} /></span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-display text-[17px] font-semibold">{maskPhone(session.user.phone)}</span>
-          <span className="text-[12.5px] font-semibold text-muted">Client depuis {since} · Mes informations</span>
-        </span>
-        <Icon name="chevron" size={16} stroke={2} className="ml-auto text-faint" />
-      </Link>
-
-      <section aria-label="Mes achats" className="flex flex-col gap-2">
-        <GroupTitle>Mes achats</GroupTitle>
-        <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
-          <ListRow href="/compte/adresses" icon="pin" label="Mes adresses" value={counts ? <span className="text-[13px] font-bold text-muted">{counts.addr}</span> : null} last />
-        </div>
-      </section>
+      {/* §86 : le client venu par un lien arrive ici par « Mon espace » (fiche, boutique). Trois grandes portes, rien d'autre. */}
+      <nav aria-label="Mon espace" className="flex flex-col gap-2.5">
+        <Porte href="/commandes" icon="box" titre="Mes commandes" detail={counts?.encours ? `${counts.encours} en cours` : 'Suivre un colis, voir un reçu'} accent={Boolean(counts?.encours)} />
+        <Porte href="/compte/adresses" icon="pin" titre="Mes adresses" detail={counts ? (counts.addr ? `${counts.addr} adresse${counts.addr > 1 ? 's' : ''} · Hailand Code` : 'Pas encore d’adresse') : ' '} />
+        <Porte href="/compte/informations" icon="user" titre="Mes informations" detail="Nom et numéro" />
+      </nav>
 
       <RappelMotDePasse />
 
-      <section aria-label="Application" className="flex flex-col gap-2">
-        <GroupTitle>Application</GroupTitle>
-        <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
-          <ListRow href="/compte/securite" icon="shield" label="Mot de passe et e-mail" />
-          <ListRow href="/notifications" icon="bell" label="Notifications" value={counts?.unread ? <span className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-extrabold text-blue">{counts.unread} nouvelle{counts.unread > 1 ? 's' : ''}</span> : null} />
-          <ListRow href="/aide" icon="help" label="Aide et contact" last />
-        </div>
-      </section>
-
+      <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
+        <ListRow href="/notifications" icon="bell" label="Notifications" value={counts?.unread ? <span className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-extrabold text-blue">{counts.unread} nouvelle{counts.unread > 1 ? 's' : ''}</span> : null} />
+        <ListRow href="/compte/securite" icon="shield" label="Mot de passe et e-mail" />
+        <ListRow href="/aide" icon="help" label="Aide et contact" last />
+      </div>
 
       <div className="flex flex-col items-center gap-1.5">
-        <button type="button" onClick={async () => { await signOutHailand(browserClient()); window.location.replace('/connexion?next=/commandes'); }} className="h-[52px] w-full rounded-2xl border border-line bg-card text-[15px] font-extrabold">Se déconnecter</button>
+        <button type="button" onClick={async () => { await signOutHailand(browserClient()); window.location.replace('/connexion?next=/compte'); }} className="h-[52px] w-full rounded-2xl border border-line bg-card text-[15px] font-extrabold">Se déconnecter</button>
         <Link href="/compte/supprimer" className="flex h-11 items-center text-[13px] font-bold text-[#a3321f]">Supprimer mon compte</Link>
       </div>
     </Screen>
+  );
+}
+
+/** Une grande porte de « Mon espace » : icône, titre en gros, une ligne d'explication. */
+function Porte({ href, icon, titre, detail, accent }: { href: string; icon: 'box' | 'pin' | 'user'; titre: string; detail: string; accent?: boolean }) {
+  return (
+    <Link href={href} className="flex min-h-[84px] items-center gap-4 rounded-[24px] border border-line-soft bg-card px-4 py-3.5">
+      <span aria-hidden="true" className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] ${accent ? 'bg-blue text-white' : 'bg-blue-soft text-blue'}`}><Icon name={icon} size={26} stroke={2} /></span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-display text-[20px] font-semibold leading-tight">{titre}</span>
+        <span className={`truncate text-[15px] font-semibold ${accent ? 'text-blue-ink' : 'text-muted'}`}>{detail}</span>
+      </span>
+      <Icon name="chevron" size={18} stroke={2.2} className="text-faint" />
+    </Link>
   );
 }
