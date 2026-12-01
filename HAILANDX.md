@@ -644,6 +644,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §86 : « Mon espace » (bouton sur la fiche et la boutique, page refaite : commandes, adresses, informations), « Voir mon adresse » au paiement, SMS « adresse enregistrée » à l'approbation d'un relevé (migration `2026-12-12_sms_adresse.sql` ⏳ à appliquer). 518 tests. |
 | 2026-12-01 | §86 : migration `2026-12-12_sms_adresse.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt, droits vérifiés). |
 | 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client ; petit et discret (gris, à la demande du fondateur). |
+| 2026-12-01 | §87 : nouveau chargement des pages (7 losanges citron qui glissent, « taquin »), refait en CSS d'après l'animation Lottie du fondateur ; copié dans NavigationX et HailandMap. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1036,7 +1037,7 @@ Demande du fondateur : « la gestion de produits de même nature, en se basant s
 
 **Données de démonstration** : 25 offres de HailandShop sur les fiches de Djigo Shop, prix plus bas, égaux, plus hauts et un prix exagéré (miel +38 %) — `supabase/maintenance/2026-10-23_catalogue_demo_hailandshop.md`.
 
-**Chargement « HX »** (`packages/ui/src/Chargement.tsx`, styles `hx-chargement*` dans `tokens.css`) : au milieu de l'écran, le carré noir du logo ; le **H** (blanc) puis le **X** (vert citron) se tracent trait par trait, restent, s'effacent, en boucle (1,9 s) ; CSS seulement, mouvement réduit si le téléphone le demande ; calque transparent qui laisse l'en-tête utilisable ; `enLigne` pour un emplacement dans une carte. Remplace tous les « Chargement… » de HailandX, HailandX Vendeur, Hailand Flotte et Hailand Console, et sert de `loading.tsx` (changement de page) dans les 4 applications. **Copies conformes** dans NavigationX (`src/ui/Chargement.tsx`) et HailandMap (`src/components/Chargement.tsx`) — modifier les trois ensemble. Les écrans d'ouverture (une fois par onglet) ne changent pas.
+**Chargement « HX »** (remplacé le 2026-12-01 par le chargement « taquin », §87) (`packages/ui/src/Chargement.tsx`, styles `hx-chargement*` dans `tokens.css`) : au milieu de l'écran, le carré noir du logo ; le **H** (blanc) puis le **X** (vert citron) se tracent trait par trait, restent, s'effacent, en boucle (1,9 s) ; CSS seulement, mouvement réduit si le téléphone le demande ; calque transparent qui laisse l'en-tête utilisable ; `enLigne` pour un emplacement dans une carte. Remplace tous les « Chargement… » de HailandX, HailandX Vendeur, Hailand Flotte et Hailand Console, et sert de `loading.tsx` (changement de page) dans les 4 applications. **Copies conformes** dans NavigationX (`src/ui/Chargement.tsx`) et HailandMap (`src/components/Chargement.tsx`) — modifier les trois ensemble. Les écrans d'ouverture (une fois par onglet) ne changent pas.
 
 ## 40. Simulation complète acheteur ↔ vendeur (2026-10-23) ✅ faite en production ; 🔧 corrections proposées, en attente d'accord
 
@@ -1829,3 +1830,14 @@ Constat du fondateur : le client venu par un lien (parcours fermé, décision du
 - **SMS « adresse enregistrée »** (accord du fondateur) : quand HailandMap approuve un relevé (`fn_releve_accepter`), un SMS part au numéro de la commande : « HailandX : votre adresse <nom> est enregistree. Le livreur viendra directement a votre porte. Voir : …/compte/adresses ». Un par colis ; un échec du SMS ne bloque jamais l'approbation. La notification dans l'application mène aussi à « Mes adresses ». Console → SMS : sorte « Client · Adresse enregistrée ».
 - **Base** (`2026-12-12_sms_adresse.sql`) : `sms_outbox.kind` accepte `adresse` ; `fn_releve_accepter` reprise à l'identique, plus le SMS. Aucune donnée modifiée.
 - Vérifié : TypeScript (toutes les applications), 518 tests (dont le SMS : un seul, au client, texte et lien), captures téléphone avec des données fictives.
+
+## 87. Nouveau chargement des pages : losanges citron « taquin » (2026-12-01) — ✅ code ; ✅ choix du fondateur
+
+Le fondateur trouvait le chargement « HX » (§39) trop moche et a fourni une animation Lottie (Drive, `loading.lottie.zip`) : 7 losanges arrondis dans une grille en losange de 3 × 3, l'un après l'autre glisse dans la place vide, comme un taquin.
+
+- **Refaite en CSS** (pas de lecteur Lottie, ≈ 250 Ko évités en 3G ; visible dès le rendu serveur) : `Chargement.tsx` affiche `<span class="hx-glisse">` avec 7 `<i>` ; styles `hx-glisse*` dans `tokens.css` ; boucle de 1,6 s (8 glissements de 0,2 s).
+- **Couleur** : citron du logo (`#c8f25a`), **sans fond** (choix du fondateur entre bleu, noir, citron sur noir, citron soutenu).
+- Moins de mouvement demandé par le téléphone : losanges immobiles qui pulsent.
+- Propriétés d'animation écrites une par une : le raccourci `animation: 1.6s infinite both` était mal réécrit par la minification (durée 0 s, un seul losange visible).
+- Même chargement dans NavigationX (`src/ui/Chargement.tsx`, `index.css`) et HailandMap (`src/components/Chargement.tsx`, `index.css`).
+- Vérifié : TypeScript des trois dépôts ; capture et vidéo sur la page « Mes adresses » en chargement.
