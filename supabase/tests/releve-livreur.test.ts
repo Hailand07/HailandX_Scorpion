@@ -73,4 +73,40 @@ describe('relevé de l’emplacement par le livreur (§83)', () => {
     expect((await remise(parcel, code)).r).toBe('remis');
     expect(await as(db, U.livreur, () => refused(db.query('select fn_releve_emplacement($1, $2, $3)', [parcel, photo(parcel), 'Domicile'])))).toMatch(/pas à relever/);
   });
+
+  it('HailandMap : liste, refus motivé, approbation = adresse du client à la porte (§84)', async () => {
+    const AGENT = '88888888-8888-4888-8888-888888888888';
+    await db.exec(`insert into auth.users (id) values ('${AGENT}') on conflict do nothing; insert into agents (id, full_name, role) values ('${AGENT}', 'Agent terrain', 'agent')`);
+    // Deux nouveaux relevés : l'un sera refusé, l'autre approuvé.
+    const ids: string[] = [];
+    for (const lat of [DOOR.lat + 0.01, DOOR.lat + 0.02]) {
+      const decl = (await as(db, U.acheteur, () => one<{ id: string }>('select fn_point_appel($1, $2, $3, null) id', [PHONE_GPS.lng, lat - 0.004, 25]))).id;
+      const { parcel, code } = await enRoute(decl);
+      await ping({ lng: DOOR.lng, lat });
+      await as(db, U.livreur, () => db.query('select fn_mission_fix_dropoff($1)', [parcel]));
+      expect((await remise(parcel, code)).r).toBe('remis');
+      ids.push((await releve(parcel, 'Travail')).id);
+    }
+    // Lecture réservée aux agents et à l'équipe.
+    expect(await as(db, U.livreur, () => refused(db.query('select * from fn_releves()')))).toMatch(/RESERVE_AUX_AGENTS/);
+    const liste = await as(db, AGENT, () => q<{ id: string; quartier: string; courier_name: string; label: string }>('select * from fn_releves()'));
+    expect(liste.map((r) => r.id)).toEqual(expect.arrayContaining(ids));
+    expect(liste.find((r) => r.id === ids[0])).toMatchObject({ quartier: 'Coleah Domino', courier_name: 'Livreur A', label: 'Travail' });
+    // Photo de façade lisible par l'agent, pas la preuve de remise.
+    const ph = (await one<{ facade_photo: string }>('select facade_photo from field_surveys where id = $1', [ids[0]])).facade_photo;
+    expect((await as(db, AGENT, () => one<{ ok: boolean }>('select fn_proof_readable($1) ok', [ph]))).ok).toBe(true);
+    expect((await as(db, AGENT, () => one<{ ok: boolean }>('select fn_proof_readable($1) ok', [ph.replace('facade.jpg', 'preuve.jpg')]))).ok).toBe(false);
+    // Refus : motif obligatoire.
+    expect(await as(db, AGENT, () => refused(db.query('select fn_releve_refuser($1, $2)', [ids[0], 'flou'])))).toMatch(/MOTIF_DE_REFUS/);
+    await as(db, AGENT, () => db.query('select fn_releve_refuser($1, $2)', [ids[0], 'Photo de façade floue, porte non identifiable']));
+    expect(await as(db, AGENT, () => refused(db.query('select fn_releve_accepter($1)', [ids[0]])))).toMatch(/déjà traité/);
+    // Approbation : adresse « Travail » du client, à la porte, visible comme adresse (pas « appel »), notification envoyée.
+    expect(await as(db, U.livreur, () => refused(db.query('select fn_releve_accepter($1)', [ids[1]])))).toMatch(/RESERVE_AUX_AGENTS/);
+    const addr = (await as(db, AGENT, () => one<{ a: string }>('select fn_releve_accepter($1) a', [ids[1]]))).a;
+    const d = await one<{ user_id: string; located_by: string; declared_label: string; declared_landmark: string; y: number }>('select user_id, located_by, declared_label, declared_landmark, st_y(gps_point) y from declarations where id = $1', [addr]);
+    expect(d).toMatchObject({ user_id: U.acheteur, located_by: 'gps', declared_label: 'Travail', declared_landmark: 'Portail bleu après la mosquée', y: DOOR.lat + 0.02 });
+    expect(await one('select status, address_id from field_surveys where id = $1', [ids[1]])).toEqual({ status: 'accepte', address_id: addr });
+    expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title = 'Votre adresse est enregistrée'`, [U.acheteur])).n).toBe(1);
+    expect((await as(db, AGENT, () => q('select id from fn_releves($1)', ['a_verifier']))).length).toBe(1); // celui du premier essai
+  });
 });

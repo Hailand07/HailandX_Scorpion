@@ -637,6 +637,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §82 : migration `2026-12-08_guidage_appel.sql` appliquée en production avec l'accord du fondateur (fonctions identiques au dépôt). |
 | 2026-12-01 | §83 (lot 2) : Flotte — « Appeler le client pour les indications », puis à la porte relevé de l'emplacement (porte, photo de façade, nom) envoyé avec la remise ; table `field_surveys`, `fn_releve_emplacement` (migration à appliquer). |
 | 2026-12-01 | §83 : migration `2026-12-09_releve_livreur.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt ; table protégée : lecture livreur, agents et équipe, aucune écriture directe, rien pour les visiteurs). |
+| 2026-12-01 | §84 (lot 3) : HailandMap, onglet « Relevés Flotte » — approuver (adresse du client à la porte, niveau 3 si bâtiment certifié, sinon « Certifier ce bâtiment ») ou refuser ; migration `2026-12-10_releve_decision.sql` à appliquer. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1778,3 +1779,22 @@ Suite de §82 : pour une commande « à guider par appel », le point du client 
   - scripts de remise à zéro des comptes (`supabase/maintenance/`) : `field_surveys` sauvegardée et vidée avec les colis.
 - **Suite** : lot 3 (HailandMap : onglet des relevés, approuver = adresse niveau 3 rattachée au client), lot 4 (HailandX : « Mes adresses » avec façade, satellite, Hailand Code ; le client choisit ensuite cette adresse et le livreur vient sans indications).
 - Vérifié : TypeScript (Flotte, HailandX), 517 tests de base (dont `releve-livreur.test.ts`), captures téléphone de la mission avec des données fictives.
+
+## 84. Lot 3 : HailandMap approuve les relevés des livreurs (2026-12-01) — ✅ code et tests ; ⏳ migration `2026-12-10_releve_decision.sql` à appliquer ; ⏳ validation du fondateur
+
+Suite de §83 : chaque relevé d'emplacement fait par un livreur arrive dans HailandMap, onglet **Revue → « Relevés Flotte »** (onglet ouvert par défaut).
+
+- **HailandMap** (`src/v2/views/RelevesPanel.tsx`, `src/lib/releves.ts`) :
+  - liste « À vérifier · n », « Approuvés », « Refusés » ; pour chaque relevé : nom de l'adresse, quartier et commune, livreur, date, **photo de la façade**, repère, coordonnées, « Voir la porte sur la carte » ;
+  - « **Approuver le relevé** » crée l'adresse du client à la porte (nom et repère compris). Si la porte est dans un bâtiment certifié, l'adresse y est rattachée aussitôt (**niveau 3**) ; sinon, « **Certifier ce bâtiment (niveau 3)** » ouvre le parcours de certification existant sur cette adresse ;
+  - « Refuser… » demande un motif (10 caractères au moins) ;
+  - les points « à guider par appel » ne s'affichent plus dans l'onglet « Demandes » (ce ne sont pas des demandes de résidents).
+- **Base** (migration `2026-12-10_releve_decision.sql`) :
+  - `field_surveys.address_id` : l'adresse du client créée à l'approbation ;
+  - `fn_releves(état)` (agents et équipe) : liste avec quartier, commune et nom du livreur ;
+  - `fn_releve_accepter(relevé)` : crée l'adresse du client à la porte (mesurée sur place, `located_by = 'gps'`), ou reprend la sienne à moins de 15 m ; notifie le client : « Votre adresse est enregistrée… la prochaine fois, le livreur vient directement à votre porte » ;
+  - `fn_releve_refuser(relevé, motif)` ;
+  - `fn_proof_readable` élargie : les agents voient aussi la **photo de façade** d'un relevé (rien d'autre du stockage privé).
+- **NavigationX** : les points « appel » ne sont plus montrés comme adresses de l'utilisateur.
+- **Suite** : lot 4 (« Mes adresses » dans HailandX : façade, satellite, Hailand Code ; l'adresse approuvée est déjà proposée au paiement, avec « Le livreur connaît déjà votre porte »).
+- Vérifié : 518 tests de base (dont le scénario complet relevé → refus → approbation), HailandMap (lint, 87 tests), Lynx (lint, 71 tests), capture de l'onglet avec des données fictives.
