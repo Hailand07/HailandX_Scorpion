@@ -78,5 +78,6 @@ describe('passerelle Android, puis Twilio en secours (§75)', () => {
     expect(t).toContain('123456');
     expect(t.length).toBeLessThanOrEqual(160);
     expect(t).not.toMatch(/[êçî’]/);
+    expect(t).toBe('Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais.');
   });
 });

@@ -650,6 +650,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §90 : « Mes commandes » refaite — en cours rangées par état (en route en grand avec le code et les étapes en points, puis problème, prête, en préparation en lignes compactes), repli selon l'urgence ; terminées par mois avec filtres et badges, avis discret. |
 | 2026-12-02 | §91 : vérification du produit à la porte (Flotte : vérification obligatoire, photo du produit, puis code) ; « à donner après avoir vérifié le produit » sous le code et dans le SMS « en route » (migration `2026-12-14_sms_verifier.sql` appliquée, accord du fondateur). Plan anti-fraude et garantie par catégorie notés. |
 | 2026-12-02 | §92 : « Mes commandes » en cours = une carte par commande (design de la carte « en route » de §90, sans « Le livreur arrive », « Code de remise », photos empilées), plus de répartition sauf « Problème signalé ». |
+| 2026-12-02 | §94 : plan des comptes validé ; phase 0 : texte du code de connexion par SMS ; réglages Supabase listés (jeton du fondateur requis) ; le numéro du fondateur est un numéro d'essai de Supabase. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1897,3 +1898,11 @@ Retour du fondateur sur §90 (« c'est compliqué ») : plus de répartition par
 - Ordre : la plus avancée d'abord, puis la plus récente ; 12 à la fois, « Afficher plus ». Codes lus pour tous les colis en cours.
 - **Problème signalé** : seule section à part, en bas, en lignes blanches (photo, article, boutique, date).
 - Terminées : inchangé (§90).
+
+## 94. Comptes et connexion, phase 0 : le socle du code par SMS (2026-12-02) — ✅ texte du SMS ; ⏳ réglages Supabase (fondateur) ; ⏳ essai réel
+
+Plan validé par le fondateur (remise à plat des comptes, à la manière d'Uber, Wave, Shopify) : **clients** = numéro + code SMS, sans mot de passe, session longue ; **vendeurs et livreurs** = code SMS + code secret à 4 chiffres (ouverture, actions d'argent, nouveau téléphone), contrôlé par la base ; **équipe** (Console, HailandMap) = code SMS + code secret à chaque connexion, déconnexion après 30 min ; comptes existants : vérification du numéro à la prochaine connexion ; nouvelle page de connexion. Décisions à prendre : code secret à l'ouverture, durée de transition des mots de passe, SMS « nouvelle connexion ».
+
+- **Constaté** : connexion par téléphone activée ; secret du crochet « Send SMS » présent dans Vercel ; le code part par la passerelle Android du fondateur (`/api/auth/sms`), **pas de secours Twilio** (non configurable pour l'instant, décision du fondateur). Le numéro du fondateur est un **numéro d'essai** de Supabase (code fixe, aucun SMS envoyé) : l'essai réel se fera sur un autre numéro. Activation du crochet dans Supabase : à vérifier par cet essai.
+- **Texte du code** (`otpText`) : « Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais. » (un seul SMS : « ê » est hors alphabet GSM, « à » passe).
+- **Réglages Supabase à faire** (Authentication) : code à 6 chiffres, valable 300 s, 30 s entre deux codes pour un numéro, plafond d'envois par heure ; crochet « Send SMS » actif vers `https://<HailandX>/api/auth/sms`. L'API d'administration demande un jeton du fondateur.
