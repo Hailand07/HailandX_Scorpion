@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Animation, Badge, QrScanner, Chargement } from '@hailandx/ui';
-import { BackHeader, browserClient, CameraDirecte, DisputeThread, Icon, mediaUrl, ProofPhoto, RappelMotDePasse, shrinkImage, useSession } from '@hailandx/kit';
+import { BackHeader, browserClient, CameraDirecte, DisputeThread, Icon, mediaUrl, ProofPhoto, shrinkImage, useSession } from '@hailandx/kit';
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
@@ -96,7 +96,6 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       {lancee && <Lancee onDone={() => { setLancee(false); window.history.replaceState(null, '', `/commandes/${id}`); }} />}
       <BackHeader href="/commandes" title="Votre commande" label="Retour à mes commandes" />
       {msg && <p role="status" className="rounded-[20px] bg-card px-4 py-3.5 text-[15px] font-semibold">{msg}</p>}
-      <RappelMotDePasse />
       {/* Commande entièrement annulée (ex. impayée après 72 h) : plus rien à payer */}
       {order && order.payment_method === 'orange_money' && (order.payment_status !== 'en_attente' || parcels.some((x) => x.status !== 'annule')) && <PaymentBox order={order} onDone={() => load()} />}
       {scanFor && <QrScanner title="Scannez le QR du colis" onClose={() => setScanFor(null)} onResult={async (text) => { const id2 = scanFor; setScanFor(null); const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id2, p_method: 'scan', p_value: text }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : data === 'remis' ? 'Remise confirmée. Merci !' : 'QR non reconnu pour ce colis.'); await load(); }} />}

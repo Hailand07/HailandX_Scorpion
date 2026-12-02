@@ -653,6 +653,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §93 : garantie réglable par catégorie et par produit (Console → Garanties), figée à la commande ; signalement après remise limité à 3 motifs, un article, 1 à 3 photos, pendant la garantie ; preuves livreur/client côte à côte ; migration `2026-12-15_garanties.sql` appliquée par le fondateur (vérifiée). |
 | 2026-12-02 | §94 : plan des comptes validé ; phase 0 : texte du code de connexion par SMS ; réglages Supabase listés (jeton du fondateur requis) ; le numéro du fondateur est un numéro d'essai de Supabase. |
 | 2026-12-02 | §94 : réglages Supabase faits par le fondateur ; essai réel du code SMS réussi (crochet appelé, SMS reçu). |
+| 2026-12-02 | §94 phase 1 : connexion des clients sans mot de passe (3 écrans validés : numéro, code en 6 cases, prénom et nom), même parcours dans le panier ; remplissage automatique du code sur Android (ligne WebOTP dans le SMS) ; clients connectés 6 mois. |
 | 2026-12-02 | §94 réécrit : **plan de référence des comptes** (phases 0 à 4, 3 décisions), noté en entier à la demande du fondateur ; secours Twilio reporté. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
@@ -1923,7 +1924,11 @@ Décisions du fondateur : le client **vérifie le produit à la porte** (§91) ;
 - ✅ **Réglages Supabase** (faits par le fondateur) : code à 6 chiffres, valable 5 minutes, au plus 3 codes par numéro et par heure, 30 secondes avant de pouvoir en redemander un.
 - ✅ **Texte du SMS** (`otpText`) : « Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais. » Le plan disait « pas même à Hailand » : « ê » n'est pas dans l'alphabet GSM des SMS, le message serait coupé en 2 SMS (payés 2 fois) ; même sens, un seul SMS.
 
-### Phase 1 — les clients (HailandX), sans mot de passe — ⏳ prochaine
+### Phase 1 — les clients (HailandX), sans mot de passe — ✅ écrans validés par le fondateur (2026-12-02) ; ✅ code et tests (520)
+- **Fait** : `ConnexionCode` (kit) — page `/connexion` et carte dans le panier (même parcours) ; retirés côté client : mot de passe, rappel « Choisissez un mot de passe », « Mot de passe et e-mail » (→ « E-mail (facultatif) », `SecuriteCompte sansMotDePasse`), `/mot-de-passe` mène à `/connexion`. Vendeur, Flotte, Console gardent `PhoneLogin` jusqu'aux phases 2 et 3.
+- **Remplissage automatique** (accord du fondateur) : le SMS finit par la ligne `@hailandx-hdxk.vercel.app #123456` (norme WebOTP : Chrome sur Android remplit le code tout seul dans HailandX ; un seul SMS, 130 caractères).
+- **Durée de connexion** (accord du fondateur) : 6 mois sans venir pour les clients de HailandX (`inactiviteMax`), 30 jours inchangés pour les autres applications.
+- Le secours Twilio existe déjà dans le code d'envoi (`sendSmsDetailed` : passerelle, puis Twilio) : il suffira d'ajouter `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` dans Vercel.
 - **Nouvelle page de connexion**, dans le style de l'écran d'accueil au sourire, en 3 écrans très simples :
   1. **« Votre numéro »** : un grand champ, +224 déjà rempli, bouton « Recevoir mon code ».
   2. **« Le code »** : 6 cases ; sur Android, le code se remplit tout seul à l'arrivée du SMS ; « Renvoyer dans 30 s », « Changer de numéro », avertissement « Ne donnez jamais ce code ».

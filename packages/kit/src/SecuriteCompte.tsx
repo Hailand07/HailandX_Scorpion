@@ -8,7 +8,7 @@ import { emailValide, erreurCompte, MDP_MIN, problemeMotDePasse } from './motDeP
  * Sécurité du compte (§59), dans « Mon compte » de chaque application : l'e-mail de récupération (seul moyen de retrouver un mot
  * de passe oublié) et le mot de passe (le créer pour un compte ouvert avec un code SMS, ou le changer).
  */
-export function SecuriteCompte() {
+export function SecuriteCompte({ sansMotDePasse = false }: { /** Clients de HailandX (§94) : e-mail facultatif seulement, pas de mot de passe. */ sansMotDePasse?: boolean } = {}) {
   const [user, setUser] = useState<User | null>(null);
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
@@ -46,19 +46,19 @@ export function SecuriteCompte() {
 
   return (
     <section aria-labelledby="securite" className="flex flex-col gap-4 rounded-[22px] border border-line-soft bg-card p-4">
-      <h2 id="securite" className="text-[15px] font-extrabold">Sécurité du compte</h2>
+      <h2 id="securite" className="text-[15px] font-extrabold">{sansMotDePasse ? 'E-mail (facultatif)' : 'Sécurité du compte'}</h2>
       <form onSubmit={saveEmail} className="flex flex-col gap-2">
-        <span className="text-[13px] font-bold">E-mail de récupération</span>
+        {!sansMotDePasse && <span className="text-[13px] font-bold">E-mail de récupération</span>}
         <span className="text-[12.5px] font-semibold text-muted">
-          {user.email ? <>Actuel : <b className="text-ink">{user.email}</b>.</> : 'Aucun : sans e-mail, un mot de passe oublié ne peut pas être récupéré.'}
+          {user.email ? <>Actuel : <b className="text-ink">{user.email}</b>.</> : sansMotDePasse ? 'Pour recevoir vos reçus par e-mail. Vous vous connectez toujours avec votre numéro.' : 'Aucun : sans e-mail, un mot de passe oublié ne peut pas être récupéré.'}
           {user.new_email ? <> En attente de confirmation : <b className="text-ink">{user.new_email}</b>.</> : null}
         </span>
         <div className="flex gap-2">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder={user.email ? 'Nouvelle adresse' : 'vous@exemple.com'} aria-label="E-mail de récupération" className={field} />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder={user.email ? 'Nouvelle adresse' : 'vous@exemple.com'} aria-label="E-mail" className={field} />
           <button type="submit" disabled={busy !== null || !email.trim()} className={btn}>{busy === 'email' ? '…' : 'Enregistrer'}</button>
         </div>
       </form>
-      <form onSubmit={savePassword} className="flex flex-col gap-2 border-t border-line-soft pt-4">
+      {!sansMotDePasse && <form onSubmit={savePassword} className="flex flex-col gap-2 border-t border-line-soft pt-4">
         <span className="text-[13px] font-bold">Mot de passe</span>
         <span className="flex h-12 items-center gap-2 rounded-2xl border border-line bg-card pl-4 pr-1.5 text-[16px] font-semibold">
           <input value={mdp} onChange={(e) => setMdp(e.target.value)} type={voir ? 'text' : 'password'} autoComplete="new-password" placeholder={`Nouveau mot de passe (${MDP_MIN} caractères min.)`} aria-label="Nouveau mot de passe" className="h-full min-w-0 flex-1 bg-transparent outline-none" />
@@ -66,7 +66,7 @@ export function SecuriteCompte() {
         </span>
         <span className="text-[12px] font-semibold text-muted">{mdp ? problemeMotDePasse(mdp, user.phone) ?? 'Mot de passe accepté.' : 'Des lettres et des chiffres, sans votre numéro.'}</span>
         <button type="submit" disabled={busy !== null || !mdp} className={btn}>{busy === 'mdp' ? 'Enregistrement…' : 'Enregistrer le mot de passe'}</button>
-      </form>
+      </form>}
       {msg && <p role="status" className={`rounded-2xl px-4 py-3 text-[13px] font-semibold ${msg.ok ? 'bg-ok-soft text-ok' : 'bg-[#fde8e4] text-[#8a2a1c]'}`}>{msg.text}</p>}
     </section>
   );

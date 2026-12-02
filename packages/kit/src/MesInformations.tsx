@@ -17,7 +17,7 @@ interface Adresse {
  * chaque adresse liée au compte avec son quartier, sa commune, son code Hailand et ses précisions. Commun à HailandX et Vendeur.
  * `boutique` marque l'adresse de la boutique (vendeur) ; `securiteHref` mène au changement d'e-mail et de mot de passe.
  */
-export function MesInformations({ boutique, securiteHref, ajouterHref }: { boutique?: { nom: string; declarationId: string | null } | null; securiteHref: string; ajouterHref?: string }) {
+export function MesInformations({ boutique, securiteHref, ajouterHref, sansMotDePasse = false }: { boutique?: { nom: string; declarationId: string | null } | null; securiteHref: string; ajouterHref?: string; /** Clients de HailandX (§94). */ sansMotDePasse?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [adresses, setAdresses] = useState<Adresse[] | null>(null);
 
@@ -61,7 +61,7 @@ export function MesInformations({ boutique, securiteHref, ajouterHref }: { bouti
           {ligne('E-mail', user.email || (user.new_email ? <span className="text-muted">{user.new_email} (à confirmer)</span> : <Link href={securiteHref} className="text-blue-ink">Ajouter</Link>))}
           {ligne('Compte Hailand depuis', depuis, true)}
         </div>
-        <Link href={securiteHref} className="mx-1 self-start text-[13px] font-extrabold text-blue-ink">Changer le mot de passe ou l’e-mail</Link>
+        <Link href={securiteHref} className="mx-1 self-start text-[13px] font-extrabold text-blue-ink">{sansMotDePasse ? 'Changer l’e-mail' : 'Changer le mot de passe ou l’e-mail'}</Link>
       </section>
 
       <section aria-labelledby="adresses" className="flex flex-col gap-2">

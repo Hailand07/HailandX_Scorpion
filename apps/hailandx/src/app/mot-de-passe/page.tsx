@@ -1,8 +1,8 @@
-import { MotDePasseOublie } from '@hailandx/kit';
+import { redirect } from 'next/navigation';
 
-/** Mot de passe oublié (§59) : code reçu sur l'e-mail du compte, puis nouveau mot de passe. Page ouverte sans session. */
+/** Plus de mot de passe pour les clients (§94) : l'ancienne page « Mot de passe oublié » mène à la connexion par code SMS. */
 export default async function MotDePassePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   const n = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-  return <MotDePasseOublie backHref={`/connexion?next=${encodeURIComponent(n)}`} doneHref={n} />;
+  redirect(`/connexion?next=${encodeURIComponent(n)}`);
 }

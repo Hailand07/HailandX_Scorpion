@@ -82,7 +82,13 @@ export async function notifyBuyerOfOrder(sb: SupabaseClient, orderId: string, cf
 
 /** Code de connexion (crochet « Send SMS » de Supabase, §75) : un SMS, alphabet GSM. */
 /** Code de connexion (phase 0 des comptes, 2026-12-02) : un seul SMS, alphabet GSM (« à » passe, « ê » non : il couperait le SMS en deux). */
-export const otpText = (otp: string) => `Hailand : votre code est ${otp}. Ne le donnez à personne, Hailand ne vous le demandera jamais.`;
+/** Domaine de HailandX, pour la dernière ligne du SMS de connexion (remplissage automatique du code sur Android, §94). */
+const DOMAINE_OTP = (() => { try { return new URL(HAILANDX_URL).hostname; } catch { return 'hailandx-hdxk.vercel.app'; } })();
+/**
+ * SMS du code de connexion (§94) : un seul SMS (alphabet GSM). La dernière ligne « @domaine #code » (norme WebOTP) laisse
+ * Chrome sur Android remplir le code tout seul dans HailandX ; ailleurs elle est simplement ignorée.
+ */
+export const otpText = (otp: string) => `Hailand : votre code est ${otp}. Ne le donnez à personne, Hailand ne vous le demandera jamais.\n\n@${DOMAINE_OTP} #${otp}`;
 
 export type SmsResult = { ok: true; ref: string; via: 'passerelle' | 'twilio' } | { ok: false; error: string };
 

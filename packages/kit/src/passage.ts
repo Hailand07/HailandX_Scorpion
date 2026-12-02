@@ -22,6 +22,9 @@ export const PASSAGE_ECHEC_KEY = 'hx.passage.echec';
 /** Dernière activité sur cet appareil (préférence de l'appareil, pas une donnée du compte). */
 export const ACTIVITE_KEY = 'hx.activite';
 export const INACTIVITE_MAX_MS = 30 * 24 * 3600 * 1000;
+/** Clients (HailandX) : connectés des mois, le code n'est redemandé que sur un nouveau téléphone ou après 6 mois sans venir (§94). */
+export const INACTIVITE_CLIENT_MS = 180 * 24 * 3600 * 1000;
+export const inactiviteMax = (app: AppHailand): number => (app === 'hailandx' ? INACTIVITE_CLIENT_MS : INACTIVITE_MAX_MS);
 
 /** Code de passage présent dans l'adresse, et l'adresse nettoyée (le code ne doit jamais rester dans l'historique). */
 export function lirePassage(href: string): { code: string; propre: string } | null {
@@ -39,7 +42,7 @@ export function avecPassage(url: string, code: string): string {
   return u.toString();
 }
 
-/** Plus de 30 jours sans ouvrir l'application : il faut se reconnecter. */
+/** Trop longtemps sans ouvrir l'application (30 jours ; 6 mois pour les clients) : il faut se reconnecter. */
 export function inactiviteDepassee(derniere: number | null, maintenant: number, max = INACTIVITE_MAX_MS): boolean {
   return derniere !== null && Number.isFinite(derniere) && maintenant - derniere > max;
 }
@@ -53,12 +56,12 @@ const store = (): Store | null => {
  * Contrôle d'inactivité au démarrage : au-delà de 30 jours sans activité, la session de cet appareil est fermée (révoquée côté
  * serveur si possible). Sinon la date d'activité est rafraîchie. Renvoie true si la session a été fermée.
  */
-export async function controlerInactivite(sb: SupabaseClient, s: Store | null = store(), maintenant = Date.now()): Promise<boolean> {
+export async function controlerInactivite(sb: SupabaseClient, s: Store | null = store(), maintenant = Date.now(), max = INACTIVITE_MAX_MS): Promise<boolean> {
   if (!s) return false;
   let fermee = false;
   try {
     const derniere = Number(s.getItem(ACTIVITE_KEY) ?? NaN);
-    if (inactiviteDepassee(Number.isNaN(derniere) ? null : derniere, maintenant)) {
+    if (inactiviteDepassee(Number.isNaN(derniere) ? null : derniere, maintenant, max)) {
       const { data } = await sb.auth.getSession();
       if (data.session) {
         await sb.auth.signOut({ scope: 'local' }).catch(() => undefined);

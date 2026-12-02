@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACTIVITE_KEY, adresseAvecSession, avecPassage, controlerInactivite, inactiviteDepassee, INACTIVITE_MAX_MS, lirePassage } from './passage';
+import { ACTIVITE_KEY, adresseAvecSession, avecPassage, controlerInactivite, inactiviteDepassee, inactiviteMax, INACTIVITE_CLIENT_MS, INACTIVITE_MAX_MS, lirePassage } from './passage';
 
 const mem = (init: Record<string, string> = {}) => {
   const m = new Map(Object.entries(init));
@@ -61,5 +61,16 @@ describe('parcours d’enregistrement dans NavigationX', () => {
     expect(u.origin).toBe(new URL(NAVIGATIONX_URL).origin);
     expect(Object.fromEntries(u.searchParams)).toEqual({ enregistrer: '1', retour: 'vendeur', chemin: '/ouvrir' });
     expect(new URL(lienEnregistrement('hailandx', '//pirate.example')).searchParams.get('chemin')).toBe('/');
+  });
+});
+
+describe('durée de connexion (§94)', () => {
+  it('clients de HailandX : 6 mois ; autres applications : 30 jours', () => {
+    expect(inactiviteMax('hailandx')).toBe(INACTIVITE_CLIENT_MS);
+    expect(INACTIVITE_CLIENT_MS).toBe(180 * 24 * 3600 * 1000);
+    for (const app of ['vendeur', 'flotte', 'console', 'navigationx'] as const) expect(inactiviteMax(app)).toBe(INACTIVITE_MAX_MS);
+    const now = Date.now();
+    expect(inactiviteDepassee(now - 90 * 24 * 3600 * 1000, now, inactiviteMax('hailandx'))).toBe(false);
+    expect(inactiviteDepassee(now - 90 * 24 * 3600 * 1000, now, inactiviteMax('vendeur'))).toBe(true);
   });
 });
