@@ -81,7 +81,8 @@ export async function notifyBuyerOfOrder(sb: SupabaseClient, orderId: string, cf
 }
 
 /** Code de connexion (crochet « Send SMS » de Supabase, §75) : un SMS, alphabet GSM. */
-export const otpText = (otp: string) => `HailandX : votre code de connexion est ${otp}. Ne le donnez a personne, meme a Hailand.`;
+/** Code de connexion (phase 0 des comptes, 2026-12-02) : un seul SMS, alphabet GSM (« à » passe, « ê » non : il couperait le SMS en deux). */
+export const otpText = (otp: string) => `Hailand : votre code est ${otp}. Ne le donnez à personne, Hailand ne vous le demandera jamais.`;
 
 export type SmsResult = { ok: true; ref: string; via: 'passerelle' | 'twilio' } | { ok: false; error: string };
 
