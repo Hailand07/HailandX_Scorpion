@@ -19,7 +19,7 @@ const vueDuCiel = (a: Adresse) =>
 /**
  * « Mes adresses » (§85, lot 4) : chaque adresse du compte en grand — son nom, son quartier, son Hailand Code, la photo de la façade
  * prise par le livreur et la vue du ciel. Depuis §82, le client n'ajoute plus d'adresse sur une carte : à la commande, il choisit
- * « Un autre endroit », le livreur l'appelle pour les indications, puis enregistre la porte ; l'adresse apparaît ici une fois vérifiée.
+ * « Nouvelle adresse », le livreur l'appelle pour les indications, puis enregistre la porte ; l'adresse apparaît ici une fois vérifiée.
  */
 export default function MesAdressesPage() {
   const session = useSession();
@@ -61,7 +61,7 @@ export default function MesAdressesPage() {
           <>
             {list.map((a) => <Carte key={a.id} a={a} photo={photos[a.id] ?? null} />)}
             <p className="rounded-[20px] bg-card px-4 py-3.5 text-[15px] font-semibold leading-snug text-muted">
-              <span className="font-extrabold text-ink">Une nouvelle adresse ?</span> À la commande, choisissez « Un autre endroit » : le livreur vous appelle, puis l’enregistre.
+              <span className="font-extrabold text-ink">Une nouvelle adresse ?</span> À la commande, choisissez « Nouvelle adresse » : le livreur vous appelle, puis l’enregistre.
             </p>
           </>
         )}

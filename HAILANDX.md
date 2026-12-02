@@ -645,6 +645,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §86 : migration `2026-12-12_sms_adresse.sql` appliquée en production avec l'accord du fondateur (fonction identique au dépôt, droits vérifiés). |
 | 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client ; petit et discret (gris, à la demande du fondateur). |
 | 2026-12-01 | §87 : nouveau chargement des pages (7 losanges citron qui glissent, « taquin »), refait en CSS d'après l'animation Lottie du fondateur ; copié dans NavigationX et HailandMap. |
+| 2026-12-02 | §88 : la commande repasse à 3 étapes (Panier, Livraison, Paiement) ; page « Livraison » dédiée (adresses du compte ou nouvelle adresse, téléphone, frais et créneau), textes revus ; Paiement rappelle la livraison en une ligne. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1841,3 +1842,16 @@ Le fondateur trouvait le chargement « HX » (§39) trop moche et a fourni une a
 - Propriétés d'animation écrites une par une : le raccourci `animation: 1.6s infinite both` était mal réécrit par la minification (durée 0 s, un seul losange visible).
 - Même chargement dans NavigationX (`src/ui/Chargement.tsx`, `index.css`) et HailandMap (`src/components/Chargement.tsx`, `index.css`).
 - Vérifié : TypeScript des trois dépôts ; capture et vidéo sur la page « Mes adresses » en chargement.
+
+## 88. La commande repasse à 3 étapes : « Livraison » a sa propre page (2026-12-01) — ✅ code ; ✅ écrans validés par le fondateur
+
+Demande du fondateur : « l'étape adresse doit être entière, seule dans une page », et les phrases d'explication de §82 (« Vous êtes à… », « Seulement cette fois… », « Changer d'adresse », « Un autre endroit ») n'étaient pas professionnelles. Le principe de §82 reste : pour une nouvelle adresse, le livreur appelle le client pour trouver sa porte, puis la relève (§83–§84).
+
+- **Étapes** : Panier → **Livraison** (`/commande`) → Paiement (`/commande/paiement`) ; `OrderSteps` à 3 barres.
+- **Livraison** (`app/commande/page.tsx`), deux rubriques :
+  - **Adresse** : les adresses du compte en cartes à choisir (nom, quartier · commune, Hailand Code, badge « Certifiée » au niveau 3), puis « Nouvelle adresse » ; sans adresse, directement la nouvelle adresse. Nouvelle adresse : « Position actuelle » (quartier en grand, commune dessous, lue en silence) avec « Modifier » → recherche « Quartier de livraison » ; position refusée → la recherche s'ouvre d'elle-même. Une seule ligne d'information : « Le livreur vous appellera pour trouver votre porte. »
+  - **Contact** : « Téléphone » (celui du compte, « Modifier » pour cette commande).
+  - En bas : frais de livraison et créneau (« Livré aujourd'hui entre 14 h et 18 h »), « Continuer » (grisé tant que rien n'est choisi ; zone non desservie : « Livraison indisponible à … pour le moment »).
+- Le choix est gardé pour l'onglet (`lib/livraison.ts`, `sessionStorage`) ; **Paiement** le rappelle en une ligne (« Livraison · Kipé · Ratoma · téléphone », « Modifier » → Livraison) et renvoie à Livraison s'il manque. Le point « à guider par appel » n'est toujours créé qu'au moment de commander (`fn_point_appel`).
+- Vocabulaire unifié : « Modifier » partout, « Nouvelle adresse » (aussi dans « Mes adresses »), séparateur « · ».
+- Base : rien ne change. Vérifié : TypeScript, tests, captures téléphone (première commande, adresses du compte, nouvelle adresse, recherche du quartier, position refusée, paiement).
