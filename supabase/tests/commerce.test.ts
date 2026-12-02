@@ -343,19 +343,53 @@ describe('litiges : signalement par l’acheteur, décision de l’équipe', () 
   it('seul l’acheteur signale un problème, une seule fois, sur un colis en route ou remis depuis moins de 48 h', async () => {
     expect(await as(db, U.acheteur2, () => refused(db.query(`select fn_open_dispute($1, 'non_recu')`, [parcelId])))).toMatch(/seul l'acheteur/);
     expect(await as(db, U.vendeur, () => refused(db.query(`select fn_open_dispute($1, 'non_recu')`, [parcelId])))).toMatch(/seul l'acheteur/);
-    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'inconnu')`, [parcelId])))).toMatch(/check|violates/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'inconnu')`, [parcelId])))).toMatch(/MOTIF_APRES_REMISE/);
+    // §93 : après la remise, l'article et 1 à 3 photos sont obligatoires ; « abîmé » ne se signale plus (refusé à la porte).
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'endommage')`, [parcelId])))).toMatch(/MOTIF_APRES_REMISE/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'ne_fonctionne_pas')`, [parcelId])))).toMatch(/ARTICLE_REQUIS/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1)) from parcels p where p.id = $1`, [parcelId])))).toMatch(/PHOTOS_REQUISES/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1), array['autre/chemin/photo.jpg']) from parcels p where p.id = $1`, [parcelId])))).toMatch(/photo invalide/);
     relBefore = Number((await one<{ reliability: string }>('select reliability from shop_scores where shop_id = $1', [shopId])).reliability);
-    disputeId = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>(`select fn_open_dispute($1, 'endommage', 'Le pagne est déchiré')`, [parcelId]))).fn_open_dispute;
+    disputeId = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', 'La fermeture éclair est cassée', (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [parcelId]))).fn_open_dispute;
+    expect(await one('select reason, cardinality(photos) n, order_item_id is not null article from disputes where id = $1', [disputeId])).toEqual({ reason: 'ne_fonctionne_pas', n: 1, article: true });
     expect((await one<{ status: string }>('select status from parcels where id = $1', [parcelId])).status).toBe('litige');
-    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'autre')`, [parcelId])))).toMatch(/déjà ouvert|n'est plus|en route ou remis/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'autre')`, [parcelId])))).toMatch(/déjà signalé|déjà ouvert|n'est plus|en route ou remis/);
   });
 
   it('un colis remis depuis plus de 48 h ne peut plus être signalé ; un colis non livré non plus', async () => {
     const o = await as(db, U.acheteur, async () => (await one<{ fn_place_order: string }>('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offerId, variant_id: variantId, qty: 1 }]), buyerDecl, '+224 620 00 00 00', 'livraison'])).fn_place_order);
     const p = (await one<{ id: string }>('select id from parcels where order_id = $1', [o])).id;
     expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'non_recu')`, [p])))).toMatch(/en route ou remis/);
+    // §93 : la garantie est figée sur l'article à la commande (48 h par défaut) ; passé ce délai, plus rien.
+    expect((await one<{ h: number }>('select garantie_heures h from order_items where parcel_id = $1', [p])).h).toBe(48);
     await db.exec(`update parcels set status = 'remis', delivered_at = now() - interval '49 hours' where id = '${p}'`);
-    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute($1, 'non_recu')`, [p])))).toMatch(/48 h/);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [p])))).toMatch(/GARANTIE_TERMINEE/);
+    // Un produit sans garantie (réglé à « aucune ») : rien à signaler après la remise, même tout de suite.
+    await db.exec(`update order_items set garantie_heures = 0 where parcel_id = '${p}'; update parcels set delivered_at = now() where id = '${p}'`);
+    expect(await as(db, U.acheteur, () => refused(db.query(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [p])))).toMatch(/GARANTIE_AUCUNE/);
+  });
+
+  it('garanties (§93) : réglées par l’équipe seule (journal), produit avant catégorie, figées à la commande', async () => {
+    const prod = { product_id: (await one<{ product_id: string }>('select product_id from offers where id = $1', [offerId])).product_id, category_id: 'test-garantie' };
+    await db.exec(`insert into categories (id, name, position) values ('test-garantie', 'Test garantie', 99) on conflict do nothing; update catalog_products set category_id = 'test-garantie' where id = '${prod.product_id}'; update offer_variants set stock = stock + 5 where id = '${variantId}'`);
+    expect(await as(db, U.vendeur2, () => refused(db.query('select fn_console_garantie_categorie($1, 1, false)', [prod.category_id])))).toMatch(/réservé à l'équipe/);
+    expect(await as(db, U.admin, () => refused(db.query('select fn_console_garantie_categorie($1, 5, false)', [prod.category_id])))).toMatch(/durée non prévue/);
+    await as(db, U.admin, () => db.query('select fn_console_garantie_categorie($1, 24, true)', [prod.category_id]));
+    expect(await as(db, 'anon', () => one('select * from fn_garantie_produit($1)', [prod.product_id]))).toEqual({ heures: 24, non_ouvert: true });
+    await as(db, U.admin, () => db.query('select fn_console_garantie_produit($1, 1, false)', [prod.product_id]));
+    expect(await one('select * from fn_garantie_produit($1)', [prod.product_id])).toEqual({ heures: 1, non_ouvert: false });
+    const o = await as(db, U.acheteur, async () => (await one<{ fn_place_order: string }>('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offerId, variant_id: variantId, qty: 1 }]), buyerDecl, '+224 620 00 00 00', 'livraison'])).fn_place_order);
+    const p = (await one<{ id: string }>('select id from parcels where order_id = $1', [o])).id;
+    // Le réglage change ensuite : la commande garde 1 h.
+    await as(db, U.admin, () => db.query('select fn_console_garantie_produit($1, null, null)', [prod.product_id]));
+    expect(await one('select garantie_heures h, garantie_non_ouvert n from order_items where parcel_id = $1', [p])).toEqual({ h: 1, n: false });
+    await db.exec(`update parcels set status = 'remis', delivered_at = now() - interval '30 minutes' where id = '${p}'`);
+    const g = await as(db, U.acheteur, () => one<{ heures: number; fin: string }>('select heures, fin from fn_garantie_articles($1)', [p]));
+    expect(g.heures).toBe(1);
+    expect(Date.parse(g.fin) - Date.now()).toBeGreaterThan(25 * 60e3);
+    expect(await as(db, U.acheteur2, () => refused(db.query('select * from fn_garantie_articles($1)', [p])))).toMatch(/introuvable/);
+    expect((await one<{ n: number }>(`select count(*)::int n from console_journal where action in ('garantie_categorie', 'garantie_produit')`)).n).toBe(3);
+    await as(db, U.admin, () => db.query('select fn_console_garantie_categorie($1, null, false)', [prod.category_id]));
   });
 
   it('lecture : acheteur, vendeur de la boutique et équipe voient le litige ; un autre vendeur ou acheteur non ; aucune écriture directe', async () => {

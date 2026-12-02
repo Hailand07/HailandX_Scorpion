@@ -3,7 +3,7 @@ import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppMark, Chargement } from '@hailandx/ui';
 import { browserClient, useSession } from '@hailandx/kit';
-import { ANNULATION_TEXTE, formatGnf, jourTexte, RETOUR_HEURES } from '@hailandx/commerce';
+import { ANNULATION_TEXTE, formatGnf, jourTexte } from '@hailandx/commerce';
 import { groupLines } from '@/lib/orderLines';
 
 interface Order { id: string; total_gnf: number; subtotal_gnf: number; delivery_fee_gnf: number; payment_method: string; payment_status: string; created_at: string; delivery_declaration_id: string }
@@ -94,7 +94,7 @@ export default function Recu({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex flex-col gap-1.5 rounded-2xl bg-bg px-4 py-3 text-[12px] font-medium leading-snug text-muted">
         <p><b className="text-ink">Remise :</b> le colis n’est remis qu’à vous, contre votre code à 4 chiffres (dans le suivi de la commande), avec une photo de remise.</p>
         <p><b className="text-ink">Annulation :</b> {ANNULATION_TEXTE}</p>
-        <p><b className="text-ink">Retour :</b> dans les {RETOUR_HEURES} h après la remise, avec une photo et le motif ; l’équipe Hailand tranche. Certains produits ne se retournent pas (alimentation, santé, sous-vêtements, cosmétique ouvert).</p>
+        <p><b className="text-ink">Garantie :</b> le produit se vérifie à la porte, avant de donner le code. Ensuite, selon la garantie de chaque produit (indiquée sur sa fiche) : signalement avec photos dans l’application, l’équipe Hailand tranche.</p>
       </section>
       <p className="text-center text-[11.5px] font-semibold text-muted">HailandX · Hailand, Conakry (Guinée)</p>
     </main>

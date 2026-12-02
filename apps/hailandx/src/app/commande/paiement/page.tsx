@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Chargement } from '@hailandx/ui';
-import { formatGnf, normalizeGnPhone, normalizePromoCode, RETOUR_HEURES } from '@hailandx/commerce';
+import { formatGnf, normalizeGnPhone, normalizePromoCode } from '@hailandx/commerce';
 import { aUnNom, browserClient, Icon, useSession } from '@hailandx/kit';
 import { cartSubtotal, clearCart, useCart } from '@/lib/cart';
 import { OrderSteps } from '@/components/OrderSteps';
@@ -200,7 +200,7 @@ function Paiement() {
           <ul aria-label="Nos garanties" className="flex flex-col gap-2.5 pt-1">
             <Garantie icon="shield" titre="Paiement protégé" texte={pay === 'livraison' ? 'Vous payez seulement quand vous avez le colis.' : 'L’argent reste bloqué jusqu’à la remise.'} />
             <Garantie icon="clock" titre="Annulation" texte="Gratuite tant qu’aucun livreur n’est parti." />
-            <Garantie icon="refresh" titre="Retour" texte={`Possible ${RETOUR_HEURES} h après la remise, avec une photo.`} />
+            <Garantie icon="refresh" titre="Garantie" texte="Vérifiez le produit à la porte ; ensuite, selon la garantie indiquée sur sa fiche." />
           </ul>
         </section>
         {error && <p role="alert" className="rounded-[22px] bg-[#fde8e4] px-4 py-3.5 text-[15px] font-semibold text-[#8a2a1c]">{error}</p>}

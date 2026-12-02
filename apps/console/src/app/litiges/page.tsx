@@ -1,13 +1,12 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { ago, formatGnf } from '@hailandx/commerce';
-import { DisputeThread, ProofPhoto } from '@hailandx/kit';
+import { DisputeThread, LitigePreuves, motifLitige } from '@hailandx/kit';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
 
 interface Dispute { id: string; parcel_id: string; reason: string; details: string | null; created_at: string; parcels: { subtotal_gnf: number; delivery_fee_gnf: number; shops: { name: string } | null } | null }
 interface Report { id: string; reason: string; details: string | null; created_at: string; reviews: { rating: number; comment: string | null } | null; shops: { name: string } | null }
 interface Question { id: string; question: string; answer: string | null; hidden: boolean; created_at: string; catalog_products: { name: string } | null; shops: { name: string } | null }
-const REASON: Record<string, string> = { non_recu: 'Colis non reçu', endommage: 'Produit abîmé', different: 'Produit différent', autre: 'Autre problème' };
 const REVIEW_REASON: Record<string, string> = { faux: 'Avis sans commande', injurieux: 'Propos injurieux', hors_sujet: 'Hors sujet', autre: 'Autre' };
 
 /** Litiges (acheteur ↔ vendeur ↔ livreur), avis signalés par les vendeurs, et questions publiques des fiches produit (HAILANDX.md §35). */
@@ -57,15 +56,15 @@ export default function DisputesPage() {
       <h2 className="font-display text-[18px] font-semibold">Litiges ouverts{disputes ? ` · ${disputes.length}` : ''}</h2>
       {disputes?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun litige ouvert.</p>}
       {disputes?.map((d) => (
-        <Panel key={d.id} label={`Litige : ${REASON[d.reason] ?? d.reason}`} className="grid gap-4 p-5 xl:grid-cols-[1fr_380px]">
+        <Panel key={d.id} label={`Litige : ${motifLitige(d.reason)}`} className="grid gap-4 p-5 xl:grid-cols-[1fr_380px]">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-[18px] font-semibold">{REASON[d.reason] ?? d.reason}</span>
+              <span className="font-display text-[18px] font-semibold">{motifLitige(d.reason)}</span>
               <span className="rounded-full bg-sand px-2.5 py-1 text-[12px] font-extrabold">{d.parcels?.shops?.name ?? 'Boutique'}</span>
             </div>
             <p className="text-[12.5px] font-bold text-muted">Ouvert {ago(d.created_at)}{d.parcels ? ` · articles ${formatGnf(d.parcels.subtotal_gnf)} + livraison ${formatGnf(d.parcels.delivery_fee_gnf)}` : ''}</p>
             {d.details && <p className="rounded-[14px] bg-[#faf9f5] px-3.5 py-3 text-[13.5px] font-semibold">L’acheteur : « {d.details} »</p>}
-            <ProofPhoto parcelId={d.parcel_id} />
+            <LitigePreuves parcelId={d.parcel_id} disputeId={d.id} />
             <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Note de décision (facultative, gardée au journal ; pour l’expliquer aux parties, écrivez-leur dans les échanges)
               <textarea rows={2} maxLength={500} value={notes[d.id] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [d.id]: e.target.value }))} className="rounded-[14px] border border-line px-3 py-2.5 text-[14px] font-semibold outline-none focus:border-blue" />
             </label>

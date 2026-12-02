@@ -120,7 +120,7 @@ describe('A5 + A10 : remise, solde du vendeur, espèces du livreur', () => {
 
 describe('A2 + A7 : litige, liens du vendeur, remboursement partiel', () => {
   it('les notifications du litige arrivent dans HailandX Vendeur (vendeur) et la Console (équipe)', async () => {
-    const id = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>('select fn_open_dispute($1, $2, $3)', [delivered.id, 'endommage', 'Un pagne est déchiré']))).fn_open_dispute;
+    const id = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', 'Un pagne est déchiré', (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [delivered.id]))).fn_open_dispute;
     await as(db, U.acheteur, () => db.query('select fn_dispute_post($1, $2)', [id, 'Photo envoyée']));
     const seller = (await notes(U.vendeur)).filter((x) => x.kind === 'litige' && x.link !== '/console/litiges'); // (le vendeur du test est aussi de l'équipe)
     expect(seller.length).toBeGreaterThanOrEqual(2);
