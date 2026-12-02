@@ -653,6 +653,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §93 : garantie réglable par catégorie et par produit (Console → Garanties), figée à la commande ; signalement après remise limité à 3 motifs, un article, 1 à 3 photos, pendant la garantie ; preuves livreur/client côte à côte ; migration `2026-12-15_garanties.sql` appliquée par le fondateur (vérifiée). |
 | 2026-12-02 | §94 : plan des comptes validé ; phase 0 : texte du code de connexion par SMS ; réglages Supabase listés (jeton du fondateur requis) ; le numéro du fondateur est un numéro d'essai de Supabase. |
 | 2026-12-02 | §94 : réglages Supabase faits par le fondateur ; essai réel du code SMS réussi (crochet appelé, SMS reçu). |
+| 2026-12-02 | §94 réécrit : **plan de référence des comptes** (phases 0 à 4, 3 décisions), noté en entier à la demande du fondateur ; secours Twilio reporté. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1912,10 +1913,42 @@ Décisions du fondateur : le client **vérifie le produit à la porte** (§91) ;
 - Fiche produit, paiement et reçu affichent la garantie réelle du produit.
 - 💡 Reste du plan anti-fraude (étape 4) : remboursement seulement après retour du produit, historique des litiges par client dans la Console, paiement à la livraison coupé au-delà d'un seuil.
 
-## 94. Comptes et connexion, phase 0 : le socle du code par SMS (2026-12-02) — ✅ texte du SMS ; ✅ réglages Supabase (fondateur) ; ✅ essai réel réussi
+## 94. Comptes et connexion : plan de référence (validé par le fondateur le 2026-12-02)
 
-Plan validé par le fondateur (remise à plat des comptes, à la manière d'Uber, Wave, Shopify) : **clients** = numéro + code SMS, sans mot de passe, session longue ; **vendeurs et livreurs** = code SMS + code secret à 4 chiffres (ouverture, actions d'argent, nouveau téléphone), contrôlé par la base ; **équipe** (Console, HailandMap) = code SMS + code secret à chaque connexion, déconnexion après 30 min ; comptes existants : vérification du numéro à la prochaine connexion ; nouvelle page de connexion. Décisions à prendre : code secret à l'ouverture, durée de transition des mots de passe, SMS « nouvelle connexion ».
+> **Plan de référence** des comptes HailandX (clients, vendeurs, livreurs, équipe), noté ici à la demande du fondateur pour ne plus le perdre. Pour chaque phase : écrans → validation du fondateur → code et tests → accord du fondateur pour la base → mise en ligne. Ordre : phase 0, puis phase 1 (la plus visible).
 
-- **Constaté** : connexion par téléphone activée ; secret du crochet « Send SMS » présent dans Vercel ; le code part par la passerelle Android du fondateur (`/api/auth/sms`), **pas de secours Twilio** (non configurable pour l'instant, décision du fondateur). Le numéro du fondateur est un **numéro d'essai** de Supabase (code fixe, aucun SMS envoyé) : l'essai réel se fera sur un autre numéro. **Essai réel (2026-12-02)** sur un autre numéro du fondateur : Supabase a appelé `/api/auth/sms` (« Hook ran successfully ») et le SMS est arrivé ; l'essai a créé un compte vide pour ce numéro.
-- **Texte du code** (`otpText`) : « Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais. » (un seul SMS : « ê » est hors alphabet GSM, « à » passe).
-- **Réglages Supabase à faire** (Authentication) : code à 6 chiffres, valable 300 s, 30 s entre deux codes pour un numéro, plafond d'envois par heure ; crochet « Send SMS » actif vers `https://<HailandX>/api/auth/sms`. L'API d'administration demande un jeton du fondateur.
+### Phase 0 — le socle (avant tout le reste) — ✅ faite, sauf le secours
+- ✅ **Vrai SMS de connexion** : le code part par la passerelle Android du fondateur (`/api/auth/sms`, crochet « Send SMS » de Supabase). **Essai réel réussi le 2026-12-02** (Supabase : « Hook ran successfully », SMS reçu ; l'essai a créé un compte vide pour ce numéro). Le numéro principal du fondateur est un numéro d'essai de Supabase (code fixe, aucun SMS).
+- ⏸️ **Secours** (Twilio ou autre fournisseur, qui prend le relais si le téléphone passerelle tombe en panne) : aucune clé Twilio dans Vercel ; **reporté, décision du fondateur** (pas configurable pour l'instant). ⚠️ Tant qu'il manque, une panne du téléphone passerelle empêche toute connexion par code.
+- ✅ **Réglages Supabase** (faits par le fondateur) : code à 6 chiffres, valable 5 minutes, au plus 3 codes par numéro et par heure, 30 secondes avant de pouvoir en redemander un.
+- ✅ **Texte du SMS** (`otpText`) : « Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais. » Le plan disait « pas même à Hailand » : « ê » n'est pas dans l'alphabet GSM des SMS, le message serait coupé en 2 SMS (payés 2 fois) ; même sens, un seul SMS.
+
+### Phase 1 — les clients (HailandX), sans mot de passe — ⏳ prochaine
+- **Nouvelle page de connexion**, dans le style de l'écran d'accueil au sourire, en 3 écrans très simples :
+  1. **« Votre numéro »** : un grand champ, +224 déjà rempli, bouton « Recevoir mon code ».
+  2. **« Le code »** : 6 cases ; sur Android, le code se remplit tout seul à l'arrivée du SMS ; « Renvoyer dans 30 s », « Changer de numéro », avertissement « Ne donnez jamais ce code ».
+  3. **Nouveau compte seulement** : prénom et nom, une seule fois. Un client qui a déjà un compte entre directement.
+- **Le même parcours s'ouvre dans le panier** quand le client commande sans être connecté : le numéro est toujours vérifié avant la première commande.
+- **Retiré côté client** : onglets mot de passe, « Mot de passe oublié », rappel « Choisissez un mot de passe », « Mot de passe et e-mail » (remplacé par « E-mail (facultatif) »).
+- Le client **reste connecté des mois** ; le code est redemandé seulement sur un nouveau téléphone.
+
+### Phase 2 — vendeurs et livreurs : code SMS + code secret à 4 chiffres
+- Première connexion : code SMS, puis « Choisissez votre code secret » (4 chiffres, tapés deux fois).
+- Code secret demandé : à l'ouverture après 15 minutes sans utiliser l'application (décision 1) ; avant chaque action d'argent (retrait, versement, espèces) ; sur un nouveau téléphone.
+- 5 erreurs → blocage 15 minutes. « Code secret oublié » → code SMS, puis nouveau code secret.
+- **Contrôlé par la base**, pas seulement par l'écran : actions d'argent refusées sans code secret validé dans les 10 dernières minutes. Code enregistré chiffré, illisible même par l'équipe.
+- SMS « Nouvelle connexion à votre compte » sur un nouveau téléphone (décision 3).
+
+### Phase 3 — l'équipe (Console et HailandMap)
+- Code SMS et code secret à chaque connexion ; déconnexion automatique après 30 minutes sans activité ; chaque connexion inscrite au Journal.
+
+### Phase 4 — le ménage
+- Comptes existants : à la prochaine connexion, vérification du numéro par code SMS une fois ; le mot de passe reste possible quelque temps par un petit lien discret, puis disparaît (décision 2).
+- Supprimer ce qui ne sert plus : « Mot de passe oublié », dépendance à l'envoi d'e-mails.
+- NavigationX (déjà au code SMS) aligné sur les mêmes écrans ; HailandMap passe au code SMS + code secret, comme l'équipe.
+- Console « SMS » : affiche aussi les codes de connexion envoyés et ceux qui ont échoué, pour repérer une panne tout de suite.
+
+### Trois décisions à prendre (fondateur)
+1. Code secret **à l'ouverture après 15 minutes** pour vendeurs et livreurs (comme Wave), ou seulement pour les actions d'argent ?
+2. Comptes existants avec mot de passe : **30 jours de transition**, ou code SMS tout de suite ?
+3. SMS « Nouvelle connexion » : seulement vendeurs, livreurs et équipe (moins de SMS à payer), ou aussi les clients ?
