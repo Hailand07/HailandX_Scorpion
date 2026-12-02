@@ -2,7 +2,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Animation, Badge, QrScanner, Chargement } from '@hailandx/ui';
-import { BackHeader, browserClient, DisputeThread, Icon, mediaUrl, ProofPhoto, RappelMotDePasse, useSession } from '@hailandx/kit';
+import { BackHeader, browserClient, CameraDirecte, DisputeThread, Icon, mediaUrl, ProofPhoto, RappelMotDePasse, shrinkImage, useSession } from '@hailandx/kit';
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
@@ -327,7 +327,22 @@ function Review({ parcel, onDone }: { parcel: string; onDone: () => void }) {
   );
 }
 
-const REASONS: [string, string][] = [['non_recu', 'Je n’ai pas reçu le colis'], ['endommage', 'Le produit est abîmé'], ['different', 'Ce n’est pas ce que j’ai commandé'], ['autre', 'Autre problème']];
+/** Motifs (§93) : en route, seulement « non reçu » ; après la remise, ce que la vérification à la porte ne pouvait pas montrer. */
+const MOTIFS_REMIS: [string, string][] = [['ne_fonctionne_pas', 'Il ne fonctionne pas'], ['non_conforme', 'Ce n’est pas ce que j’ai commandé'], ['piece_manquante', 'Il manque une pièce']];
+const ERREURS: [RegExp, string][] = [
+  [/GARANTIE_TERMINEE/, 'La garantie de ce produit est terminée.'],
+  [/GARANTIE_AUCUNE/, 'Ce produit n’a pas de garantie après la vérification à la porte.'],
+  [/PHOTOS_REQUISES/, 'Ajoutez 1 à 3 photos du produit.'],
+  [/ARTICLE_REQUIS/, 'Choisissez l’article concerné.'],
+  [/MOTIF_/, 'Choisissez un motif.'],
+];
+/** « 4 déc. à 14 h » (ou « 4 déc. à 14 h 30 »). */
+const quand = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.getHours()} h${d.getMinutes() ? ` ${String(d.getMinutes()).padStart(2, '0')}` : ''}`;
+};
+interface Garantie { item_id: string; name: string; heures: number; non_ouvert: boolean; fin: string | null }
+
 /** Décision du litige : remboursement total (colis annulé) ou partiel (le colis reste livré), ou livraison confirmée. */
 const resolutionText = (d: { resolution: string | null; refund_gnf: number | null }, status: string) =>
   d.resolution === 'acheteur'
@@ -336,29 +351,125 @@ const resolutionText = (d: { resolution: string | null; refund_gnf: number | nul
       : `Décision de l’équipe Hailand : en votre faveur. Remboursement partiel de ${formatGnf(d.refund_gnf ?? 0)} ; l’équipe vous contacte pour vous le remettre.`
     : 'Décision de l’équipe Hailand : la livraison est confirmée.';
 
-/** Signaler un problème (colis en route ou remis depuis moins de 48 h) ; suivi de la décision de l'équipe. */
+/**
+ * Signaler un problème (§93). En route : « Je n’ai pas reçu le colis ». Après la remise, pendant la garantie de l'article
+ * (réglée par catégorie et par produit, figée à la commande) : l'article, le motif, 1 à 3 photos prises dans l'application
+ * et une courte explication. Garantie terminée ou absente : on le dit, sans bouton. Puis le suivi de la décision de l'équipe.
+ */
 function Problem({ parcel, status, onDone }: { parcel: string; status: ParcelStatus; onDone: () => void }) {
   const sb = browserClient();
+  const session = useSession();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState('non_recu');
+  const [item, setItem] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  const [camera, setCamera] = useState(false);
+  const [repli, setRepli] = useState(false);
   const [details, setDetails] = useState('');
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [dispute, setDispute] = useState<{ id: string; status: string; resolution: string | null; refund_gnf: number | null } | null | undefined>(undefined);
+  const [garanties, setGaranties] = useState<Garantie[] | null>(null);
   useEffect(() => { sb?.from('disputes').select('id,status,resolution,refund_gnf').eq('parcel_id', parcel).maybeSingle().then(({ data }) => setDispute((data as { id: string; status: string; resolution: string | null; refund_gnf: number | null } | null) ?? null)); }, [sb, parcel, status]);
+  useEffect(() => { if (sb && status === 'remis') void sb.rpc('fn_garantie_articles', { p_parcel: parcel }).then(({ data }) => setGaranties((data as Garantie[] | null) ?? [])); }, [sb, parcel, status]);
+
   if (dispute === undefined) return null;
   if (dispute) {
     return <div className="flex flex-col gap-2"><p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-semibold">{dispute.status === 'ouvert' ? 'Problème signalé : l’équipe Hailand examine votre demande et vous recontacte.' : resolutionText(dispute, status)}</p><DisputeThread disputeId={dispute.id} open={dispute.status === 'ouvert'} mine="acheteur" /></div>;
   }
   if (status !== 'retire' && status !== 'remis') return null;
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="h-11 rounded-2xl border border-line text-[13.5px] font-bold">Signaler un problème</button>;
+  const enRoute = status === 'retire';
+  if (!enRoute && garanties === null) return null;
+  const now = Date.now();
+  const ouverts = (garanties ?? []).filter((g) => g.heures > 0 && g.fin && Date.parse(g.fin) > now);
+  if (!enRoute && ouverts.length === 0) {
+    const fin = (garanties ?? []).filter((g) => g.heures > 0 && g.fin).map((g) => g.fin!).sort().at(-1);
+    return <p className="rounded-2xl bg-bg px-4 py-3 text-[13.5px] font-semibold text-muted">{fin ? `Garantie terminée le ${quand(fin)}.` : 'Pas de retour après la vérification à la porte.'}</p>;
+  }
+  const limite = ouverts.map((g) => g.fin!).sort().at(-1);
+  const choisi = item ?? (ouverts.length === 1 ? ouverts[0]!.item_id : null);
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="h-11 rounded-2xl border border-line text-[13.5px] font-bold">Signaler un problème{limite ? ` · jusqu’au ${quand(limite)}` : ''}</button>;
+
+  const ajouter = (f: File) => setPhotos((l) => (l.length >= 3 ? l : [...l, { file: f, url: URL.createObjectURL(f) }]));
+  const pret = enRoute || (!!choisi && !!reason && photos.length >= 1);
+  async function envoyer() {
+    if (!sb || !session || !pret) return;
+    setBusy(true); setErr(null);
+    try {
+      const chemins: string[] = [];
+      for (const [i, ph] of photos.entries()) {
+        const blob = await shrinkImage(ph.file);
+        const chemin = `${session.user.id}/${parcel}/litige-${Date.now()}-${i + 1}.jpg`;
+        const up = await sb.storage.from('hx-preuves').upload(chemin, blob, { contentType: 'image/jpeg', cacheControl: '3600' });
+        if (up.error) throw new Error('Une photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.');
+        chemins.push(chemin);
+      }
+      const { error } = await sb.rpc('fn_open_dispute', enRoute
+        ? { p_parcel: parcel, p_reason: 'non_recu', p_details: details }
+        : { p_parcel: parcel, p_reason: reason, p_details: details, p_item: choisi, p_photos: chemins });
+      if (error) throw new Error(ERREURS.find(([r]) => r.test(error.message))?.[1] ?? error.message.replace(/^.*?:\s*/, ''));
+      onDone();
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Envoi impossible.'); }
+    setBusy(false);
+  }
+
   return (
-    <form className="flex flex-col gap-2 rounded-2xl border border-line-soft p-3" onSubmit={async (e) => { e.preventDefault(); setErr(null); const { error } = await sb!.rpc('fn_open_dispute', { p_parcel: parcel, p_reason: reason, p_details: details }); if (error) return setErr(error.message.replace(/^.*?:\s*/, '')); onDone(); }}>
-      <span className="text-[13px] font-extrabold">Quel est le problème ?</span>
-      <select value={reason} onChange={(e) => setReason(e.target.value)} className="h-12 rounded-2xl border border-line bg-card px-3 text-[15px]" aria-label="Problème">{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-      <textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={500} rows={2} placeholder="Expliquez en quelques mots (facultatif)" className="rounded-2xl border border-line bg-card px-3 py-2 text-[15px] outline-none" />
-      {err && <p role="alert" className="text-[12.5px] font-semibold text-[#8a2a1c]">{err}</p>}
-      <div className="flex gap-2"><button type="submit" className="h-11 flex-1 rounded-2xl bg-ink text-[14px] font-extrabold text-white">Envoyer</button><button type="button" onClick={() => setOpen(false)} className="h-11 rounded-2xl border border-line px-4 text-[13.5px] font-bold">Annuler</button></div>
-    </form>
+    <div className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-card p-4">
+      <span className="text-[16px] font-extrabold">Signaler un problème</span>
+      {enRoute ? (
+        <p className="text-[14px] font-semibold text-muted">Le colis est en route : vous pouvez signaler que vous ne l’avez pas reçu.</p>
+      ) : (
+        <>
+          {ouverts.length > 1 && (
+            <div role="radiogroup" aria-label="Article concerné" className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-extrabold text-muted">Article concerné</span>
+              {ouverts.map((g) => (
+                <button key={g.item_id} type="button" role="radio" aria-checked={choisi === g.item_id} onClick={() => setItem(g.item_id)}
+                  className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left ${choisi === g.item_id ? 'outline outline-2 -outline-offset-2 outline-blue' : 'outline outline-1 -outline-offset-1 outline-line'}`}>
+                  <span className="min-w-0 truncate text-[15px] font-bold">{g.name}</span>
+                  <span className="shrink-0 text-[12.5px] font-semibold text-muted">jusqu’au {quand(g.fin!)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {ouverts.find((g) => g.item_id === choisi)?.non_ouvert && <p className="rounded-2xl bg-amber-soft px-3.5 py-2.5 text-[13px] font-semibold">Repris seulement s’il n’a pas été ouvert ni essayé.</p>}
+          <div role="radiogroup" aria-label="Motif" className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-extrabold text-muted">Motif</span>
+            {MOTIFS_REMIS.map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={reason === v} onClick={() => setReason(v)}
+                className={`flex h-12 items-center rounded-2xl px-3.5 text-left text-[15px] font-bold ${reason === v ? 'outline outline-2 -outline-offset-2 outline-blue' : 'outline outline-1 -outline-offset-1 outline-line'}`}>{l}</button>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-extrabold text-muted">Photos du produit · {photos.length}/3</span>
+            <div className="flex flex-wrap gap-2">
+              {photos.map((ph, i) => (
+                <span key={ph.url} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ph.url} alt={`Photo ${i + 1}`} className="h-20 w-20 rounded-2xl object-cover" />
+                  <button type="button" aria-label={`Retirer la photo ${i + 1}`} onClick={() => setPhotos((l) => l.filter((x) => x !== ph))} className="absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white"><Icon name="close" size={14} stroke={2.6} /></button>
+                </span>
+              ))}
+              {photos.length < 3 && (repli ? (
+                <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line text-[12px] font-bold text-muted">
+                  <Icon name="camera" size={22} stroke={2} />Photo
+                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) ajouter(f); e.target.value = ''; }} />
+                </label>
+              ) : (
+                <button type="button" onClick={() => setCamera(true)} className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-line text-[12px] font-bold text-muted"><Icon name="camera" size={22} stroke={2} />Photo</button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+      <textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={500} rows={2} placeholder="Expliquez en quelques mots" className="rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-[15px] outline-none focus:border-blue" />
+      {err && <p role="alert" className="text-[13px] font-semibold text-[#8a2a1c]">{err}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => void envoyer()} disabled={!pret || busy} className="h-12 flex-1 rounded-2xl bg-ink text-[15px] font-extrabold text-white disabled:opacity-40">{busy ? 'Envoi…' : 'Envoyer'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-12 rounded-2xl border border-line px-4 text-[14px] font-bold">Annuler</button>
+      </div>
+      {camera && <CameraDirecte restantes={3 - photos.length} onPhoto={ajouter} onClose={() => setCamera(false)} onRepli={() => { setCamera(false); setRepli(true); }} />}
+    </div>
   );
 }
 

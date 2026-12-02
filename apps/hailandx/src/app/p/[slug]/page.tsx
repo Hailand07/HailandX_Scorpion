@@ -80,7 +80,7 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
   const points = readAttributes(p.attributes).points;
   const left = (p.variants ?? []).reduce((n, v) => n + Math.max(0, v.stock), 0);
   const stockText = p.inStock === false ? 'Rupture de stock' : left > 0 && left <= 5 ? `Plus que ${left} en stock` : 'En stock';
-  const [{ together: pairs, quartier }, win] = await Promise.all([extras(p.productId, shop.slug), fenetre()]);
+  const [{ together: pairs, quartier }, win, garantie] = await Promise.all([extras(p.productId, shop.slug), fenetre(), garantieDe(p.productId)]);
   const livraison = ficheLivraison(win);
   // Souvent achetés ensemble : seulement les produits de cette boutique.
   const together = pairs.flatMap((x) => { const o = cat.products.find((c) => c.productId === x.product_id && c.shopSlug === shop.slug); return o ? [{ ...o, orders: x.orders }] : []; });
@@ -135,6 +135,12 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
       )}
 
       <Rassurance />
+      {garantie && (
+        <p className="mx-[18px] flex items-center gap-2.5 rounded-2xl bg-bg px-4 py-3 text-[14.5px] font-bold">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5" /></svg>
+          {garantieTexte(garantie)}
+        </p>
+      )}
 
       {/* Livraison (§78) : quand, et combien. Rien d'autre. */}
       <section aria-label="Livraison" className="mx-[18px] flex flex-col gap-1 rounded-2xl bg-bg px-4 py-3">
@@ -231,3 +237,15 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
     </main>
   );
 }
+
+/** Garantie du produit (§93) : la sienne, sinon celle de sa catégorie, sinon 48 h ; réglée par l'équipe dans la Console. */
+async function garantieDe(productId: string | undefined): Promise<{ heures: number; non_ouvert: boolean } | null> {
+  const sb = serverClient();
+  if (!sb || !productId) return null;
+  const { data } = await sb.rpc('fn_garantie_produit', { p_product: productId });
+  return (data as { heures: number; non_ouvert: boolean }[] | null)?.[0] ?? null;
+}
+
+const garantieTexte = (g: { heures: number; non_ouvert: boolean }) =>
+  g.heures <= 0 ? 'Pas de retour après la vérification à la porte'
+    : `Garantie ${g.heures >= 168 ? `${g.heures / 24} jours` : `${g.heures} h`} après la remise${g.non_ouvert ? ', non ouvert' : ''}`;

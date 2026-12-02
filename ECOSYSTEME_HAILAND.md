@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 180** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 181** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,12 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-02 (révision 180).**
+**Dernière mise à jour de cette section : 2026-12-02 (révision 181).**
+
+- **Fait (2026-12-02, `HAILANDX.md` §93–§94)** : **garantie réglable par catégorie et par produit** (Console → Garanties ; aucune, 1 h, 24 h, 48 h, 7 jours ; « non ouvert seulement » ; figée à la commande) et **signalement après remise** limité à 3 motifs, un article, 1 à 3 photos, pendant la garantie ; preuves livreur et client côte à côte (Console, Vendeur).
+  - **Base partagée** : migration `2026-12-15_garanties.sql` ✅ **appliquée en production le 2026-12-02 par le fondateur** (éditeur SQL : la confirmation du connecteur Supabase ne lui parvenait pas), vérifiée (fonctions identiques au dépôt, droits). `BASE_DE_DONNEES.md` révision 58.
+  - **Comptes (§94)** : plan validé ; phase 0 faite (texte du code SMS, réglages Supabase par le fondateur, **essai réel réussi** : le code part par la passerelle Android du fondateur, pas de Twilio).
+  - **Prochaine étape** : phase 1 des comptes (nouvelle page de connexion / création de compte) ; 3 décisions à prendre (code secret à l'ouverture, transition des mots de passe, SMS « nouvelle connexion ») ; étape 4 anti-fraude.
 
 - **Fait / décidé (2026-12-02, `HAILANDX.md` §90–§91)** : « Mes commandes » refaite ; **vérification du produit à la porte** (le code vaut accord sur l'état visible ; photo du produit à la remise). SMS « en route » mis à jour (`2026-12-14_sms_verifier.sql`, ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 57).
   - **Décidé, à faire** : signalement avec photos et motifs limités ; **garantie réglable par catégorie et par produit** (aucune, 1 h, 24 h, 48 h…) ; remboursement après retour du produit ; historique des litiges par client et paiement à la livraison retiré au-delà d'un seuil. Chaque modification de base avec l'accord du fondateur.

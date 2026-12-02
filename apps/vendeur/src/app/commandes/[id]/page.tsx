@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { CANCEL_REASONS, formatGnf, type ParcelStatus, sellerNet } from '@hailandx/commerce';
-import { BackHeader, browserClient, DisputeThread, errText, Icon, mediaUrl, Notice, ProofPhoto, Screen } from '@hailandx/kit';
+import { BackHeader, browserClient, DisputeThread, errText, LitigePreuves, Icon, mediaUrl, Notice, ProofPhoto, Screen } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
 import { orderCode, payLabel, statusPill } from '@/lib/orders';
 import { Chargement } from '@hailandx/ui';
@@ -221,6 +221,7 @@ function SellerDispute({ parcel }: { parcel: string }) {
   return (
     <section className="flex flex-col gap-2">
       <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">Le client a signalé un problème. Expliquez votre version : l’équipe Hailand tranche.</p>
+      <LitigePreuves parcelId={parcel} disputeId={d.id} />
       <DisputeThread disputeId={d.id} open={d.status === 'ouvert'} mine="vendeur" />
     </section>
   );

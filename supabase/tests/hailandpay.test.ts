@@ -127,7 +127,7 @@ describe('annulations et litiges : retour immédiat dans le portefeuille', () =>
     const o = await order('hailandpay', 2);
     expect(await deliver(o.id)).toBe('remis');
     const shopBefore = await shopBal(); const buyerBefore = await bal(U.acheteur);
-    const d = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>('select fn_open_dispute($1, $2)', [o.id, 'endommage']))).fn_open_dispute;
+    const d = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [o.id]))).fn_open_dispute;
     await as(db, U.admin, () => db.query('select fn_resolve_dispute($1, $2, $3, $4)', [d, 'acheteur', 'un pagne abîmé', 100000]));
     expect(await bal(U.acheteur)).toBe(buyerBefore + 100000);
     expect(await shopBal()).toBe(shopBefore - 92000);
@@ -140,7 +140,7 @@ describe('annulations et litiges : retour immédiat dans le portefeuille', () =>
     expect(remis.body).toBe('1 104 000 Syli versés dans le portefeuille HailandPay de la boutique (commission Hailand déduite).');
     const stock = async () => n((await one<{ stock: number }>('select stock from offer_variants where id = $1', [variant])).stock);
     const s0 = await stock(); const shopBefore = await shopBal(); const buyerBefore = await bal(U.acheteur);
-    const d = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>('select fn_open_dispute($1, $2)', [o.id, 'endommage']))).fn_open_dispute;
+    const d = (await as(db, U.acheteur, () => one<{ fn_open_dispute: string }>(`select fn_open_dispute(p.id, 'ne_fonctionne_pas', null, (select id from order_items where parcel_id = p.id limit 1), array[auth.uid()::text || '/' || p.id || '/litige-1.jpg']) as fn_open_dispute from parcels p where p.id = $1`, [o.id]))).fn_open_dispute;
     expect(await as(db, U.admin, () => one<{ r: string }>('select fn_resolve_dispute($1, $2, $3) r', [d, 'acheteur', 'pagnes déchirés']))).toEqual({ r: 'annule' });
     expect(await bal(U.acheteur)).toBe(buyerBefore + o.subtotal_gnf + o.delivery_fee_gnf);
     expect(await shopBal()).toBe(shopBefore - 1104000 - o.delivery_fee_gnf);

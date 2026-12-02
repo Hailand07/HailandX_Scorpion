@@ -19,6 +19,7 @@ export * from './Notifications';
 export * from './NotificationBell';
 export * from './links';
 export * from './ProofPhoto';
+export * from './LitigePreuves';
 export * from './DisputeThread';
 export * from './account';
 export * from './passage';
