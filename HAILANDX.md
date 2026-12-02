@@ -649,6 +649,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §89 : carte d'adresse avec vue du ciel et façade à faire défiler, quartier en grand et Hailand Code (plus de « Domicile / Travail » côté client) ; adresse de livraison actuelle en premier, les autres repliées (Livraison et Mes adresses) ; « Livrer à un autre endroit » ; notification et SMS avec le quartier (migration `2026-12-13_sms_adresse_quartier.sql` appliquée, accord du fondateur). |
 | 2026-12-02 | §90 : « Mes commandes » refaite — en cours rangées par état (en route en grand avec le code et les étapes en points, puis problème, prête, en préparation en lignes compactes), repli selon l'urgence ; terminées par mois avec filtres et badges, avis discret. |
 | 2026-12-02 | §91 : vérification du produit à la porte (Flotte : vérification obligatoire, photo du produit, puis code) ; « à donner après avoir vérifié le produit » sous le code et dans le SMS « en route » (migration `2026-12-14_sms_verifier.sql` appliquée, accord du fondateur). Plan anti-fraude et garantie par catégorie notés. |
+| 2026-12-02 | §92 : « Mes commandes » en cours = une carte par commande (design de la carte « en route » de §90, sans « Le livreur arrive », « Code de remise », photos empilées), plus de répartition sauf « Problème signalé ». |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1887,3 +1888,12 @@ Question du fondateur : un client qui abîme lui-même le produit après la remi
 - **Flotte, remise** dans l'ordre : 1. « Le client vérifie le produit » (« Montrez-lui le produit, déballé si possible. Abîmé ou pas le bon : il le refuse ici, vous le rapportez. » ; bouton « Le client a vérifié le produit », obligatoire ; refus : « Le client refuse », existant) ; 2. **photo du produit remis** (le produit lui-même, base de comparaison en cas de litige) ; 3. code ; 4. espèces. Voix à l'arrivée : « Faites vérifier le produit, photographiez-le, puis demandez le code. » La case n'est pas enregistrée en base : la preuve reste la photo et le code.
 - **HailandX** : sous le code de remise, « À donner au livreur après avoir vérifié le produit » (commande et « Mes commandes »).
 - **SMS « colis en route »** (migration `2026-12-14_sms_verifier.sql`, `private.sms_enqueue` reprise, seul ce texte change) : « … Code de remise : 1234, à donner au livreur après avoir vérifié le produit. » (≤ 160 caractères, testé).
+
+## 92. « Mes commandes » : une carte par commande en cours (2026-12-02) — ✅ code ; ✅ validé par le fondateur
+
+Retour du fondateur sur §90 (« c'est compliqué ») : plus de répartition par état, sauf les colis signalés ; pour chaque commande en cours, **la carte « en route » de §90** (choisie par le fondateur), sans « Le livreur arrive ».
+
+- **Carte** (`CarteCommande`) : photos des articles — **empilées comme des cartes à jouer** quand il y en a plusieurs (3 au plus, en éventail) —, nom de l'article (« iPhone 17 + 4 ») et boutique, flèche vers le détail, parcours en points (Confirmée → Prête → En route → Remise), **« Code de remise »** en citron. Le détail complet est dans la commande.
+- Ordre : la plus avancée d'abord, puis la plus récente ; 12 à la fois, « Afficher plus ». Codes lus pour tous les colis en cours.
+- **Problème signalé** : seule section à part, en bas, en lignes blanches (photo, article, boutique, date).
+- Terminées : inchangé (§90).

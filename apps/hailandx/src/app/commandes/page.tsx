@@ -75,8 +75,8 @@ export default function OrdersPage() {
     const list = (o.data as unknown as Order[]) ?? [];
     setOrders(list);
     setReviewed(new Set(((r.data as { parcel_id: string }[]) ?? []).map((x) => x.parcel_id)));
-    // Le code ne sert qu'à la remise : on le lit seulement pour les colis en route.
-    const enRoute = list.filter((x) => isOrderActive(x.parcels.map((p) => p.status)) && etatDe(x) === 'route').flatMap((x) => x.parcels).filter((p) => !['remis', 'annule', 'litige'].includes(p.status));
+    // Le code de remise de chaque colis en cours (montré sur sa carte, §92).
+    const enRoute = list.filter((x) => isOrderActive(x.parcels.map((p) => p.status))).flatMap((x) => x.parcels).filter((p) => !['remis', 'annule', 'litige'].includes(p.status));
     const c: Record<string, string> = {};
     await Promise.all(enRoute.map(async (p) => { const res = await sb.rpc('fn_my_handover_code', { p_parcel: p.id }); if (typeof res.data === 'string') c[p.id] = res.data; }));
     setCodes(c);
@@ -115,32 +115,26 @@ export default function OrdersPage() {
 
           {orders && tab === 'cours' && (
             active.length === 0 ? <Vide texte="Aucune commande en cours." /> : (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
                 {(() => {
-                  // Dépliés d'office : « En route » et « Problème » (urgents). Les autres seulement s'il n'y a rien d'urgent
-                  // (le premier groupe non vide), ou s'ils sont courts (2 commandes au plus). Le reste se déplie au toucher.
-                  const groupes = ETATS.map((e) => ({ e, list: active.filter((o) => etatDe(o) === e.cle) })).filter((g) => g.list.length);
-                  const urgent = groupes.some((g) => g.e.cle === 'route' || g.e.cle === 'probleme');
-                  const premierCalme = groupes.find((g) => g.e.cle === 'pret' || g.e.cle === 'prepa')?.e.cle;
-                  return groupes.map(({ e, list: groupe }) => {
-                    const defaut = e.cle === 'route' || e.cle === 'probleme' || groupe.length <= 2 || (!urgent && e.cle === premierCalme);
-                    const open = ouvert[e.cle] ?? defaut;
-                    const n = voir[e.cle] ?? PAR_PAGE;
-                    return (
-                      <section key={e.cle} aria-label={e.titre} className="flex flex-col gap-2.5">
-                        <Entete open={open} onClick={() => basculer(e.cle, defaut)} point={e.ton.split(' ')[0]!} titre={e.titre} nombre={groupe.length}
-                          resume={`Dernière : ${jour(groupe[0]!.created_at).toLowerCase()}`} photos={groupe.slice(0, 3).map((o) => resume(o).photo)} />
-                        {open && (e.cle === 'route'
-                          ? groupe.map((o) => <EnRoute key={o.id} o={o} codes={codes} />)
-                          : <ul className="overflow-hidden rounded-[22px] bg-card">{groupe.slice(0, n).map((o, i) => <Ligne key={o.id} o={o} premiere={i === 0} droite={
-                            <span className="flex flex-col items-end gap-1.5">
-                              {e.cle !== 'probleme' && <Points index={orderStep(o.parcels.map((p) => p.status)).index} />}
-                              <span className="text-[13px] font-bold text-muted">{jour(o.created_at)}</span>
-                            </span>} />)}</ul>)}
-                        {open && e.cle !== 'route' && plus(e.cle, groupe.length)}
-                      </section>
-                    );
-                  });
+                  // §92 (demande du fondateur) : une seule liste de cartes compactes, la plus avancée d'abord ; seuls les colis
+                  // signalés sont mis à part.
+                  const etape = (o: Order) => orderStep(o.parcels.map((p) => p.status)).index;
+                  const normales = active.filter((o) => etatDe(o) !== 'probleme').sort((x, y) => etape(y) - etape(x) || y.created_at.localeCompare(x.created_at));
+                  const signalees = active.filter((o) => etatDe(o) === 'probleme');
+                  const n = voir.cours ?? PAR_PAGE;
+                  return (
+                    <>
+                      {normales.slice(0, n).map((o) => <CarteCommande key={o.id} o={o} codes={codes} />)}
+                      {plus('cours', normales.length)}
+                      {signalees.length > 0 && (
+                        <section aria-label="Problème signalé" className="flex flex-col gap-3 pt-3">
+                          <h2 className="flex items-center gap-2 px-1 text-[13px] font-extrabold uppercase tracking-[0.06em] text-muted"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#e0533d]" />Problème signalé · {signalees.length}</h2>
+                          <ul className="overflow-hidden rounded-[22px] bg-card">{signalees.map((o, i) => <Ligne key={o.id} o={o} premiere={i === 0} droite={<span className="text-[13px] font-bold text-muted">{jour(o.created_at)}</span>} />)}</ul>
+                        </section>
+                      )}
+                    </>
+                  );
                 })()}
               </div>
             )
@@ -206,30 +200,53 @@ export default function OrdersPage() {
   );
 }
 
-/** Colis en route : grande carte, avec le code à donner au livreur. */
-function EnRoute({ o, codes }: { o: Order; codes: Record<string, string> }) {
+/**
+ * Carte d'une commande en cours (§92 : le design de la carte « en route » de §90, choisi par le fondateur, pour toutes) :
+ * les photos des articles (empilées comme des cartes à jouer quand il y en a plusieurs), l'article et la boutique, la flèche
+ * vers le détail, le parcours en points, le « Code de remise ». Le détail complet est dans la commande.
+ */
+function CarteCommande({ o, codes }: { o: Order; codes: Record<string, string> }) {
   const r = resume(o);
+  const photos = groupLines(o.parcels.flatMap((p) => p.order_items).map((i) => ({ ...i, photo: mediaUrl(i.offers?.photo_paths?.[0]) }))).map((l) => l.photo);
   const live = o.parcels.filter((p) => codes[p.id]).map((p) => ({ shop: p.shops?.name ?? 'Colis', code: codes[p.id]! }));
   return (
     <Link href={`/commandes/${o.id}`} className="flex flex-col gap-4 rounded-[24px] bg-ink p-4 text-white">
       <div className="flex items-center gap-3">
-        {r.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={r.photo} alt="" className="h-14 w-14 shrink-0 rounded-[16px] object-cover" /> : <span className="h-14 w-14 shrink-0 rounded-[16px] bg-white/10" />}
+        <Pile photos={photos} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-[19px] font-semibold leading-tight">Le livreur arrive</span>
-          <span className="truncate text-[14px] font-semibold text-white/70">{r.nom} · {r.boutique}</span>
+          <span className="truncate font-display text-[19px] font-semibold leading-tight">{r.nom}</span>
+          <span className="truncate text-[14px] font-semibold text-white/70">{r.boutique}</span>
         </span>
         <Icon name="chevron" size={18} stroke={2.2} className="shrink-0 text-white/60" />
       </div>
       <Etapes index={orderStep(o.parcels.map((p) => p.status)).index} sombre />
       {live.length > 0 && (
         <div className="flex flex-col gap-0.5 rounded-[18px] bg-white/[0.08] px-4 py-3">
-          <span className="text-[13px] font-bold text-white/70">Code à donner après avoir vérifié le produit</span>
+          <span className="text-[13px] font-bold text-white/70">Code de remise</span>
           {live.length === 1
             ? <span className="font-display text-[28px] font-semibold tracking-[0.2em] text-lime">{live[0]!.code}</span>
             : live.map((c) => <span key={c.shop} className="truncate text-[15px] font-bold">{c.shop} : <b className="font-display tracking-[0.14em] text-lime">{c.code}</b></span>)}
         </div>
       )}
     </Link>
+  );
+}
+
+/** Photos des articles empilées comme des cartes à jouer (3 au plus) ; une seule photo s'affiche simplement. */
+function Pile({ photos }: { photos: (string | null)[] }) {
+  const pile = photos.slice(0, 3);
+  // Éventail : la première photo devant, les suivantes derrière, décalées vers la droite et inclinées.
+  const tour = ['', 'translate-x-[9px] rotate-[8deg]', 'translate-x-[18px] rotate-[16deg]'];
+  return (
+    <span aria-hidden="true" className="relative h-14 w-14 shrink-0" style={{ marginRight: (pile.length - 1) * 14 }}>
+      {pile.map((_, i) => i).reverse().map((i) => {
+        const src = pile[i];
+        const cls = `absolute inset-0 h-14 w-14 origin-bottom-left rounded-[16px] ${pile.length > 1 ? `shadow-[0_2px_8px_rgba(0,0,0,0.45)] ring-2 ring-ink ${tour[i]}` : ''}`;
+        return src
+          ? /* eslint-disable-next-line @next/next/no-img-element */ <img key={i} src={src} alt="" className={`${cls} bg-white object-cover`} />
+          : <span key={i} className={`${cls} flex items-center justify-center bg-[#2a2d38] text-white/50`}><Icon name="box" size={20} stroke={2} /></span>;
+      })}
+    </span>
   );
 }
 
@@ -272,14 +289,8 @@ function Etapes({ index, sombre = false }: { index: number; sombre?: boolean }) 
   );
 }
 
-/** Version courte, sur une ligne : 4 petits points (faits, en cours, à venir). */
-function Points({ index }: { index: number }) {
-  return (
-    <span aria-label={`Étape ${index + 1} sur 4`} className="flex items-center gap-1">
-      {ETAPES.map((nom, i) => <span key={nom} aria-hidden="true" className={`rounded-full ${i === index ? 'h-2.5 w-2.5 bg-blue' : i < index ? 'h-2 w-2 bg-blue/60' : 'h-2 w-2 bg-line'}`} />)}
-    </span>
-  );
-}
+
+
 
 /** En-tête d'un groupe, à toucher pour déplier ou replier ; replié, il résume le groupe (photos, nombre, dernière date). */
 function Entete({ open, onClick, point, titre, nombre, resume: texte, photos }: { open: boolean; onClick: () => void; point?: string; titre: string; nombre: number; resume: string; photos: (string | null)[] }) {
