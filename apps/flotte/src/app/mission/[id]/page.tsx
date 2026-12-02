@@ -61,6 +61,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const [scan, setScan] = useState(false);
   const [code, setCode] = useState('');
   const [shot, setShot] = useState<File | null>(null);
+  // §91 : le client vérifie le produit devant le livreur avant de donner son code (le code vaut accord sur l'état visible).
+  const [verifie, setVerifie] = useState(false);
   const [shotUrl, setShotUrl] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [done, setDone] = useState<{ cod: number; releve?: 'ok' | string } | null>(null);
@@ -159,7 +161,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
 
   // Arrivée : à moins de 50 m du point ou dans le contour du bâtiment.
   useEffect(() => {
-    if (mode === 'guidage' && near) { setMode('arrivee'); voice.say(`Vous êtes arrivé. ${leg === 'pickup' ? 'Scannez le QR du colis.' : 'Prenez la photo, puis demandez le code.'}`, true); }
+    if (mode === 'guidage' && near) { setMode('arrivee'); voice.say(`Vous êtes arrivé. ${leg === 'pickup' ? 'Scannez le QR du colis.' : 'Faites vérifier le produit, photographiez-le, puis demandez le code.'}`, true); }
   }, [mode, near, leg, voice]);
 
   function start() {
@@ -307,6 +309,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   if (!info || !target || !targetAt) return <main className="mx-auto max-w-md px-5 pt-6"><Chargement texte="Chargement de la mission" /></main>;
 
   const left = Math.max(0, MAX_HANDOVER_ATTEMPTS - info.handover_failures);
+  // Numéro de la première étape de remise : après le relevé de l'emplacement (2 étapes) pour une adresse « à guider par appel ».
+  const n0 = isAppel(info.dropoff) ? 3 : 1;
   const stopName = leg === 'pickup' ? info.pickup.name ?? 'la boutique' : `l’acheteur${info.dropoff.quartier ? ` · ${info.dropoff.quartier}` : ''}`;
   const Msg = msg && <p role={msg.tone === 'err' ? 'alert' : 'status'} className={`rounded-2xl px-4 py-3 text-[13.5px] font-semibold ${msg.tone === 'err' ? 'bg-[#3a1a1a] text-[#ffb4a8]' : 'bg-night text-lime'}`}>{msg.text}</p>;
   const sheet = SHEET;
@@ -458,17 +462,21 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                 </>)}
                 {info.dropoff.contact_phone && <a href={telHref(info.dropoff.contact_phone) ?? undefined} className={ghost}>{Ico.phone(18)}Appeler la personne sur place · {formatGnPhone(info.dropoff.contact_phone)}</a>}
                 <form onSubmit={handover} className="flex flex-col gap-3">
-                  <label htmlFor="code-remise" className="text-[13.5px] font-extrabold">{isAppel(info.dropoff) ? '3' : '1'}. Code à 4 chiffres donné par le client</label>
+                  {/* §91 : dans l'ordre vérification → photo du produit → code → espèces. */}
+                  <span className="text-[13.5px] font-extrabold">{n0}. Le client vérifie le produit</span>
+                  <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed">Montrez-lui le produit, déballé si possible. Abîmé ou pas le bon : il le refuse ici, vous le rapportez.</p>
+                  <button type="button" onClick={() => setVerifie((v) => !v)} aria-pressed={verifie} className={`${ghost} ${verifie ? 'border-lime text-lime' : ''}`}>{verifie ? '✓ Produit vérifié par le client' : 'Le client a vérifié le produit'}</button>
+                  <span className="text-[13.5px] font-extrabold">{n0 + 1}. Photo du produit remis</span>
+                  <label className={`${ghost} cursor-pointer ${shot ? 'border-lime text-lime' : ''}`}>
+                    {Ico.camera(20)}{shot ? 'Photo prise · la reprendre' : 'Photographier le produit'}
+                    <input type="file" accept="image/*" capture="environment" aria-label="Photo du produit remis" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setShot(f); setShotUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }} />
+                  </label>
+                  {shotUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={shotUrl} alt="Aperçu de la photo du produit remis" className="h-28 w-full shrink-0 rounded-2xl object-cover" />}
+                  <label htmlFor="code-remise" className="text-[13.5px] font-extrabold">{n0 + 2}. Code à 4 chiffres donné par le client</label>
                   <input id="code-remise" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="one-time-code" placeholder="• • • •" disabled={left === 0}
                     className={`h-[62px] shrink-0 rounded-[18px] border-[1.5px] bg-night text-center font-display text-[30px] font-bold tracking-[0.6em] outline-none focus:border-lime ${code.length === 4 ? 'border-lime' : 'border-night-line'}`} />
-                  <span className="text-[13.5px] font-extrabold">{isAppel(info.dropoff) ? '4' : '2'}. Photo du colis remis</span>
-                  <label className={`${ghost} cursor-pointer ${shot ? 'border-lime text-lime' : ''}`}>
-                    {Ico.camera(20)}{shot ? 'Photo prise · la reprendre' : 'Prendre la photo'}
-                    <input type="file" accept="image/*" capture="environment" aria-label="Photo de la remise" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setShot(f); setShotUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }} />
-                  </label>
-                  {shotUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={shotUrl} alt="Aperçu de la photo de remise" className="h-28 w-full shrink-0 rounded-2xl object-cover" />}
-                  {info.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}{isAppel(info.dropoff) ? '5' : '3'}. Encaisser {formatGnf(info.cod_amount_gnf)} en espèces</p>}
-                  <button type="submit" disabled={busy || code.length !== 4 || left === 0 || !shot || (isAppel(info.dropoff) && (!info.dropoff.fixed || !facade || !nom))} className={cta}>{busy ? 'Envoi et vérification…' : isAppel(info.dropoff) && !info.dropoff.fixed ? 'Enregistrez d’abord la porte' : isAppel(info.dropoff) && (!facade || !nom) ? 'Photo de la façade et nom de l’adresse' : code.length !== 4 ? 'Saisissez le code' : !shot ? 'Prenez la photo' : 'Valider la remise'}</button>
+                  {info.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}{n0 + 3}. Encaisser {formatGnf(info.cod_amount_gnf)} en espèces</p>}
+                  <button type="submit" disabled={busy || !verifie || code.length !== 4 || left === 0 || !shot || (isAppel(info.dropoff) && (!info.dropoff.fixed || !facade || !nom))} className={cta}>{busy ? 'Envoi et vérification…' : isAppel(info.dropoff) && !info.dropoff.fixed ? 'Enregistrez d’abord la porte' : isAppel(info.dropoff) && (!facade || !nom) ? 'Photo de la façade et nom de l’adresse' : !verifie ? 'Faites vérifier le produit' : !shot ? 'Photographiez le produit' : code.length !== 4 ? 'Saisissez le code' : 'Valider la remise'}</button>
                   <p className="text-center text-[12px] font-semibold text-night-muted">{left === 0 ? 'Colis verrouillé : contactez l’équipe Hailand.' : info.handover_failures > 0 ? `${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''}.` : 'Le client voit ce code dans son suivi de commande ; il peut aussi scanner lui-même le QR du colis.'}</p>
                 </form>
                 {left > 0 && (

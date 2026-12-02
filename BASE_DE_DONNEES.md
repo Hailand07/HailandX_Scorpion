@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 56** (2026-12-02) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 57** (2026-12-02) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -530,3 +530,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-01 | 54 | `2026-12-12_sms_adresse.sql` (⏳ à appliquer) : `sms_outbox.kind` accepte `adresse` ; `fn_releve_accepter` met en file le SMS « adresse enregistrée » au client (HailandX §86). Aucune suppression. |
 | 2026-12-01 | 55 | `2026-12-12_sms_adresse.sql` **appliquée en production** (accord du fondateur) : `sms_outbox.kind` accepte `adresse`. |
 | 2026-12-02 | 56 | `2026-12-13_sms_adresse_quartier.sql` **appliquée en production** (accord du fondateur) : `fn_releve_accepter` écrit le quartier dans la notification et le SMS « adresse enregistrée » (plus le nom Domicile / Travail, qui reste dans `field_surveys.label` et `declarations.declared_label`) (HailandX §89). Aucune donnée modifiée. |
+| 2026-12-02 | 57 | `2026-12-14_sms_verifier.sql` **appliquée en production** (accord du fondateur) : le SMS `en_route` de `sms_outbox` dit « à donner au livreur après avoir vérifié le produit » (`private.sms_enqueue`) (HailandX §91). Aucune donnée modifiée. |

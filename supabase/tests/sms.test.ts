@@ -42,6 +42,7 @@ describe('SMS pendant la livraison (§72)', () => {
     expect(l).toHaveLength(1);
     expect(l[0]).toMatchObject({ kind: 'en_route', to_phone: '+224620000000', status: 'a_envoyer' });
     expect(l[0]!.body).toContain(`Code de remise : ${code}`);
+    expect(l[0]!.body).toContain('après avoir vérifié le produit');
     expect(l[0]!.body.length).toBeLessThanOrEqual(160);
   });
 
