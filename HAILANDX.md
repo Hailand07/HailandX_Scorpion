@@ -654,6 +654,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §94 : plan des comptes validé ; phase 0 : texte du code de connexion par SMS ; réglages Supabase listés (jeton du fondateur requis) ; le numéro du fondateur est un numéro d'essai de Supabase. |
 | 2026-12-02 | §94 : réglages Supabase faits par le fondateur ; essai réel du code SMS réussi (crochet appelé, SMS reçu). |
 | 2026-12-02 | §94 phase 1 : connexion des clients sans mot de passe (3 écrans validés : numéro, code en 6 cases, prénom et nom), même parcours dans le panier ; remplissage automatique du code sur Android (ligne WebOTP dans le SMS) ; clients connectés 6 mois. |
+| 2026-12-02 | §94 : décisions du fondateur — code secret à l'ouverture après 15 min ; mots de passe vendeurs/livreurs supprimés tout de suite ; SMS « Nouvelle connexion » pour vendeurs, livreurs, équipe ; équipe et fondateurs : numéro + code d'accès personnel, sans SMS. Écrans de la phase 2 proposés. |
 | 2026-12-02 | §94 réécrit : **plan de référence des comptes** (phases 0 à 4, 3 décisions), noté en entier à la demande du fondateur ; secours Twilio reporté. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
@@ -1953,7 +1954,8 @@ Décisions du fondateur : le client **vérifie le produit à la porte** (§91) ;
 - NavigationX (déjà au code SMS) aligné sur les mêmes écrans ; HailandMap passe au code SMS + code secret, comme l'équipe.
 - Console « SMS » : affiche aussi les codes de connexion envoyés et ceux qui ont échoué, pour repérer une panne tout de suite.
 
-### Trois décisions à prendre (fondateur)
-1. Code secret **à l'ouverture après 15 minutes** pour vendeurs et livreurs (comme Wave), ou seulement pour les actions d'argent ?
-2. Comptes existants avec mot de passe : **30 jours de transition**, ou code SMS tout de suite ?
-3. SMS « Nouvelle connexion » : seulement vendeurs, livreurs et équipe (moins de SMS à payer), ou aussi les clients ?
+### Décisions du fondateur (2026-12-02)
+1. **Code secret à l'ouverture** après 15 minutes sans utiliser l'application (comme Wave) : **oui**.
+2. **Mots de passe existants** (vendeurs, livreurs) : **supprimés tout de suite**, code SMS dès la prochaine connexion (pas de transition de 30 jours). ⚠️ Sans secours Twilio, une panne du téléphone passerelle bloque alors toute connexion par code.
+3. **SMS « Nouvelle connexion »** : seulement vendeurs, livreurs et équipe.
+4. **Équipe et fondateurs (remplace la phase 3)** : **pas de code SMS**. Dans la Console et HailandMap : numéro + **code d'accès personnel** (le mot de passe qu'ils utilisent déjà). Pas besoin de « détecter » un admin à partir du numéro (ce qui révélerait à n'importe qui quels numéros sont admins) : ces deux applications ne servent qu'à l'équipe, leur écran demande donc toujours numéro + code d'accès. Gardés : déconnexion après 30 minutes sans activité, chaque connexion au Journal, SMS « Nouvelle connexion » sur un nouveau téléphone. Dans HailandX ou Vendeur, un fondateur se connecte comme tout le monde.
