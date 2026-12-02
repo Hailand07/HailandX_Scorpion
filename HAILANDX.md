@@ -648,6 +648,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §88 : la commande repasse à 3 étapes (Panier, Livraison, Paiement) ; page « Livraison » dédiée (adresses du compte ou nouvelle adresse, téléphone, frais et créneau), textes revus ; Paiement rappelle la livraison en une ligne. |
 | 2026-12-02 | §89 : carte d'adresse avec vue du ciel et façade à faire défiler, quartier en grand et Hailand Code (plus de « Domicile / Travail » côté client) ; adresse de livraison actuelle en premier, les autres repliées (Livraison et Mes adresses) ; « Livrer à un autre endroit » ; notification et SMS avec le quartier (migration `2026-12-13_sms_adresse_quartier.sql` appliquée, accord du fondateur). |
 | 2026-12-02 | §90 : « Mes commandes » refaite — en cours rangées par état (en route en grand avec le code et les étapes en points, puis problème, prête, en préparation en lignes compactes), repli selon l'urgence ; terminées par mois avec filtres et badges, avis discret. |
+| 2026-12-02 | §91 : vérification du produit à la porte (Flotte : vérification obligatoire, photo du produit, puis code) ; « à donner après avoir vérifié le produit » sous le code et dans le SMS « en route » (migration `2026-12-14_sms_verifier.sql` appliquée, accord du fondateur). Plan anti-fraude et garantie par catégorie notés. |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1878,3 +1879,11 @@ Constat du fondateur (captures de son téléphone, 21 commandes en cours, 13 ter
 - **Terminées** : filtres Toutes / Livrées / Annulées ; rangées par mois (date de remise, sinon de commande), seul le mois le plus récent déplié ; badge « Livrée » (vert) ou « Annulée » (gris, ligne pâlie) ; « Donner un avis » en petite ligne grise (pas urgent) ; plus de gros bouton « Racheter » (l'Aperçu de la commande garde le détail).
 - Phrase « Un problème ? Ouvrez la commande… » retirée : le bouton « Signaler un problème » est dans la commande (colis en route ou remis depuis moins de 48 h ; litige, argent de la vente bloqué, décision de l'équipe).
 - Base : rien ne change.
+
+## 91. Vérification du produit à la porte (2026-12-02) — ✅ code et tests ; ✅ migration `2026-12-14_sms_verifier.sql` appliquée en production (2026-12-02, accord du fondateur) ; ✅ validé par le fondateur
+
+Question du fondateur : un client qui abîme lui-même le produit après la remise, puis le signale. Règle décidée : **le client vérifie le produit devant le livreur ; donner son code vaut accord sur l'état visible.** Plan en 4 étapes validé : 1) « Mes commandes » (§90) ; 2) vérification à la porte (ici) ; 3) signalement avec photos, motifs limités aux défauts cachés et non-conformités, **garantie réglable par catégorie et par produit** (aucune, 1 h, 24 h, 48 h… après la remise) ; 4) remboursement seulement après retour du produit, historique des litiges par client (Console), paiement à la livraison retiré au-delà d'un seuil.
+
+- **Flotte, remise** dans l'ordre : 1. « Le client vérifie le produit » (« Montrez-lui le produit, déballé si possible. Abîmé ou pas le bon : il le refuse ici, vous le rapportez. » ; bouton « Le client a vérifié le produit », obligatoire ; refus : « Le client refuse », existant) ; 2. **photo du produit remis** (le produit lui-même, base de comparaison en cas de litige) ; 3. code ; 4. espèces. Voix à l'arrivée : « Faites vérifier le produit, photographiez-le, puis demandez le code. » La case n'est pas enregistrée en base : la preuve reste la photo et le code.
+- **HailandX** : sous le code de remise, « À donner au livreur après avoir vérifié le produit » (commande et « Mes commandes »).
+- **SMS « colis en route »** (migration `2026-12-14_sms_verifier.sql`, `private.sms_enqueue` reprise, seul ce texte change) : « … Code de remise : 1234, à donner au livreur après avoir vérifié le produit. » (≤ 160 caractères, testé).

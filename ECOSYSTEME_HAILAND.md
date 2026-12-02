@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 179** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 180** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -450,7 +450,10 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-02 (révision 179).**
+**Dernière mise à jour de cette section : 2026-12-02 (révision 180).**
+
+- **Fait / décidé (2026-12-02, `HAILANDX.md` §90–§91)** : « Mes commandes » refaite ; **vérification du produit à la porte** (le code vaut accord sur l'état visible ; photo du produit à la remise). SMS « en route » mis à jour (`2026-12-14_sms_verifier.sql`, ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 57).
+  - **Décidé, à faire** : signalement avec photos et motifs limités ; **garantie réglable par catégorie et par produit** (aucune, 1 h, 24 h, 48 h…) ; remboursement après retour du produit ; historique des litiges par client et paiement à la livraison retiré au-delà d'un seuil. Chaque modification de base avec l'accord du fondateur.
 
 - **Fait (2026-12-01 → 02, `HAILANDX.md` §87–§89)** : nouveau chargement « taquin » (losanges citron) dans les 3 applications ; commande en 3 étapes avec une page « Livraison » dédiée ; cartes d'adresse avec vue du ciel et façade, adresse de livraison actuelle en premier, « Livrer à un autre endroit ».
   - **Base partagée** : `fn_releve_accepter` (approbation HailandMap) nomme le quartier dans la notification et le SMS ; le nom Domicile / Travail reste en base pour HailandMap mais n'est plus montré au client (migration `2026-12-13_sms_adresse_quartier.sql`, ✅ **appliquée le 2026-12-02** avec l'accord du fondateur). `BASE_DE_DONNEES.md` révision 56.

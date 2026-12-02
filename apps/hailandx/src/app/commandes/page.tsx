@@ -223,7 +223,7 @@ function EnRoute({ o, codes }: { o: Order; codes: Record<string, string> }) {
       <Etapes index={orderStep(o.parcels.map((p) => p.status)).index} sombre />
       {live.length > 0 && (
         <div className="flex flex-col gap-0.5 rounded-[18px] bg-white/[0.08] px-4 py-3">
-          <span className="text-[13px] font-bold text-white/70">Code à donner au livreur</span>
+          <span className="text-[13px] font-bold text-white/70">Code à donner après avoir vérifié le produit</span>
           {live.length === 1
             ? <span className="font-display text-[28px] font-semibold tracking-[0.2em] text-lime">{live[0]!.code}</span>
             : live.map((c) => <span key={c.shop} className="truncate text-[15px] font-bold">{c.shop} : <b className="font-display tracking-[0.14em] text-lime">{c.code}</b></span>)}

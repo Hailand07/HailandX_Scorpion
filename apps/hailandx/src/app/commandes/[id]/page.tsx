@@ -110,7 +110,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             <section key={p.id} aria-label="Code de remise" className="flex flex-col items-center gap-1.5 rounded-[26px] bg-lime px-5 py-5 text-center">
               <span className="text-[16px] font-extrabold">Votre code de remise{avecCode.length > 1 ? ` · ${p.shops?.name ?? ''}` : ''}</span>
               <span className="font-display text-[52px] font-bold leading-none tracking-[0.25em]" aria-label={`Code ${codes[p.id]!.split('').join(' ')}`}>{codes[p.id]}</span>
-              <span className="text-[15px] font-bold">À donner au livreur, à la porte, seulement.</span>
+              <span className="text-[15px] font-bold">À donner au livreur après avoir vérifié le produit.</span>
             </section>
           ))}
 
