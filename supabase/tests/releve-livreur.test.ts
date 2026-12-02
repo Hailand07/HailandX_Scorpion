@@ -106,13 +106,14 @@ describe('relevé de l’emplacement par le livreur (§83)', () => {
     const d = await one<{ user_id: string; located_by: string; declared_label: string; declared_landmark: string; y: number }>('select user_id, located_by, declared_label, declared_landmark, st_y(gps_point) y from declarations where id = $1', [addr]);
     expect(d).toMatchObject({ user_id: U.acheteur, located_by: 'gps', declared_label: 'Travail', declared_landmark: 'Portail bleu après la mosquée', y: DOOR.lat + 0.02 });
     expect(await one('select status, address_id from field_surveys where id = $1', [ids[1]])).toEqual({ status: 'accepte', address_id: addr });
-    expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title = 'Votre adresse est enregistrée'`, [U.acheteur])).n).toBe(1);
+    expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title like 'Votre adresse%est enregistrée'`, [U.acheteur])).n).toBe(1);
     // SMS « adresse enregistrée » au client (§86), avec le lien de « Mes adresses » ; aucun pour le relevé refusé.
     const sms = await q<{ body: string; audience: string; to_phone: string }>(`select s.body, s.audience, s.to_phone from sms_outbox s join field_surveys f on f.parcel_id = s.parcel_id where s.kind = 'adresse' and f.id = any($1)`, [ids]);
     expect(sms).toHaveLength(1);
     expect(sms[0].audience).toBe('client');
     expect(sms[0].to_phone).toMatch(/^\+224/);
-    expect(sms[0].body).toMatch(/^HailandX : votre adresse Travail est enregistree\..*\/compte\/adresses$/);
+    expect(sms[0].body).toMatch(/^HailandX : votre adresse à Coleah Domino est enregistrée\..*\/compte\/adresses$/);
+    expect(sms[0].body).not.toMatch(/Travail/);
     expect((await as(db, AGENT, () => q('select id from fn_releves($1)', ['a_verifier']))).length).toBe(1); // celui du premier essai
     // « Mes adresses » du client (§85) : l'adresse relevée, avec sa façade ; jamais les points « appel » ; rien pour un autre compte.
     const mes = await as(db, U.acheteur, () => q<{ id: string; label: string; relevee: boolean; facade_photo: string | null; quartier: string; lat: number }>('select * from fn_mes_adresses()'));

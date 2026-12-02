@@ -646,6 +646,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-01 | §86 : bouton « Retour » en haut de « Mon espace », vers la fiche ou la boutique d'où vient le client ; petit et discret (gris, à la demande du fondateur). |
 | 2026-12-01 | §87 : nouveau chargement des pages (7 losanges citron qui glissent, « taquin »), refait en CSS d'après l'animation Lottie du fondateur ; copié dans NavigationX et HailandMap. |
 | 2026-12-02 | §88 : la commande repasse à 3 étapes (Panier, Livraison, Paiement) ; page « Livraison » dédiée (adresses du compte ou nouvelle adresse, téléphone, frais et créneau), textes revus ; Paiement rappelle la livraison en une ligne. |
+| 2026-12-02 | §89 : carte d'adresse avec vue du ciel et façade à faire défiler, quartier en grand et Hailand Code (plus de « Domicile / Travail » côté client) ; adresse de livraison actuelle en premier, les autres repliées (Livraison et Mes adresses) ; « Livrer à un autre endroit » ; notification et SMS avec le quartier (migration `2026-12-13_sms_adresse_quartier.sql` appliquée, accord du fondateur). |
 
 ## 14. Phase 1 — état (2026-10-13) ✅ squelette, ✅ migration appliquée à la base de production
 
@@ -1855,3 +1856,14 @@ Demande du fondateur : « l'étape adresse doit être entière, seule dans une p
 - Le choix est gardé pour l'onglet (`lib/livraison.ts`, `sessionStorage`) ; **Paiement** le rappelle en une ligne (« Livraison · Kipé · Ratoma · téléphone », « Modifier » → Livraison) et renvoie à Livraison s'il manque. Le point « à guider par appel » n'est toujours créé qu'au moment de commander (`fn_point_appel`).
 - Vocabulaire unifié : « Modifier » partout, « Nouvelle adresse » (aussi dans « Mes adresses »), séparateur « · ».
 - Base : rien ne change. Vérifié : TypeScript, tests, captures téléphone (première commande, adresses du compte, nouvelle adresse, recherche du quartier, position refusée, paiement).
+
+## 89. Cartes d'adresse avec photos, adresse de livraison actuelle, textes avec le quartier (2026-12-02) — ✅ code et tests ; ✅ migration `2026-12-13_sms_adresse_quartier.sql` appliquée en production (2026-12-02, accord du fondateur) ; ✅ écrans validés par le fondateur
+
+Précisions du fondateur sur §88 et « Mes adresses » (« toutes les cartes alignées, on se perd vite »).
+
+- **Carte d'adresse commune** (`components/AdresseCarte.tsx`) : vue du ciel et photo de la façade que l'on fait défiler (points), **quartier en grand**, commune, « Certifiée », **Hailand Code**. **Plus de « Domicile / Travail » côté client** : le nom donné au livreur reste en base (utile à HailandMap : nature du lieu), il n'est plus montré dans HailandX. Autres adresses : petites cartes repliées (`AdresseLigne`).
+- **Adresse de livraison actuelle** : retenue sur le téléphone (`lib/mesAdresses.ts`, `hx.adresse-livraison`), toujours en premier ; mise à jour à « Continuer » (Livraison) ou par « Utiliser pour la livraison » (Mes adresses). Sur un autre téléphone : la plus récente.
+- **Livraison** : client avec adresses → une seule grande carte (l'actuelle), « Livrer à un autre endroit » (recherche du quartier par son nom, sans GPS ; « Annuler » revient à l'adresse), « Mes autres adresses · n » repliées (en choisir une la met dans la grande carte). Première commande → « Votre position actuelle » (point bleu, GPS en silence), même lien « Livrer à un autre endroit ». Une seule ligne : « Le livreur vous appellera pour trouver votre porte. »
+- **Mes adresses** : en haut, seule en grand, « Adresse de livraison actuelle » ; dessous « Autres adresses · n » repliées ; dépliée, une autre adresse montre la carte complète, marquée « Autre adresse » (bordure grise), avec « Utiliser pour la livraison » et « Replier ».
+- **Textes** (migration `2026-12-13_sms_adresse_quartier.sql`, `fn_releve_accepter` reprise, seuls les textes changent) : notification « Votre adresse à Wareya-Tabossy est enregistrée » et SMS « HailandX : votre adresse à Wareya-Tabossy est enregistrée. Le livreur viendra directement à votre porte. Voir : …/compte/adresses ». Quartier de l'adresse (sinon celui de la position) ; sans quartier connu : « Votre adresse est enregistrée ».
+- Vérifié : TypeScript, 518 tests (texte du SMS sans le nom « Travail »), captures téléphone (photos réelles de la vue du ciel ; façade d'essai).
