@@ -105,7 +105,7 @@ export default function CartPage() {
             ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand text-center text-[16px] font-extrabold text-muted">Corrigez le panier</span>
             : !ready
               ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand px-4 text-center text-[15px] font-extrabold text-muted">Écrivez d’abord votre nom et votre numéro</span>
-              : <Link href="/commande/paiement" className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white">Continuer<Icon name="chevron" size={22} stroke={2.6} /></Link>}
+              : <Link href="/commande" className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white">Continuer<Icon name="chevron" size={22} stroke={2.6} /></Link>}
         </div>
       )}
     </main>

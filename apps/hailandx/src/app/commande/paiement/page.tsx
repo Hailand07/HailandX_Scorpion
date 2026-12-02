@@ -3,45 +3,29 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Chargement } from '@hailandx/ui';
-import { formatGnf, formatGnPhone, normalizeGnPhone, normalizePromoCode, RETOUR_HEURES, type DeliveryWindow } from '@hailandx/commerce';
+import { formatGnf, normalizeGnPhone, normalizePromoCode, RETOUR_HEURES } from '@hailandx/commerce';
 import { aUnNom, browserClient, Icon, useSession } from '@hailandx/kit';
 import { cartSubtotal, clearCart, useCart } from '@/lib/cart';
 import { OrderSteps } from '@/components/OrderSteps';
-import { searchQuartiers, type QuartierHit } from '@hailandx/scorpion';
-import { addrName, addrPlace, myAddresses, type Addr } from '@/lib/addresses';
+import { lireLivraison, type Livraison } from '@/lib/livraison';
 import { currentSource } from '@/lib/source';
 import { explainOrderError } from '@/lib/orderError';
 
 type Pay = 'livraison' | 'orange_money';
 interface Quote { shop_id: string; shop_name: string; distance_km: number; fee_gnf: number }
 
-const CHOIX = 'hx-adresse-choisie';
-const APPEL = 'appel';
-type Lieu = { quartier: string | null; commune: string | null };
 
 /**
- * Étape 2 sur 2 : livraison et paiement (§82, décision du fondateur du 2026-11-30 : plus d'étape « adresse »).
- * Le client n'indique plus chez lui sur la vue satellite : le LIVREUR l'appelle pour les indications, la première fois seulement,
- * puis relève l'emplacement sur place. Ici : où livrer (sa position GPS, prise en silence, montrée par le nom du quartier ; ou une
- * adresse déjà relevée), le numéro où le livreur appelle, comment payer, le code promo (replié), puis « Votre commande ».
+ * Étape 3 sur 3 : Paiement (§88). La livraison a été choisie à l'étape 2 (`/commande`) : rappelée ici en une ligne, « Modifier »
+ * y ramène. Ici : comment payer, le code promo (replié), « Votre commande », puis « Lancer la commande ».
+ * Pour une nouvelle adresse, le point « à guider par appel » n'est créé qu'au moment de commander (§82).
  */
 function Paiement() {
   const router = useRouter();
   const session = useSession();
   const sb = browserClient();
   const lines = useCart();
-  // Où livrer : une adresse relevée du compte, ou APPEL (position du moment, le livreur appelle pour les indications).
-  const [addrs, setAddrs] = useState<Addr[] | null>(null);
-  const [choix, setChoix] = useState<string | null>(null);
-  const [changer, setChanger] = useState(false);
-  const [gps, setGps] = useState<{ lng: number; lat: number; acc: number } | null>(null);
-  const [gpsEtat, setGpsEtat] = useState<'attente' | 'cherche' | 'ok' | 'refus'>('attente');
-  const [lieu, setLieu] = useState<Lieu | null>(null);
-  const [autreQ, setAutreQ] = useState<QuartierHit | null>(null);
-  const [qOuvert, setQOuvert] = useState(false);
-  const [win, setWin] = useState<DeliveryWindow | null>(null);
-  const [phone, setPhone] = useState('');
-  const [editPhone, setEditPhone] = useState(false);
+  const [liv, setLiv] = useState<Livraison | null | undefined>(undefined);
   const [pay, setPay] = useState<Pay>('livraison');
   const [online, setOnline] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
@@ -51,56 +35,30 @@ function Paiement() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Adresses déjà relevées du compte ; le numéro du compte est proposé (modifiable pour cette commande, §58).
+  // La livraison vient de l'étape 2 ; sans elle (onglet rouvert, lien direct), on y retourne.
+  useEffect(() => {
+    const l = lireLivraison();
+    if (!l) { router.replace('/commande'); return; }
+    setLiv(l);
+  }, [router]);
   useEffect(() => {
     if (!sb || !session) return;
-    if (session.user.phone) setPhone(formatGnPhone(session.user.phone.startsWith('+') ? session.user.phone : `+${session.user.phone}`));
     void (async () => {
-      const list = await myAddresses(sb, session.user.id);
-      setAddrs(list);
-      let saved: string | null = null;
-      try { saved = sessionStorage.getItem(CHOIX); } catch { /* stockage refusé */ }
-      setChoix(saved && (saved === APPEL || list.some((a) => a.id === saved)) ? saved : list[0]?.id ?? APPEL);
-      void sb.rpc('fn_delivery_window').then(({ data }) => setWin((data as DeliveryWindow | null) ?? null));
       // Paiement en ligne : ouvert à tous en mode « chapchappay » ou « djomy » ; en essai, à l'équipe seulement (sans l'afficher).
       const [m, a] = await Promise.all([sb.from('settings').select('value').eq('key', 'payment_mode').maybeSingle(), sb.rpc('is_admin')]);
       const mode = (m.data as { value: string } | null)?.value ?? 'simulation';
       setOnline(mode === 'chapchappay' || mode === 'djomy' || a.data === true);
     })();
   }, [sb, session]);
-  const choisir = (id: string) => { setChoix(id); setChanger(false); try { sessionStorage.setItem(CHOIX, id); } catch { /* stockage refusé */ } };
-
-  // Livraison « par appel » : la position est prise en silence, une seule fois ; on montre seulement le nom du quartier.
-  useEffect(() => {
-    if (choix !== APPEL || gpsEtat !== 'attente') return;
-    if (typeof navigator === 'undefined' || !navigator.geolocation) { setGpsEtat('refus'); return; }
-    setGpsEtat('cherche');
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setGps({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy }); setGpsEtat('ok'); },
-      () => { setGpsEtat('refus'); setQOuvert(true); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    );
-  }, [choix, gpsEtat]);
-  useEffect(() => {
-    if (!sb || !gps) return;
-    void sb.rpc('fn_resolve_admin_address', { p_lng: gps.lng, p_lat: gps.lat }).then(({ data }) => {
-      const r = (data as { quartier_nom: string | null; commune_nom: string | null }[] | null)?.[0];
-      setLieu({ quartier: r?.quartier_nom ?? null, commune: r?.commune_nom ?? null });
-    });
-  }, [sb, gps]);
-  // Point qui sert aux frais et au livreur : le quartier choisi (son centre), sinon la position du téléphone.
-  const point = choix !== APPEL ? null : autreQ ? { lng: (autreQ.bbox[0] + autreQ.bbox[2]) / 2, lat: (autreQ.bbox[1] + autreQ.bbox[3]) / 2 } : gps;
-  const commune = choix !== APPEL ? null : autreQ ? autreQ.commune : lieu?.commune ?? null;
-  const horsZone = !!win && !win.partout && !!commune && !win.communes.includes(commune);
 
   const offerKey = lines.map((l) => l.offerId).sort().join(',');
-  const cle = choix === APPEL ? (point ? `${point.lng.toFixed(5)},${point.lat.toFixed(5)}` : '') : choix ?? '';
+  const cle = !liv ? '' : liv.sorte === 'nouvelle' ? `${liv.lng.toFixed(5)},${liv.lat.toFixed(5)}` : liv.id;
   useEffect(() => {
-    if (!sb || !cle || !offerKey) { setQuote(null); return; }
+    if (!sb || !liv || !offerKey) { setQuote(null); return; }
     let live = true;
-    const req = choix === APPEL && point
-      ? sb.rpc('fn_delivery_quote_at', { p_lng: point.lng, p_lat: point.lat, p_offers: offerKey.split(',') })
-      : sb.rpc('fn_delivery_quote', { p_declaration: choix, p_offers: offerKey.split(',') });
+    const req = liv.sorte === 'nouvelle'
+      ? sb.rpc('fn_delivery_quote_at', { p_lng: liv.lng, p_lat: liv.lat, p_offers: offerKey.split(',') })
+      : sb.rpc('fn_delivery_quote', { p_declaration: liv.id, p_offers: offerKey.split(',') });
     void req.then(({ data, error: e }) => { if (live) setQuote(e ? null : ((data as Quote[]) ?? [])); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,22 +79,22 @@ function Paiement() {
 
   async function lancer() {
     setError(null);
-    const n = normalizeGnPhone(phone);
-    if (!n) { setEditPhone(true); return setError('Écrivez un numéro guinéen pour que le livreur puisse vous appeler.'); }
-    if (!choix || (choix === APPEL && !point)) { setQOuvert(true); return setError('Indiquez votre quartier pour que le livreur sache où aller.'); }
+    if (!liv) return router.replace('/commande');
+    const n = normalizeGnPhone(liv.telephone);
+    if (!n) return router.replace('/commande');
     setBusy(true);
-    let decl = choix;
-    if (choix === APPEL) {
-      // L'adresse « à guider par appel » n'est créée qu'ici, au moment de commander (§82).
-      const r = autreQ
-        ? await sb!.rpc('fn_point_appel', { p_quartier: autreQ.id })
-        : await sb!.rpc('fn_point_appel', { p_lng: gps!.lng, p_lat: gps!.lat, p_accuracy: gps!.acc });
+    let decl: string;
+    if (liv.sorte === 'nouvelle') {
+      // Nouvelle adresse : le point « à guider par appel » n'est créé qu'ici, au moment de commander (§82).
+      const r = liv.quartierId
+        ? await sb!.rpc('fn_point_appel', { p_quartier: liv.quartierId })
+        : await sb!.rpc('fn_point_appel', { p_lng: liv.lng, p_lat: liv.lat, p_accuracy: liv.acc });
       if (r.error || !r.data) {
         setBusy(false);
-        return setError(/ADRESSE_ADMINISTRATIVE/.test(r.error?.message ?? '') ? 'Votre position est hors des zones connues : choisissez votre quartier.' : 'La position n’a pas pu être enregistrée. Réessayez dans un instant.');
+        return setError(/ADRESSE_ADMINISTRATIVE/.test(r.error?.message ?? '') ? 'Position hors des zones desservies : choisissez le quartier à l’étape Livraison.' : 'La commande n’a pas pu être envoyée. Réessayez dans un instant.');
       }
       decl = r.data as string;
-    }
+    } else decl = liv.id;
     const items = lines.map((l) => ({ offer_id: l.offerId, variant_id: l.variantId, qty: l.qty }));
     const code = promoCheck && promoCheck.discount > 0 ? promoCheck.code : null;
     const { data, error: err } = await sb!.rpc('fn_place_order', { p_items: items, p_declaration: decl, p_phone: n, p_payment: pay, p_source: currentSource(), ...(code ? { p_promo: code } : {}) });
@@ -160,9 +118,9 @@ function Paiement() {
     router.replace(`/commandes/${orderId}?lancee=1`);
   }
 
-  const Head = <OrderSteps current={2} back="/panier" backLabel="Retour au panier" />;
+  const Head = <OrderSteps current={3} back="/commande" backLabel="Retour à la livraison" />;
   if (busy && lines.length === 0) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement enLigne texte={pay === 'orange_money' ? 'Ouverture du paiement sécurisé…' : 'Envoi de la commande…'} /></div></main>;
-  if (session === undefined || (session && addrs === null)) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement /></div></main>;
+  if (session === undefined || liv === undefined || liv === null) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement /></div></main>;
   if (lines.length === 0 || !aUnNom(session)) {
     return <main className="mx-auto flex max-w-md flex-col gap-4">{Head}<div className="flex flex-col gap-3 px-5"><p className="text-[16px] font-semibold text-muted">Votre panier est vide.</p><Link href="/commandes" className="text-[16px] font-extrabold text-blue-ink">Mes commandes</Link></div></main>;
   }
@@ -172,14 +130,16 @@ function Paiement() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-bg pb-40">
       {Head}
       <div className="flex flex-col gap-4 px-5">
-        {/* 1. Où livrer : la position du moment (le livreur appelle pour les indications), ou une adresse déjà relevée. */}
-        <Livraison
-          addrs={addrs ?? []} choix={choix} changer={changer} onChanger={() => setChanger((v) => !v)} onChoisir={choisir}
-          gpsEtat={gpsEtat} lieu={lieu} autreQ={autreQ} qOuvert={qOuvert} onQOuvert={setQOuvert}
-          onQuartier={(h) => { setAutreQ(h); setQOuvert(false); }} onMaPosition={() => { setAutreQ(null); if (gpsEtat === 'refus') setGpsEtat('attente'); }}
-          horsZone={horsZone} commune={commune} sb={sb}
-          telephone={<Telephone phone={phone} edit={editPhone} onEdit={() => setEditPhone(true)} onChange={setPhone} appel={choix === APPEL} />}
-        />
+        {/* 1. Livraison, choisie à l'étape 2 : rappel en une ligne. */}
+        <section aria-label="Livraison" className="flex items-center gap-3.5 rounded-[22px] bg-card p-4">
+          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-soft text-blue"><Icon name="pin" size={22} stroke={2.2} /></span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[13px] font-bold text-muted">Livraison</span>
+            <span className="truncate text-[18px] font-extrabold leading-tight">{liv.sorte === 'adresse' ? liv.nom : liv.lieu || 'Nouvelle adresse'}</span>
+            <span className="truncate text-[14.5px] font-semibold text-muted">{liv.sorte === 'adresse' && liv.lieu ? `${liv.lieu} · ` : ''}{liv.telephone}</span>
+          </span>
+          <Link href="/commande" className="flex h-11 shrink-0 items-center px-1 text-[15px] font-extrabold text-blue-ink">Modifier</Link>
+        </section>
 
         {/* 2. Comment payer ? */}
         <section aria-labelledby="comment" className="flex flex-col gap-2.5">
@@ -247,133 +207,11 @@ function Paiement() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md rounded-t-[28px] bg-card px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_30px_rgba(18,20,28,0.08)]">
-        <button type="button" onClick={() => void lancer()} disabled={busy || !quote || horsZone} className="flex h-[62px] w-full items-center justify-center rounded-[20px] bg-ok text-[19px] font-extrabold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void lancer()} disabled={busy || !quote} className="flex h-[62px] w-full items-center justify-center rounded-[20px] bg-ok text-[19px] font-extrabold text-white disabled:opacity-50">
           {busy ? (pay === 'orange_money' ? 'Ouverture du paiement…' : 'Envoi…') : pay === 'orange_money' ? `Payer ${quote ? formatGnf(total) : ''} et commander` : 'Lancer la commande'}
         </button>
       </div>
     </main>
-  );
-}
-
-/** Le numéro où le livreur appelle (modifiable pour cette commande). */
-function Telephone({ phone, edit, onEdit, onChange, appel }: { phone: string; edit: boolean; onEdit: () => void; onChange: (v: string) => void; appel: boolean }) {
-  const titre = appel ? 'Le livreur vous appellera au' : 'Le livreur vous appelle au';
-  return edit || !phone ? (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[15px] font-bold text-muted">{titre}</span>
-      <input value={phone} onChange={(e) => onChange(e.target.value)} autoFocus={edit} inputMode="tel" autoComplete="tel" placeholder="6.. .. .. .." className="h-14 w-full rounded-2xl border border-line bg-bg px-4 text-[19px] font-bold outline-none focus:border-blue" />
-    </label>
-  ) : (
-    <div className="flex items-center gap-3">
-      <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg"><Icon name="phone" size={20} stroke={2.2} /></span>
-      <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-bold text-muted">{titre}</span><span className="text-[20px] font-extrabold">{phone}</span></span>
-      <button type="button" onClick={onEdit} className="h-11 shrink-0 px-2 text-[15px] font-extrabold text-blue-ink">Changer</button>
-    </div>
-  );
-}
-
-/**
- * Où livrer (§82). Sans adresse relevée : « Vous êtes à Kipé · Ratoma », le livreur vous appellera pour vous trouver — la première
- * fois seulement. Avec des adresses relevées par un livreur : l'adresse choisie en évidence, les autres repliées, et « Un autre
- * endroit » (même principe : le livreur appelle, puis relève ce nouvel emplacement).
- */
-function Livraison(p: {
-  addrs: Addr[]; choix: string | null; changer: boolean; onChanger: () => void; onChoisir: (id: string) => void;
-  gpsEtat: 'attente' | 'cherche' | 'ok' | 'refus'; lieu: Lieu | null; autreQ: QuartierHit | null; qOuvert: boolean; onQOuvert: (v: boolean) => void;
-  onQuartier: (h: QuartierHit) => void; onMaPosition: () => void; horsZone: boolean; commune: string | null;
-  sb: ReturnType<typeof browserClient>; telephone: React.ReactNode;
-}) {
-  const appel = p.choix === APPEL;
-  const choisie = p.addrs.find((a) => a.id === p.choix) ?? null;
-  const ligneLieu = p.autreQ ? [p.autreQ.nom, p.autreQ.commune].filter(Boolean).join(' · ') : p.lieu ? [p.lieu.quartier, p.lieu.commune].filter(Boolean).join(' · ') : '';
-  return (
-    <section aria-labelledby="ou" className="flex flex-col gap-2.5">
-      <h2 id="ou" className="text-[17px] font-bold text-muted">Où livrer ?</h2>
-      {!appel && choisie ? (
-        <div className="flex flex-col gap-3 rounded-[24px] border-[3px] border-blue bg-card p-4 shadow-[0_6px_20px_rgba(37,99,235,0.12)]">
-          <div className="flex items-center gap-3.5">
-            <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue text-white"><Icon name="pin" size={22} stroke={2.2} /></span>
-            <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[20px] font-extrabold leading-tight">{addrName(choisie)}</span><span className="truncate text-[15px] font-semibold text-muted">{addrPlace(choisie) || choisie.hailand_code}</span></span>
-          </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-semibold leading-snug text-ok">Le livreur connaît déjà votre porte.<Link href="/compte/adresses" className="font-extrabold text-blue-ink underline underline-offset-2">Voir mon adresse</Link></p>
-          <div className="border-t border-line-soft pt-3">{p.telephone}</div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 rounded-[24px] border-[3px] border-blue bg-card p-4 shadow-[0_6px_20px_rgba(37,99,235,0.12)]">
-          <div className="flex items-center gap-3.5">
-            <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue text-white"><Icon name="pin" size={22} stroke={2.2} /></span>
-            <span className="flex min-w-0 flex-1 flex-col" aria-live="polite">
-              {ligneLieu ? (
-                <><span className="text-[14px] font-bold text-muted">{p.autreQ ? 'Livraison à' : 'Vous êtes à'}</span><span className="text-[21px] font-extrabold leading-tight">{ligneLieu}</span></>
-              ) : p.gpsEtat === 'refus' ? (
-                <span className="text-[18px] font-extrabold leading-tight">Dans quel quartier livrer ?</span>
-              ) : (
-                <span className="text-[17px] font-bold text-muted">Recherche de votre quartier…</span>
-              )}
-            </span>
-          </div>
-          {p.horsZone && <p role="alert" className="rounded-2xl bg-[#fde8e4] px-3.5 py-3 text-[15px] font-semibold leading-snug text-[#8a2a1c]">Nous ne livrons pas encore à {p.commune}.</p>}
-          <div className="border-t border-line-soft pt-3">{p.telephone}</div>
-          <p className="text-[15px] font-semibold leading-snug">Il vous appellera pour vous trouver. <span className="text-muted">Seulement cette fois : ensuite, il connaîtra votre porte.</span></p>
-          {p.qOuvert ? (
-            <ChercheQuartier sb={p.sb} onChoix={p.onQuartier} onFermer={p.gpsEtat === 'refus' && !p.autreQ ? undefined : () => p.onQOuvert(false)} />
-          ) : p.autreQ && p.gpsEtat !== 'refus' ? (
-            <button type="button" onClick={p.onMaPosition} className="self-start text-[15px] font-bold text-blue-ink">Utiliser ma position</button>
-          ) : (
-            <button type="button" onClick={() => p.onQOuvert(true)} className="self-start text-[15px] font-bold text-blue-ink">Livrer dans un autre quartier ?</button>
-          )}
-        </div>
-      )}
-      {p.addrs.length > 0 && (
-        <>
-          <button type="button" onClick={p.onChanger} aria-expanded={p.changer} className="flex h-12 items-center justify-between rounded-[20px] bg-card px-4 text-[16px] font-extrabold">
-            {appel ? 'Choisir une de mes adresses' : 'Changer d’adresse'}<Icon name="chevron" size={18} stroke={2.4} className={p.changer ? '-rotate-90' : 'rotate-90'} />
-          </button>
-          {p.changer && (
-            <ul className="flex flex-col gap-2">
-              {p.addrs.filter((a) => a.id !== p.choix).map((a) => (
-                <li key={a.id}><button type="button" onClick={() => p.onChoisir(a.id)} className="flex w-full items-center gap-3 rounded-[20px] border border-line bg-card px-4 py-3 text-left">
-                  <Icon name="pin" size={20} stroke={2.2} /><span className="flex min-w-0 flex-col"><span className="truncate text-[17px] font-extrabold">{addrName(a)}</span><span className="truncate text-[14px] font-semibold text-muted">{addrPlace(a) || a.hailand_code}</span></span>
-                </button></li>
-              ))}
-              {!appel && (
-                <li><button type="button" onClick={() => p.onChoisir(APPEL)} className="flex w-full items-center gap-3 rounded-[20px] border border-dashed border-line bg-card px-4 py-3 text-left">
-                  <Icon name="phone" size={20} stroke={2.2} /><span className="flex min-w-0 flex-col"><span className="text-[17px] font-extrabold">Un autre endroit</span><span className="text-[14px] font-semibold text-muted">Le livreur vous appellera pour vous trouver.</span></span>
-                </button></li>
-              )}
-            </ul>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-/** Recherche du quartier par son nom (table partagée `quartiers`). */
-function ChercheQuartier({ sb, onChoix, onFermer }: { sb: ReturnType<typeof browserClient>; onChoix: (h: QuartierHit) => void; onFermer?: () => void }) {
-  const [texte, setTexte] = useState('');
-  const [hits, setHits] = useState<QuartierHit[]>([]);
-  useEffect(() => {
-    if (!sb || texte.trim().length < 2) { setHits([]); return; }
-    let live = true;
-    const t = window.setTimeout(() => { void searchQuartiers(sb, texte).then((h) => { if (live) setHits(h); }); }, 250);
-    return () => { live = false; window.clearTimeout(t); };
-  }, [sb, texte]);
-  return (
-    <div className="flex flex-col gap-2">
-      <input value={texte} onChange={(e) => setTexte(e.target.value)} autoFocus type="search" enterKeyHint="search" placeholder="Votre quartier (ex. Kipé, Nongo…)" aria-label="Chercher votre quartier"
-        className="h-14 w-full rounded-2xl border border-line bg-bg px-4 text-[17px] font-semibold outline-none focus:border-blue" />
-      {hits.length > 0 && (
-        <ul className="flex flex-col overflow-hidden rounded-2xl border border-line-soft">
-          {hits.map((h) => (
-            <li key={h.id}><button type="button" onClick={() => onChoix(h)} className="flex w-full flex-col items-start px-4 py-3 text-left active:bg-bg">
-              <span className="text-[17px] font-extrabold">{h.nom}</span>{h.commune && <span className="text-[14px] font-semibold text-muted">{h.commune}</span>}
-            </button></li>
-          ))}
-        </ul>
-      )}
-      {onFermer && <button type="button" onClick={onFermer} className="self-start text-[14px] font-bold text-muted">Annuler</button>}
-    </div>
   );
 }
 
