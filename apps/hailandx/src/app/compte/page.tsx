@@ -4,7 +4,7 @@ import { lireRetour, type Retour } from '@/lib/retour';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-import { browserClient, Icon, ListRow, RappelMotDePasse, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
+import { browserClient, Icon, ListRow, Screen, unreadNotifications, useSession, signOutHailand } from '@hailandx/kit';
 import { maskPhone } from '@hailandx/commerce';
 import { Chargement } from '@hailandx/ui';
 
@@ -67,11 +67,10 @@ export default function AccountPage() {
         <Porte href="/compte/informations" icon="user" titre="Mes informations" detail="Nom et numéro" />
       </nav>
 
-      <RappelMotDePasse />
 
       <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
         <ListRow href="/notifications" icon="bell" label="Notifications" value={counts?.unread ? <span className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-extrabold text-blue">{counts.unread} nouvelle{counts.unread > 1 ? 's' : ''}</span> : null} />
-        <ListRow href="/compte/securite" icon="shield" label="Mot de passe et e-mail" />
+        <ListRow href="/compte/securite" icon="shield" label="E-mail (facultatif)" />
         <ListRow href="/aide" icon="help" label="Aide et contact" last />
       </div>
 

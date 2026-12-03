@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { PhotoSlot } from '@hailandx/ui';
 import { formatGnf } from '@hailandx/commerce';
-import { aUnNom, browserClient, Icon, PhoneLoginInline, useSession } from '@hailandx/kit';
+import { aUnNom, browserClient, Icon, ConnexionCode, useSession } from '@hailandx/kit';
 import { cartCount, cartSubtotal, keepShop, removeLine, setQty, syncPrices, useCart, type CartLine } from '@/lib/cart';
 import { OrderSteps } from '@/components/OrderSteps';
 
@@ -91,7 +91,7 @@ export default function CartPage() {
           <Link href={`/b/${shop[0]}`} className="mx-5 flex h-14 items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-line text-[15px] font-extrabold text-ink">
             <Icon name="plus" size={20} stroke={2.4} />Ajouter un autre article
           </Link>
-          {session !== undefined && !ready && <div className="mx-5"><PhoneLoginInline sansMotDePasse title="Votre nom et votre numéro" hint="C’est tout ce qu’il faut. Déjà client ? Touchez « J’ai un compte »." /></div>}
+          {session !== undefined && !ready && <div className="mx-5"><ConnexionCode cadre="panier" /></div>}
         </>
       )}
 
@@ -104,7 +104,7 @@ export default function CartPage() {
           {blocked || shops.length > 1
             ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand text-center text-[16px] font-extrabold text-muted">Corrigez le panier</span>
             : !ready
-              ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand px-4 text-center text-[15px] font-extrabold text-muted">Écrivez d’abord votre nom et votre numéro</span>
+              ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand px-4 text-center text-[15px] font-extrabold text-muted">Entrez d’abord votre numéro</span>
               : <Link href="/commande" className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white">Continuer<Icon name="chevron" size={22} stroke={2.6} /></Link>}
         </div>
       )}

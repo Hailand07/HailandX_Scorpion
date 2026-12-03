@@ -78,6 +78,8 @@ describe('passerelle Android, puis Twilio en secours (§75)', () => {
     expect(t).toContain('123456');
     expect(t.length).toBeLessThanOrEqual(160);
     expect(t).not.toMatch(/[êçî’]/);
-    expect(t).toBe('Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais.');
+    expect(t).toBe('Hailand : votre code est 123456. Ne le donnez à personne, Hailand ne vous le demandera jamais.\n\n@hailandx-hdxk.vercel.app #123456');
+    // WebOTP : la dernière ligne est « @domaine #code ».
+    expect(t.split('\n').at(-1)).toMatch(/^@[a-z0-9.-]+ #123456$/);
   });
 });

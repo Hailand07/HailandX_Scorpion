@@ -27,3 +27,6 @@ export * from './compte';
 export * from './LienHailand';
 export * from './RappelMotDePasse';
 export * from './sms';
+export * from './ConnexionCode';
+export * from './CodeSecret';
+export * from './VerrouCodeSecret';
