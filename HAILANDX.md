@@ -2076,9 +2076,9 @@ Avant, « Votre position actuelle » n'existait qu'à la toute première command
 confondre son adresse enregistrée, un quartier cherché et sa position du moment) :
 - titre **« Où livrer ? »** et **trois grands choix toujours visibles**, icône + mot : **Mon adresse** · **Ma position** · **Un quartier** ;
   celui qui est pris est plein en bleu, les autres blancs (première commande, sans adresse : seulement Ma position · Un quartier) ;
-- juste dessous, **une phrase qui dit où le colis arrive** : « Livré à votre adresse enregistrée : » / « Pour recevoir le colis là où
-  vous êtes maintenant, si cet endroit n'est pas dans vos adresses enregistrées : » (première commande : « Livré là où vous êtes
-  maintenant : ») / « Livré dans le quartier que vous choisissez : », puis la carte du choix ;
+- juste dessous, **une courte explication, discrète** (petite, grise) : « Une de vos adresses enregistrées, avec son emplacement
+  exact. » / « Là où vous êtes maintenant, si cet endroit n'est pas dans vos adresses enregistrées. » (première commande : « Là où vous
+  êtes maintenant. ») / « Pour faire livrer ailleurs (chez un proche, au travail…) : cherchez le quartier. » ; puis la carte du choix ;
 - « Changer d'adresse · N autres » (les autres adresses enregistrées) n'apparaît qu'avec « Mon adresse » ;
 - position refusée ou introuvable (15 s) : retour au choix d'avant et phrase juste sous la carte : « Position introuvable. Autorisez la
   localisation du téléphone, ou choisissez un quartier. » (première commande : « Un quartier » s'ouvre).
