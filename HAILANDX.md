@@ -661,6 +661,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §99 : plan du test complet du parcours client (en attente du feu vert du fondateur). |
 | 2026-12-03 | §100 : étape Livraison — trois choix toujours visibles « Mon adresse · Ma position · Un quartier » et une phrase qui dit où le colis arrive ; la position actuelle est proposée à tous les clients. |
 | 2026-12-03 | §101 : aperçu WhatsApp d'un lien de produit — un produit tout neuf n'était pas encore dans le cache : « Produit introuvable » sans photo ; lecture directe en secours, image d'aperçu toujours à jour, description du vendeur et phrase sur HailandX. |
+| 2026-12-03 | §102 : objectif final et règle « qui voit quels vendeurs » (lien du vendeur → ce vendeur seul ; application → tous) — détail dans `ECOSYSTEME_HAILAND.md` §22. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2103,3 +2104,14 @@ répondait « Produit introuvable », et WhatsApp **garde cet aperçu** pour le 
   certifié Hailand. Livré …, à votre porte. Sur HailandX, vous vérifiez le produit à la livraison : votre argent est protégé jusqu'à la remise. » ;
 - produit vraiment absent : « Produit indisponible » (non indexé).
 ⚠️ Les messages déjà envoyés gardent leur ancien aperçu (c'est WhatsApp qui le garde) : il faut repartager le lien.
+
+## 102. Objectif final : tous les vendeurs sur HailandX — règle « qui voit quels vendeurs » (2026-12-03) — ✅ décidé ; place de marché pas encore ouverte
+
+Détail complet : `ECOSYSTEME_HAILAND.md` §22. En bref :
+- **But** : regrouper tous les vendeurs e-commerce sur HailandX ; les réseaux sociaux servent à « pêcher » les clients, HailandX est
+  l'espace professionnel du vendeur (Shopify) et, pour le client, l'endroit où trouver tous les vendeurs (Amazon).
+- **Règle décidée par le fondateur** (à respecter dans tout écran futur) :
+  - client arrivé **par le lien d'un vendeur** (`/s/…`, `/p/…?b=`, `/b/…`) → il ne voit **que ce vendeur**, jamais un concurrent
+    (déjà le cas aujourd'hui : §49) ;
+  - client arrivé **par l'application** (accueil, recherche, catégories) → il voit **tous les vendeurs**.
+- Aujourd'hui : mode « lien seulement » (décision du fondateur pour le début). L'ouverture de la place de marché se fera plus tard.
