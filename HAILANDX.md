@@ -658,6 +658,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §94 phase 2 : code secret des vendeurs et livreurs (verrou à l'ouverture après 15 min, confirmation avant retrait et moyen de versement, contrôlé par la base) ; mots de passe supprimés (Vendeur, Flotte, Console) ; fondateurs reconnus au numéro partout, accueil à leur prénom et code d'accès, sans SMS. Migration `2026-12-16_code_secret.sql` appliquée (accord du fondateur). |
 | 2026-12-03 | §97 : carte de suivi du client au design de Flotte (même taille, même place) : R boutique, D chez vous, itinéraire tracé, livreur en direct. |
 | 2026-12-03 | §98 : curseur du livreur « C » (petite flèche blanche, choix du fondateur) dans Flotte et sur la carte du client ; page « Votre commande » réorganisée par priorité (état + animation du livreur + carte, code, montant, articles, actions en petit). |
+| 2026-12-03 | §99 : plan du test complet du parcours client (en attente du feu vert du fondateur). |
+| 2026-12-03 | §100 : étape Livraison — trois choix toujours visibles « Mon adresse · Ma position · Un quartier » et une phrase qui dit où le colis arrive ; la position actuelle est proposée à tous les clients. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2018,3 +2020,66 @@ compliquée ». Même curseur dans Flotte (`apps/flotte/src/components/FlotteMap
 6. en petit, tout en bas : « Voir le reçu » · « Annuler la commande ».
 Le bloc « Votre colis est en route » séparé (`CommandeLancee.tsx`) est supprimé : l'animation vit dans le bloc du haut. Plusieurs
 colis : la carte reste dans chaque colis. Aucune donnée ni règle de la base ne change.
+
+## 99. Test complet du parcours client — 💡 plan, ⏳ en attente du feu vert du fondateur (2026-12-03)
+
+**Demande du fondateur.** Tester tout le parcours d'un client, nouveau ou ancien, du clic sur le lien jusqu'à la remise : tous les
+boutons, toutes les fonctions, tous les choix possibles ; trouver ce qui cloche, corriger, et proposer des améliorations. Se mettre
+« dans la tête du client » : penser aussi aux besoins qui n'existent pas encore (proposés, jamais codés sans accord).
+Règle de fond pour tout écran client chez Hailand : **simple, clair, intuitif, efficace — accessible à tous.**
+
+**Mise en ligne vérifiée avant le test.** HailandX (#136) en production le 2026-12-03 ✅ ; Flotte, Console et HailandMap bloquées
+par la limite Vercel (100 déploiements/jour) ⚠️ — à relancer.
+
+**Personnes imaginées.** Premier achat en ligne et lecture difficile ; client pressé qui revient ; personne âgée, petit téléphone,
+réseau faible ; commande pour un proche ; client méfiant (peur de payer pour rien) ; client qui change d'avis.
+
+**Parcours couvert.**
+1. Arrivée : lien boutique / produit ; nouveau client, client connu, client déconnecté.
+2. Produit (variantes, quantités), panier (ajouter, retirer, vider), code promo bon ou mauvais.
+3. Étape « Votre numéro » (code SMS, mauvais code, renvoi, nom), adresse et créneau.
+4. Paiement à la livraison (y compris refusé, §95) et Orange Money.
+5. « Commande lancée », puis chaque étape : appel de confirmation, préparation, livreur qui va chercher, en route, livreur devant la
+   porte (absent), code de remise, scan du QR, remise, avis.
+6. Cas difficiles : annulation avant et après le départ du livreur ; commande de plusieurs boutiques ; problème signalé, garantie,
+   retour de produit, litige ; commande annulée ; reçu, « Mes commandes », déconnexion ; pas de réseau, double clic, retour arrière.
+
+**Questions posées à chaque écran.** Est-ce que je comprends où je suis et quoi faire ? combien je paie, quand, à qui ? quand j'aurai
+mon colis et qui l'apporte ? suis-je en sécurité (vérifier avant de payer, être remboursé, être aidé) ? puis-je revenir en arrière
+sans tout perdre ? ça marche avec peu de réseau, peu de batterie, un petit écran ? un mot compliqué, une étape de trop, un bouton caché ?
+
+**Accessible à tous.** Mots simples et phrases courtes, gros boutons, une seule action importante par écran, icônes parlantes,
+bon contraste, rien d'important caché.
+
+**Méthode.** Applications lancées en local ; client, vendeur et livreur simulés avec de fausses données (aucune écriture dans la
+base de production) ; captures à chaque écran.
+
+**Ce qui sera rendu.**
+1. Erreurs trouvées → corrigées directement.
+2. Gênes pour le client → correction proposée.
+3. Besoins nouveaux, classés par utilité → validés par le fondateur avant d'être codés. Pistes déjà notées : joindre le livreur ou
+   Hailand en un geste, partager le suivi avec la personne qui reçoit, recommander en un clic, être prévenu quand le livreur est tout proche.
+
+**Données du suivi en direct (constaté dans le code, chiffres estimés ⚠️ non mesurés).** Le livreur envoie sa position toutes les
+10 s en mission (20 s à l'accueil), que le client regarde ou non. Le client n'envoie rien ; sa page demande la position et relit la
+commande toutes les 10 s : ≈ 1–2 Mo au premier affichage de la carte, puis ≈ 50 Ko/min, soit ≈ 3 Mo pour 30 min. Tout s'arrête en
+quittant la page ; onglet laissé ouvert en arrière-plan : rien dans le code ne coupe les demandes (seul le téléphone les ralentit).
+💡 Proposé (partie 2 du test) : couper les demandes quand l'écran n'est pas visible, interroger toutes les 30 s quand le livreur est
+loin et 10 s à l'approche → ≈ 1,5 Mo par livraison.
+
+## 100. « Où livrer ? » : Mon adresse · Ma position · Un quartier, pour tous les clients (2026-12-03) — ✅ code ; demande du fondateur
+
+**Besoin.** Un client qui a déjà ses adresses est chez ses cousins : il veut être livré là où il est, vite, sans taper de quartier.
+Avant, « Votre position actuelle » n'existait qu'à la toute première commande.
+
+**Étape Livraison** (`apps/hailandx/src/app/commande/page.tsx`), refaite sur la remarque du fondateur (le client ne doit jamais
+confondre son adresse enregistrée, un quartier cherché et sa position du moment) :
+- titre **« Où livrer ? »** et **trois grands choix toujours visibles**, icône + mot : **Mon adresse** · **Ma position** · **Un quartier** ;
+  celui qui est pris est plein en bleu, les autres blancs (première commande, sans adresse : seulement Ma position · Un quartier) ;
+- juste dessous, **une courte explication, discrète** (petite, grise) : « Vos adresses enregistrées. » / « Là où vous êtes maintenant, si cet endroit n'est pas dans vos adresses enregistrées. » (première commande : « Là où vous
+  êtes maintenant. ») / « Indiquez vous-même le quartier. » (phrases choisies par le fondateur) ; puis la carte du choix ;
+- « Changer d'adresse · N autres » (les autres adresses enregistrées) n'apparaît qu'avec « Mon adresse » ;
+- position refusée ou introuvable (15 s) : retour au choix d'avant et phrase juste sous la carte : « Position introuvable. Autorisez la
+  localisation du téléphone, ou choisissez un quartier. » (première commande : « Un quartier » s'ouvre).
+La position envoyée suit le même chemin que la première commande (livraison « nouvelle », frais calculés au point). Aucune donnée ni
+règle de la base ne change.
