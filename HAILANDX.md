@@ -2100,6 +2100,6 @@ répondait « Produit introuvable », et WhatsApp **garde cet aperçu** pour le 
 - image d'aperçu (`/p/[slug]/apercu`) : toujours lue à jour (photo ou prix changés juste avant le partage) ;
 - boutique (`/b/[slug]`) : même secours pour une boutique toute neuve ;
 - description de l'aperçu : la description écrite par le vendeur pour son offre (sinon celle du produit), puis « Vendu par …, vendeur
-  certifié Hailand. Livré …, à votre porte. HailandX : la Flotte Hailand livre, le paiement est protégé. » ;
+  certifié Hailand. Livré …, à votre porte. Sur HailandX, vous vérifiez le produit à la livraison : votre argent est protégé jusqu'à la remise. » ;
 - produit vraiment absent : « Produit indisponible » (non indexé).
 ⚠️ Les messages déjà envoyés gardent leur ancien aperçu (c'est WhatsApp qui le garde) : il faut repartager le lien.

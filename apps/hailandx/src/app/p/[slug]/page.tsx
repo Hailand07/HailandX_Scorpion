@@ -58,7 +58,7 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
   // Créneau réel de la Flotte (§64, §68) : l'ancien « ≈ 35 min » ne correspondait à aucune livraison possible.
   const quand = ficheLivraison(await fenetre())?.quand;
   // Ce que montre WhatsApp sous le titre (§101) : la description du produit d'abord, puis la boutique, la livraison et ce qu'est HailandX.
-  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. ${quand ? `${quand}, à votre porte.` : 'Livré à votre porte.'} HailandX : la Flotte Hailand livre, le paiement est protégé.`;
+  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. ${quand ? `${quand}, à votre porte.` : 'Livré à votre porte.'} Sur HailandX, vous vérifiez le produit à la livraison : votre argent est protégé jusqu’à la remise.`;
   // Aperçu du lien (§54) : une carte 1200 × 630 générée par HailandX (photo entière, nom, prix, boutique), en JPEG léger.
   const page = `${HAILANDX_URL}/p/${p.slug}?b=${shop.slug}`;
   const image = { url: `${HAILANDX_URL}/p/${p.slug}/apercu?b=${shop.slug}`, width: 1200, height: 630, type: 'image/jpeg', alt: `${p.name} — ${formatGnf(p.priceGnf)}` };
