@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 189** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 190** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -28,6 +28,7 @@
 | **Stratégie de déploiement**, partenariats, niveau 3 payant, positionnement envers l'État | §17 |
 | **Flotte : colis, repas, transport de personnes, scooters électriques, une appli ou plusieurs** | §20 |
 | **Services d'intelligence artificielle pour les vendeurs** (fiches, photos, assistant, essayage, coûts, formules) | §21 |
+| **Objectif final de HailandX** (tous les vendeurs des réseaux sur une même plateforme) et **règle « qui voit quels vendeurs »** | §22 |
 
 ---
 
@@ -450,7 +451,10 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-03 (révision 189).**
+**Dernière mise à jour de cette section : 2026-12-03 (révision 190).**
+
+- **Décidé (2026-12-03, fondateur) — §22** : objectif final de HailandX = **tous les vendeurs des réseaux sur une même plateforme** (Amazon + Shopify). **Règle** : client venu **par le lien d'un vendeur → il ne voit que ce vendeur** ; client venu **par l'application → il voit tous les vendeurs**. Place de marché pas encore ouverte (mode « lien seulement » pour le début).
+- **Fait (2026-12-03, `HAILANDX.md` §97–§101)** : carte de suivi au design de Flotte, curseur « C », page « Votre commande » réorganisée, « Où livrer ? » (Mon adresse · Ma position · Un quartier), aperçu WhatsApp des produits neufs corrigé. PR #136–#138 fusionnées ; ⚠️ Flotte, Console, HailandMap à redéployer (limite Vercel). **Prochaine étape** : grand test du parcours client (`HAILANDX.md` §99), sur feu vert du fondateur.
 
 - **Décidé (2026-12-03, fondateur)** : **NavigationX est mis à l'écart pour le moment** — il n'est concerné par aucun chantier en cours ; on ne touche plus à son code. Seule sa documentation partagée (ce document, `BASE_DE_DONNEES.md`) continue d'être recopiée dans `Hailand07/Lynx` quand HailandX ou HailandMap changent.
 - **Fait (2026-12-03)** : PR #130 (HailandX) fusionnée : phases 1 et 2 des comptes en ligne ; migration `2026-12-16_code_secret.sql` appliquée. **HailandMap** reconnaît aussi les fondateurs (accueil à leur prénom, code d'accès personnel, sans SMS ; `HAILANDMAP.md` §9 bis).
@@ -1068,6 +1072,40 @@ Paiement : Orange Money / Mobile Money (Chap Chap Pay), ou **prélevé sur le so
 3. **Assistant client** sur la fiche produit, puis sur WhatsApp (API WhatsApp Business à mettre en place).
 4. **Mise en situation**, puis **essayage virtuel** (le plus coûteux et le plus délicat), seulement si les vendeurs de vêtements le demandent et paient.
 
+## 22. Objectif final de HailandX : tous les vendeurs des réseaux sur une même plateforme 📄✅ (fondateur, 2026-12-03 — **vision et règle décidées ; la place de marché n'est pas encore ouverte**)
+
+### 22.1 L'objectif 📄
+Aujourd'hui (décision du fondateur pour le tout début) : chaque vendeur est **séparé**, et un client n'arrive **que par le lien** d'un
+vendeur. Le **vrai objectif** de HailandX est de **regrouper tous les vendeurs e-commerce sur la même plateforme** :
+- **les réseaux sociaux sont l'endroit où les vendeurs vont « pêcher » leurs clients** (chacun a déjà sa communauté : WhatsApp, TikTok,
+  Facebook, Instagram), puis les **redirigent vers leur espace professionnel : HailandX** (comme Shopify : boutique, liens, commandes, argent) ;
+- **côté client**, une seule plateforme où trouver **tous les vendeurs** (comme Amazon) : grande variété de produits, boutiques favorites,
+  recherche ailleurs, concurrence ;
+- en commun pour tous : **livraison par la Flotte Hailand, adresse certifiée (Hailand Code), argent protégé jusqu'à la remise**.
+En résumé : **Amazon + Shopify fusionnés, avec la livraison et l'adresse qui marchent à Conakry**.
+
+### 22.2 Règle décidée ✅ — qui voit quels vendeurs (fondateur, 2026-12-03, sur proposition de Claude)
+| Le client arrive… | Il voit | Pourquoi |
+|---|---|---|
+| **par le lien d'un vendeur** (réseaux sociaux, lien `/s/…`, `/p/…?b=`, `/b/…`) | **seulement ce vendeur** (sa boutique, ses produits), jamais un concurrent | le vendeur a amené ce client : il reste le sien |
+| **par l'application HailandX** (accueil, recherche, catégories) | **tous les vendeurs**, la concurrence joue | c'est le trafic de Hailand |
+« Là tout est respecté et l'équilibre est bien » (fondateur). Le vendeur garde les clients qu'il amène et reçoit en plus ceux que la
+plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
+
+### 22.3 Pistes associées 💡 (proposées par Claude, non décidées)
+- Commission plus faible sur les ventes venues du lien du vendeur (il a amené le client), normale sur celles venues de la plateforme.
+- La qualité avant le nombre : certification, avis, historique et sanctions deviennent essentiels quand tous les vendeurs sont au même endroit.
+- Un même produit chez plusieurs vendeurs : la base le permet déjà (produits communs `catalog_products`, offres par boutique `offers` ;
+  le lien choisit toujours l'offre du vendeur qui a partagé — `HAILANDX.md` §49).
+- Se distinguer autrement que par le prix : rapidité, avis, garantie, service.
+- **Moment d'ouverture** : quand chaque catégorie importante a plusieurs vendeurs fiables et que la livraison est rodée ; avant, le mode
+  « lien seulement » actuel reste le bon.
+- Repères ailleurs (connaissance de Claude, non vérifiée le 2026-12-03 ⚠️) : l'application Shop de Shopify regroupe ses boutiques ; Meesho
+  (Inde) est né des vendeurs WhatsApp ; Bumpa ou Catlog (Nigeria) équipent les vendeurs des réseaux. Aucun connu ne réunit liens des
+  vendeurs + place de marché + flotte propre + adresses certifiées + argent protégé ; rien de comparable connu en Guinée.
+
+---
+
 ## 11. Journal des mises à jour
 
 | Date | Changement |
@@ -1161,3 +1199,4 @@ Paiement : Orange Money / Mobile Money (Chap Chap Pay), ou **prélevé sur le so
 | 2026-11-26 | Révision 149 : §14 — plan d'affaires et prévisionnel (document Claude Docs) : modèle de facturation, rentabilité par commande, seuil, retour du scooter, escalier financier, partage des gains — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-11-26 | Révision 150 : §14, §20.1 — l'ami ne livrera pas ; marche 1 avec un livreur partenaire (sa moto, payé à la course), le fondateur livre en attendant — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-11-26 | Révision 151 : §14 — créneau et zone de livraison en production ; accord du livreur partenaire rédigé — impacte : HailandX / NavigationX / HailandMap. |
+| 2026-12-03 | Révision 190 : §22 — objectif final de HailandX (tous les vendeurs des réseaux sur une même plateforme, Amazon + Shopify) et règle décidée : client venu par le lien d'un vendeur → seulement ce vendeur ; client venu par l'application → tous les vendeurs — impacte : HailandX / NavigationX / HailandMap. |
