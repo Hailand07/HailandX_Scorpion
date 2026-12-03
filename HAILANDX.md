@@ -656,6 +656,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §94 phase 1 : connexion des clients sans mot de passe (3 écrans validés : numéro, code en 6 cases, prénom et nom), même parcours dans le panier ; remplissage automatique du code sur Android (ligne WebOTP dans le SMS) ; clients connectés 6 mois. |
 | 2026-12-02 | §94 : décisions du fondateur — code secret à l'ouverture après 15 min ; mots de passe vendeurs/livreurs supprimés tout de suite ; SMS « Nouvelle connexion » pour vendeurs, livreurs, équipe ; équipe et fondateurs : numéro + code d'accès personnel, sans SMS. Écrans de la phase 2 proposés. |
 | 2026-12-03 | §94 phase 2 : code secret des vendeurs et livreurs (verrou à l'ouverture après 15 min, confirmation avant retrait et moyen de versement, contrôlé par la base) ; mots de passe supprimés (Vendeur, Flotte, Console) ; fondateurs reconnus au numéro partout, accueil à leur prénom et code d'accès, sans SMS. Migration `2026-12-16_code_secret.sql` appliquée (accord du fondateur). |
+| 2026-12-03 | §97 : carte de suivi du client au design de Flotte (même taille, même place) : R boutique, D chez vous, itinéraire tracé, livreur en direct. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -1988,4 +1989,13 @@ Règle du fondateur : **on ne mélange jamais deux grandes étapes.** Le numéro
 - **Nouveau client** (pas encore de compte nommé sur ce téléphone) : Panier → **Votre numéro** (`/commande/numero` : numéro, code SMS, prénom et nom, `ConnexionCode cadre="etape"`) → Livraison → Paiement ; « Étape x sur 4 ».
 - **Client déjà connu** : Panier → Livraison → Paiement, « Étape x sur 3 » ; il ne voit jamais l'étape du numéro.
 - `OrderSteps` prend le nom de l'étape (`etape`) ; la marque `hx-etape-numero` (onglet) garde 4 étapes jusqu'à la commande passée. Livraison et Paiement renvoient à « Votre numéro » si le compte n'est pas prêt.
+
+## 97. Carte de suivi du client au design de Flotte (2026-12-03) — ✅ code ; demande du fondateur
+
+Dans la commande (« Mes commandes » → la commande, colis accepté ou en route), la carte **garde sa taille et sa place** (220 px, sous « Votre colis est en route ») ; seul son contenu change (demande du fondateur : pas de nouvelle page) :
+- carte sombre **« Hailand Nuit »** de Flotte (style partagé dans `@hailandx/ui`, `carteNuit.ts` ; Flotte le reprend) ;
+- **R** orange = la boutique d'où part le livreur ; **D** citron = chez le client ;
+- **itinéraire tracé** en citron lumineux (Mapbox Directions, de la boutique au client), la partie déjà parcourue en gris ;
+- **le livreur en direct** : flèche bleue qui glisse d'une position à l'autre (toutes les 10 s), tournée dans son sens de marche, quand il a le colis et que sa position a moins de 10 minutes (règle de `fn_parcel_tracking`, inchangée) ;
+- légende : R Boutique · D Chez vous · Livreur (vu il y a X min).
 

@@ -1,20 +1,62 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browserClient, relancerSms } from '@hailandx/kit';
+import { HAILAND_NUIT, NUIT } from '@hailandx/ui';
 import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+type LngLat = [number, number];
 interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null }
-const dot = (color: string, label: string) => { const el = document.createElement('div'); el.setAttribute('aria-label', label); el.style.cssText = `width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)`; return el; };
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/** Carte de suivi : boutique (retrait), votre adresse, et le livreur quand il a retiré le colis (position récente seulement). */
+/** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), flèche bleue du livreur. */
+function repere(kind: 'R' | 'D'): HTMLElement {
+  const el = document.createElement('div');
+  const d = kind === 'D';
+  el.setAttribute('aria-label', d ? 'Votre adresse' : 'La boutique');
+  el.style.cssText = `width:28px;height:28px;border-radius:${d ? '14px' : '8px'};background:${d ? NUIT.depot : NUIT.retrait};color:#12141c;font:800 13px Manrope,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid #12141c`;
+  el.textContent = kind;
+  return el;
+}
+function livreur(): HTMLElement {
+  const el = document.createElement('div');
+  el.setAttribute('aria-label', 'Le livreur');
+  el.style.cssText = 'width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+  el.innerHTML = '<span style="position:absolute;inset:4px;border-radius:50%;background:rgba(51,70,240,.25)"></span><svg width="32" height="32" viewBox="0 0 40 40" style="position:relative;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"><path d="M20 4 33 34 20 27 7 34z" fill="#3346f0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+  return el;
+}
+/** Cap (degrés) d'un point vers un autre. */
+function cap(a: LngLat, b: LngLat): number {
+  const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
+  const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+/** Glisse doucement un repère vers sa nouvelle position (comme dans Flotte). */
+function glisser(mk: import('mapbox-gl').Marker, to: LngLat, ms = 900) {
+  const from = mk.getLngLat(), t0 = performance.now();
+  const pas = (t: number) => {
+    const k = Math.min(1, (t - t0) / ms), e = k * (2 - k);
+    mk.setLngLat([from.lng + (to[0] - from.lng) * e, from.lat + (to[1] - from.lat) * e]);
+    if (k < 1) requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+
+/**
+ * Carte de suivi du colis (même taille et même place qu'avant, §97 : design de la carte « Hailand Nuit » de Flotte, demande du
+ * fondateur) : R = la boutique d'où part le livreur, D = chez le client, l'itinéraire tracé en citron entre les deux, et la flèche
+ * du livreur en direct quand il a le colis (position de moins de 10 minutes) ; la partie déjà parcourue passe en gris.
+ */
 export function TrackingMap({ parcelId }: { parcelId: string }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<import('mapbox-gl').Map | null>(null);
   const mb = useRef<typeof import('mapbox-gl').default | null>(null);
   const marks = useRef<Record<string, import('mapbox-gl').Marker>>({});
+  const prec = useRef<LngLat | null>(null);
   const fitted = useRef(false);
   const [t, setT] = useState<Tracking | null>(null);
+  const [route, setRoute] = useState<LngLat[] | null>(null);
+  const [pret, setPret] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const poll = useCallback(async () => {
@@ -28,34 +70,77 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
 
   useEffect(() => {
     if (!TOKEN || !box.current) return;
-    let cancelled = false;
+    let cancelled = false, secours = false;
     (async () => {
       const m = (await import('mapbox-gl')).default;
       await import('mapbox-gl/dist/mapbox-gl.css');
       if (cancelled || !box.current) return;
       m.accessToken = TOKEN; mb.current = m;
-      const mp = new m.Map({ container: box.current, style: 'mapbox://styles/mapbox/streets-v12', center: [-13.6773, 9.537], zoom: 12, attributionControl: false });
+      const mp = new m.Map({ container: box.current, style: HAILAND_NUIT, center: [-13.6773, 9.537], zoom: 12, attributionControl: false, pitchWithRotate: false });
       mp.addControl(new m.AttributionControl({ compact: true }));
-      mp.on('error', () => setFailed(true));
+      mp.on('style.load', () => {
+        if (mp.getSource('hx-route')) return;
+        mp.addSource('hx-route', { type: 'geojson', data: EMPTY });
+        mp.addLayer({ id: 'hx-route-glow', type: 'line', source: 'hx-route', filter: ['==', ['get', 'reste'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.itineraire, 'line-width': 18, 'line-blur': 9, 'line-opacity': 0.4 } });
+        mp.addLayer({ id: 'hx-route-bord', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.halo, 'line-width': 9, 'line-opacity': 0.7 } });
+        mp.addLayer({ id: 'hx-route', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['get', 'reste'], NUIT.itineraire, NUIT.parcouru], 'line-width': 5 } });
+        setPret(false); setPret(true);
+      });
+      // Carte Hailand Nuit inaccessible : style sombre de Mapbox (une fois), comme dans Flotte.
+      mp.on('error', (e) => {
+        const status = (e.error as { status?: number } | undefined)?.status;
+        if (!secours && (status === 401 || status === 403 || status === 404)) { secours = true; mp.setStyle('mapbox://styles/mapbox/dark-v11'); return; }
+        if (secours && !mp.isStyleLoaded()) setFailed(true);
+      });
       map.current = mp;
-    })();
+    })().catch(() => setFailed(true));
     return () => { cancelled = true; map.current?.remove(); map.current = null; marks.current = {}; fitted.current = false; };
   }, []);
 
+  // Itinéraire de la boutique jusqu'au client (une fois les deux adresses connues).
+  const cle = t && t.shop_lng != null && t.dest_lng != null ? `${t.shop_lng},${t.shop_lat};${t.dest_lng},${t.dest_lat}` : '';
   useEffect(() => {
-    const mp = map.current, m = mb.current; if (!t || !mp || !m) return;
-    const put = (key: string, lng: number | null, lat: number | null, color: string, label: string) => {
-      if (lng == null || lat == null) { marks.current[key]?.remove(); delete marks.current[key]; return; }
-      if (marks.current[key]) marks.current[key]!.setLngLat([lng, lat]); else marks.current[key] = new m.Marker({ element: dot(color, label) }).setLngLat([lng, lat]).addTo(mp);
+    if (!cle || !TOKEN) return;
+    const ctrl = new AbortController();
+    fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cle}?geometries=geojson&overview=full&access_token=${TOKEN}`, { signal: ctrl.signal })
+      .then((r) => r.json()).then((j: { routes?: { geometry: { coordinates: LngLat[] } }[] }) => setRoute(j.routes?.[0]?.geometry.coordinates ?? null)).catch(() => undefined);
+    return () => ctrl.abort();
+  }, [cle]);
+
+  useEffect(() => {
+    const mp = map.current, m = mb.current; if (!t || !mp || !m || !pret) return;
+    const poser = (key: string, at: LngLat | null, el: () => HTMLElement) => {
+      if (!at) { marks.current[key]?.remove(); delete marks.current[key]; return; }
+      if (marks.current[key]) return key === 'livreur' ? glisser(marks.current[key]!, at) : void marks.current[key]!.setLngLat(at);
+      marks.current[key] = new m.Marker(key === 'livreur' ? { element: el(), rotationAlignment: 'map' } : { element: el() }).setLngLat(at).addTo(mp);
     };
-    put('shop', t.shop_lng, t.shop_lat, '#12141c', 'Boutique');
-    put('dest', t.dest_lng, t.dest_lat, '#3346f0', 'Votre adresse');
-    put('courier', t.courier_lng, t.courier_lat, '#c8f25a', 'Livreur');
-    if (!fitted.current) {
-      const pts = [[t.shop_lng, t.shop_lat], [t.dest_lng, t.dest_lat]].filter((p): p is [number, number] => p[0] != null && p[1] != null);
-      if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 50, maxZoom: 16, duration: 0 }); fitted.current = true; }
+    const shop: LngLat | null = t.shop_lng != null && t.shop_lat != null ? [t.shop_lng, t.shop_lat] : null;
+    const dest: LngLat | null = t.dest_lng != null && t.dest_lat != null ? [t.dest_lng, t.dest_lat] : null;
+    const pos: LngLat | null = t.courier_lng != null && t.courier_lat != null ? [t.courier_lng, t.courier_lat] : null;
+    poser('R', shop, () => repere('R'));
+    poser('D', dest, () => repere('D'));
+    poser('livreur', pos, livreur);
+    if (pos && marks.current.livreur) {
+      const avant = prec.current;
+      const versOu = avant && Math.hypot(pos[0] - avant[0], pos[1] - avant[1]) > 0.00003 ? cap(avant, pos) : dest ? cap(pos, dest) : 0;
+      marks.current.livreur.setRotation(versOu);
+      prec.current = pos;
     }
-  }, [t]);
+    // Itinéraire : en citron ce qui reste, en gris ce que le livreur a déjà parcouru.
+    if (route?.length) {
+      let i = 0;
+      if (pos) route.forEach((c, k) => { if (Math.hypot(c[0] - pos[0], c[1] - pos[1]) < Math.hypot(route[i]![0] - pos[0], route[i]![1] - pos[1])) i = k; });
+      const fait = route.slice(0, i + 1), reste = route.slice(i);
+      (mp.getSource('hx-route') as import('mapbox-gl').GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [
+        ...(fait.length > 1 ? [{ type: 'Feature' as const, properties: { reste: false }, geometry: { type: 'LineString' as const, coordinates: fait } }] : []),
+        ...(reste.length > 1 ? [{ type: 'Feature' as const, properties: { reste: true }, geometry: { type: 'LineString' as const, coordinates: reste } }] : []),
+      ] });
+    }
+    if (!fitted.current) {
+      const pts = [shop, dest, pos].filter((p): p is LngLat => p !== null);
+      if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 40, maxZoom: 15, duration: 0 }); fitted.current = true; }
+    }
+  }, [t, route, pret]);
 
   if (!TOKEN || failed) return null;
   const seen = t?.courier_seen_at ? Math.max(0, Math.round((Date.now() - new Date(t.courier_seen_at).getTime()) / 60_000)) : null;
@@ -65,8 +150,12 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       {eta && <p role="status" className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13.5px] font-extrabold">{eta}</p>}
-      <div ref={box} className="h-[220px] w-full overflow-hidden rounded-2xl border border-line bg-sand" aria-label="Carte de suivi du colis" />
-      <p className="flex flex-wrap gap-x-3 text-[11.5px] font-semibold text-muted"><span>● Boutique</span><span className="text-blue">● Votre adresse</span>{t?.courier_lat != null && <span className="text-ok">● Livreur{seen !== null ? ` (vu il y a ${seen} min)` : ''}</span>}</p>
+      <div ref={box} className="h-[220px] w-full overflow-hidden rounded-2xl border border-line bg-night" aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-semibold text-muted">
+        <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ffb547] text-[9px] font-extrabold text-ink">R</span>Boutique</span>
+        <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-lime text-[9px] font-extrabold text-ink">D</span>Chez vous</span>
+        {t?.courier_lat != null && <span className="flex items-center gap-1 text-blue"><svg width="12" height="12" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 33 34 20 27 7 34z" fill="#3346f0" /></svg>Livreur{seen !== null ? ` (vu il y a ${seen} min)` : ''}</span>}
+      </p>
     </div>
   );
 }
