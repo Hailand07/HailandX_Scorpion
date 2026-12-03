@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 59** (2026-12-03) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 60** (2026-12-03) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -539,4 +539,5 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-02 | 56 | `2026-12-13_sms_adresse_quartier.sql` **appliquée en production** (accord du fondateur) : `fn_releve_accepter` écrit le quartier dans la notification et le SMS « adresse enregistrée » (plus le nom Domicile / Travail, qui reste dans `field_surveys.label` et `declarations.declared_label`) (HailandX §89). Aucune donnée modifiée. |
 | 2026-12-02 | 57 | `2026-12-14_sms_verifier.sql` **appliquée en production** (accord du fondateur) : le SMS `en_route` de `sms_outbox` dit « à donner au livreur après avoir vérifié le produit » (`private.sms_enqueue`) (HailandX §91). Aucune donnée modifiée. |
 | 2026-12-02 | 58 | `2026-12-15_garanties.sql` **appliquée en production** (par le fondateur, dans l'éditeur SQL ; vérifiée) : garantie sur `categories`, `catalog_products`, `order_items` ; réglage `garantie_heures_defaut` ; `disputes.order_item_id` et `photos`, nouveaux motifs ; `fn_open_dispute` remplacée (article, photos, garantie) ; l'acheteur peut déposer ses photos de litige (`fn_proof_writable`) ; garanties de départ des catégories (HailandX §93). Aucune suppression de données. |
-| 2026-12-03 | 59 | `2026-12-16_code_secret.sql` (**appliquée en production le 2026-12-03**, accord du fondateur) : table `codes_secrets` (code secret chiffré des vendeurs et livreurs), fonctions `fn_connexion_fondateur`, `fn_code_secret_etat`, `fn_code_secret_definir`, `fn_code_secret_verifier`, déclencheurs sur `payout_requests` et `payout_methods` (HailandX §94). Aucune donnée modifiée. |
+| 2026-12-03 | 59 | `2026-12-16_code_secret.sql` (⏳ à appliquer) : table `codes_secrets` (code secret chiffré des vendeurs et livreurs), fonctions `fn_connexion_fondateur`, `fn_code_secret_etat`, `fn_code_secret_definir`, `fn_code_secret_verifier`, déclencheurs sur `payout_requests` et `payout_methods` (HailandX §94). Aucune donnée modifiée. |
+| 2026-12-03 | 60 | `2026-12-16_code_secret.sql` **appliquée en production** (accord du fondateur) : `codes_secrets` protégée (personne ne la lit), 6 fonctions et 2 déclencheurs en place, les 4 fondateurs ayant un numéro sont reconnus. |
