@@ -38,6 +38,8 @@ const where = (q: string | null, c: string | null) => [q, c].filter(Boolean).joi
  * Hailand Flotte, accueil du livreur (maquettes v5) : hors service (ma journée, F1), en service (missions proches sur la carte, F2),
  * mission proposée (F3, avant d'accepter), menu (F8). Téléphone : panneau du bas ; ordinateur : panneau à gauche.
  */
+interface RetourProduit { id: string; statut: 'a_recuperer' | 'accepte' | 'en_route'; frais_gnf: number; produit: string | null; boutique: string; quartier_client: string | null; quartier_boutique: string | null }
+
 export default function Home() {
   const router = useRouter();
   const session = useSession();
@@ -48,6 +50,8 @@ export default function Home() {
   const [mine, setMine] = useState<Mine[]>([]);
   // Colis annulés par le client pendant la course : à rapporter à la boutique (§45).
   const [returns, setReturns] = useState<Return[]>([]);
+  // §95 : retours de produits à récupérer chez un client (litige gagné par le client), libres ou déjà pris par ce livreur.
+  const [retoursProduits, setRetoursProduits] = useState<RetourProduit[]>([]);
   const [today, setToday] = useState({ count: 0, fees: 0, km: 0 });
   /** Part du livreur : le gain affiché est frais × part, pas le frais entier (§68). */
   const share = useCourierShare();
@@ -98,6 +102,8 @@ export default function Home() {
     setMine((m.data as unknown as Mine[]) ?? []);
     const rt = await sb.rpc('fn_my_returns');
     setReturns((rt.data as Return[] | null) ?? []);
+    const rp = await sb.rpc('fn_retours_disponibles');
+    setRetoursProduits((rp.data as RetourProduit[] | null) ?? []);
     const since = new Date(); since.setHours(0, 0, 0, 0);
     const d = await sb.from('parcels').select('delivery_fee_gnf,distance_km').eq('courier_id', uid!).eq('status', 'remis').gte('delivered_at', since.toISOString());
     const rows = (d.data as { delivery_fee_gnf: number; distance_km: number | null }[]) ?? [];
@@ -255,6 +261,18 @@ export default function Home() {
             <span className="flex gap-2">
               {r.shop_lat !== null && r.shop_lng !== null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${r.shop_lat},${r.shop_lng}`} target="_blank" rel="noreferrer" className="flex h-10 flex-1 items-center justify-center rounded-xl border border-[#ffd9d2]/40 text-[13px] font-extrabold">Itinéraire</a>}
               <button type="button" onClick={async () => { const { error } = await sb!.rpc('fn_parcel_returned', { p_parcel: r.parcel_id }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : 'Merci : la boutique est prévenue.'); await loadMissions(); }} className="h-10 flex-1 rounded-xl bg-[#ffd9d2] text-[13px] font-extrabold text-[#3a1a1a]">Rendu à la boutique</button>
+            </span>
+          </div>
+        ))}
+        {!open && retoursProduits.map((r) => (
+          <div key={r.id} className="flex flex-col gap-2 rounded-2xl bg-[#3a2a12] px-4 py-3.5 text-[#ffe7b8] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+            <span className="text-[11.5px] font-extrabold tracking-[0.04em]">RETOUR DE PRODUIT{r.statut === 'a_recuperer' ? '' : ' · EN COURS'}</span>
+            <span className="text-[14px] font-extrabold">{r.produit ?? 'Produit'} · de {r.quartier_client ?? 'chez le client'} à {r.boutique}{r.quartier_boutique ? ` (${r.quartier_boutique})` : ''}</span>
+            <span className="flex items-center gap-2">
+              <span className="flex-1 text-[13px] font-bold">{formatGnf(r.frais_gnf)}</span>
+              {r.statut === 'a_recuperer'
+                ? <button type="button" onClick={async () => { const { error } = await sb!.rpc('fn_retour_accepter', { p_retour: r.id }); if (error) { setMsg(error.message.replace(/^.*?:\s*/, '')); await loadMissions(); } else window.location.assign(`/retour/${r.id}`); }} className="h-10 rounded-xl bg-[#ffe7b8] px-4 text-[13px] font-extrabold text-[#3a2a12]">Prendre</button>
+                : <a href={`/retour/${r.id}`} className="flex h-10 items-center rounded-xl bg-[#ffe7b8] px-4 text-[13px] font-extrabold text-[#3a2a12]">Ouvrir</a>}
             </span>
           </div>
         ))}

@@ -19,7 +19,7 @@ export const U = {
 const DECORS = `
 create role anon nologin; create role authenticated nologin;
 create schema auth;
-create table auth.users (id uuid primary key, phone text, raw_user_meta_data jsonb not null default '{}'::jsonb);
+create table auth.users (id uuid primary key, phone text, raw_user_meta_data jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
 create role service_role nologin;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 -- Jeton de session (Supabase : auth.jwt()) ; le banc y met la méthode de connexion (« amr ») quand un test en a besoin.
@@ -126,6 +126,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-15_garanties.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-16_code_secret.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-17_nouvelle_connexion.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-18_anti_fraude.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

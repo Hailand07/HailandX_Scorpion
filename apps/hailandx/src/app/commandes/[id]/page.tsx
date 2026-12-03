@@ -350,6 +350,44 @@ const resolutionText = (d: { resolution: string | null; refund_gnf: number | nul
       : `Décision de l’équipe Hailand : en votre faveur. Remboursement partiel de ${formatGnf(d.refund_gnf ?? 0)} ; l’équipe vous contacte pour vous le remettre.`
     : 'Décision de l’équipe Hailand : la livraison est confirmée.';
 
+/** Étapes d'un retour (§95), en points comme « Mes commandes ». */
+function EtapesRetour({ n, sombre = false }: { n: number; sombre?: boolean }) {
+  const etapes = ['Décision', 'Récupéré', 'Reçu', 'Remboursé'];
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center">
+        {etapes.map((e, i) => (
+          <span key={e} className="flex flex-1 items-center last:flex-none">
+            <span className={`h-3 w-3 shrink-0 rounded-full ${i <= n ? (sombre ? 'bg-lime' : 'bg-ink') : sombre ? 'bg-white/25' : 'bg-line'}`} />
+            {i < etapes.length - 1 && <span className={`h-[2px] flex-1 ${i < n ? (sombre ? 'bg-lime' : 'bg-ink') : sombre ? 'bg-white/20' : 'bg-line'}`} />}
+          </span>
+        ))}
+      </div>
+      <div className="flex justify-between text-[11.5px] font-bold">{etapes.map((e, i) => <span key={e} className={i <= n ? '' : sombre ? 'text-white/50' : 'text-muted'}>{e}</span>)}</div>
+    </div>
+  );
+}
+
+/** Retour décidé par l'équipe (§95) : un livreur récupère le produit ; remboursement quand la boutique l'a reçu. */
+function RetourCarte({ dispute }: { dispute: string }) {
+  const sb = browserClient();
+  const [r, setR] = useState<{ statut: string; refund_gnf: number } | null>(null);
+  useEffect(() => { sb?.from('retours').select('statut,refund_gnf').eq('dispute_id', dispute).maybeSingle().then(({ data }) => setR((data as { statut: string; refund_gnf: number } | null) ?? null)); }, [sb, dispute]);
+  if (!r) return null;
+  const recupere = r.statut === 'en_route';
+  return (
+    <section className="flex flex-col gap-4 rounded-[26px] bg-ink p-5 text-white">
+      <span className="w-fit rounded-full bg-lime px-3 py-1 text-[12.5px] font-extrabold text-ink">Hailand vous donne raison</span>
+      <h3 className="font-display text-[22px] font-semibold leading-tight">{recupere ? 'Produit récupéré, en route vers la boutique' : 'Un livreur vient récupérer le produit'}</h3>
+      <p className="text-[14.5px] font-semibold leading-snug text-white/75">
+        {recupere ? <>Vous serez remboursé de <b className="text-white">{formatGnf(r.refund_gnf)}</b> dès que la boutique l’aura reçu.</>
+          : <>Préparez le produit avec sa boîte et ses accessoires. Vous serez remboursé de <b className="text-white">{formatGnf(r.refund_gnf)}</b> dès que la boutique l’aura reçu. Le livreur vous appellera avant de venir.</>}
+      </p>
+      <EtapesRetour n={recupere ? 1 : 0} sombre />
+    </section>
+  );
+}
+
 /**
  * Signaler un problème (§93). En route : « Je n’ai pas reçu le colis ». Après la remise, pendant la garantie de l'article
  * (réglée par catégorie et par produit, figée à la commande) : l'article, le motif, 1 à 3 photos prises dans l'application
@@ -373,6 +411,7 @@ function Problem({ parcel, status, onDone }: { parcel: string; status: ParcelSta
   useEffect(() => { if (sb && status === 'remis') void sb.rpc('fn_garantie_articles', { p_parcel: parcel }).then(({ data }) => setGaranties((data as Garantie[] | null) ?? [])); }, [sb, parcel, status]);
 
   if (dispute === undefined) return null;
+  if (dispute?.status === 'retour') return <div className="flex flex-col gap-2"><RetourCarte dispute={dispute.id} /><DisputeThread disputeId={dispute.id} open mine="acheteur" /></div>;
   if (dispute) {
     return <div className="flex flex-col gap-2"><p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-semibold">{dispute.status === 'ouvert' ? 'Problème signalé : l’équipe Hailand examine votre demande et vous recontacte.' : resolutionText(dispute, status)}</p><DisputeThread disputeId={dispute.id} open={dispute.status === 'ouvert'} mine="acheteur" /></div>;
   }
