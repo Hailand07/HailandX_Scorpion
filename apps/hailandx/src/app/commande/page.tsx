@@ -168,9 +168,9 @@ function LivraisonEtape() {
 
           {/* Une phrase qui dit, sans ambiguïté, où le colis arrivera. */}
           <p className="px-1 text-[14px] font-semibold leading-snug text-muted">
-            {choisie ? 'Une de vos adresses enregistrées, avec son emplacement exact.'
+            {choisie ? 'Vos adresses enregistrées.'
               : choix === POSITION ? (rangees.length > 0 ? 'Là où vous êtes maintenant, si cet endroit n’est pas dans vos adresses enregistrées.' : 'Là où vous êtes maintenant.')
-              : 'Pour faire livrer ailleurs (chez un proche, au travail…) : cherchez le quartier.'}
+              : 'Indiquez vous-même le quartier.'}
           </p>
 
           {choisie ? (
