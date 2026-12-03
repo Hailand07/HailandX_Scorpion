@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { controlerInactivite, inactiviteMax, recevoirPassage, type AppHailand } from './passage';
+import { signalerConnexion } from './appareil';
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -18,7 +19,17 @@ let browser: SupabaseClient | null = null;
 /** Client navigateur : garde la session du compte connecté (téléphone + code). */
 export function browserClient(): SupabaseClient | null {
   if (!URL_ || !KEY) return null;
-  browser ??= createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  if (!browser) {
+    browser = createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    // §94 : téléphone nouveau → SMS « Nouvelle connexion » (vendeurs, livreurs, équipe) ; Journal pour l'équipe. Pas pour les clients.
+    if (typeof window !== 'undefined' && ['vendeur', 'flotte', 'console'].includes(APP_COURANTE)) {
+      const sb = browser;
+      sb.auth.onAuthStateChange((ev, s) => {
+        const u = s?.user;
+        if (u && !u.is_anonymous && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => { void signalerConnexion(sb, APP_COURANTE, u.id); }, 0);
+      });
+    }
+  }
   return browser;
 }
 
