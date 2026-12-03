@@ -44,13 +44,13 @@ function pinElement(p: Pin): HTMLElement {
 function paint(el: HTMLElement, p: Pin) {
   el.setAttribute('aria-label', p.kind === 'me' ? 'Votre position' : p.kind === 'pickup' ? `Retrait${p.label ? ` : ${p.label}` : ''}` : p.kind === 'dropoff' ? 'Dépôt' : `Mission ${p.label ?? ''}`);
   if (p.kind === 'me') {
-    // Curseur du livreur (maquette v5 F4) : flèche bleue bordée de blanc avec halo quand le cap est connu, sinon point bleu.
-    // La rotation est faite par Mapbox (marqueur aligné sur la carte) : la flèche reste juste quand la carte tourne.
+    // Curseur du livreur (choix du fondateur, 2026-12-03, §98 : « C ») : petite flèche blanche pleine, sans halo, très lisible sur
+    // la carte de nuit ; sans cap connu, un petit point blanc. La rotation est faite par Mapbox (marqueur aligné sur la carte).
     const fleche = p.heading !== null && p.heading !== undefined;
-    el.style.cssText = 'width:52px;height:52px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+    el.style.cssText = 'width:30px;height:30px;display:flex;align-items:center;justify-content:center;pointer-events:none';
     el.innerHTML = fleche
-      ? '<span style="position:absolute;inset:4px;border-radius:50%;background:rgba(51,70,240,.22)"></span><svg width="40" height="40" viewBox="0 0 40 40" style="position:relative;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"><path d="M20 4 33 34 20 27 7 34z" fill="#3346f0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>'
-      : '<span style="position:absolute;inset:10px;border-radius:50%;background:rgba(51,70,240,.25)"></span><span style="position:relative;width:20px;height:20px;border-radius:50%;background:#3346f0;border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5)"></span>';
+      ? '<svg width="26" height="26" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff"/></svg>'
+      : '<span style="width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.7)"></span>';
   } else if (p.kind === 'pickup' || p.kind === 'dropoff') {
     const d = p.kind === 'dropoff';
     el.style.cssText = `width:32px;height:32px;border-radius:${d ? '16px' : '9px'};background:${d ? NUIT.depot : NUIT.retrait};color:#12141c;font:800 14px Manrope,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid #12141c`;
