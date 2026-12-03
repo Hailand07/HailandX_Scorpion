@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { PhotoSlot } from '@hailandx/ui';
 import { formatGnf } from '@hailandx/commerce';
-import { aUnNom, browserClient, Icon, ConnexionCode, useSession } from '@hailandx/kit';
+import { aUnNom, browserClient, Icon, useSession } from '@hailandx/kit';
 import { cartCount, cartSubtotal, keepShop, removeLine, setQty, syncPrices, useCart, type CartLine } from '@/lib/cart';
-import { OrderSteps } from '@/components/OrderSteps';
+import { marquerEtapeNumero, OrderSteps } from '@/components/OrderSteps';
 
 /** État en direct d'une offre du panier : prix du moment, offre active, stock de chaque variante, boutique ouverte. */
 interface Live { price: number; active: boolean; open: boolean; stock: Map<string, number> }
@@ -68,7 +68,7 @@ export default function CartPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 bg-bg pb-44">
-      <OrderSteps current={1} back={shop ? `/b/${shop[0]}` : '/commandes'} backLabel="Retour à la boutique" />
+      <OrderSteps etape="panier" avecNumero={session !== undefined && !ready} back={shop ? `/b/${shop[0]}` : '/commandes'} backLabel="Retour à la boutique" />
 
       {lines.length === 0 || !shop ? (
         <section className="mx-5 flex flex-col items-center gap-4 rounded-[26px] bg-card px-6 py-10 text-center">
@@ -91,7 +91,6 @@ export default function CartPage() {
           <Link href={`/b/${shop[0]}`} className="mx-5 flex h-14 items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-line text-[15px] font-extrabold text-ink">
             <Icon name="plus" size={20} stroke={2.4} />Ajouter un autre article
           </Link>
-          {session !== undefined && !ready && <div className="mx-5"><ConnexionCode cadre="panier" /></div>}
         </>
       )}
 
@@ -103,9 +102,10 @@ export default function CartPage() {
           </span>
           {blocked || shops.length > 1
             ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand text-center text-[16px] font-extrabold text-muted">Corrigez le panier</span>
-            : !ready
-              ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand px-4 text-center text-[15px] font-extrabold text-muted">Entrez d’abord votre numéro</span>
-              : <Link href="/commande" className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white">Continuer<Icon name="chevron" size={22} stroke={2.6} /></Link>}
+            : session === undefined
+              ? <span className="flex h-[60px] items-center justify-center rounded-[20px] bg-sand text-[16px] font-extrabold text-muted">…</span>
+              // §96 : nouveau client → étape « Votre numéro » à part ; client connu → directement la livraison.
+              : <Link href={ready ? '/commande' : '/commande/numero'} onClick={() => { if (!ready) marquerEtapeNumero(true); }} className="flex h-[60px] items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white">Continuer<Icon name="chevron" size={22} stroke={2.6} /></Link>}
         </div>
       )}
     </main>

@@ -12,7 +12,8 @@ import { passageEchoue } from './passage';
  *   2. « Le code » : 6 cases (rempli tout seul sur Android à l'arrivée du SMS), « Renvoyer dans 30 s », « Changer de numéro »,
  *      « Ne donnez jamais ce code » ;
  *   3. nouveau compte seulement : prénom et nom, une seule fois. Un client qui a déjà un compte entre directement.
- * `cadre = 'page'` : page /connexion ; `cadre = 'panier'` : le même parcours dans le panier, avant la première commande.
+ * `cadre = 'page'` : page /connexion ; `cadre = 'etape'` : étape « Votre numéro » de la commande (nouveau client seulement, entre le
+ * panier et la livraison : on ne mélange jamais deux étapes) ; `cadre = 'panier'` : version en carte.
  * On ne dit jamais si un numéro est inscrit avant le code : personne ne peut deviner qui a un compte.
  * Fondateurs (décision du fondateur, §94) : leur numéro est reconnu (`fn_connexion_fondateur`) ; pas de code SMS, un accueil à leur
  * prénom et leur code d'accès personnel (mot de passe du compte). Le même composant sert à HailandX, Vendeur, Flotte et Console.
@@ -35,7 +36,7 @@ export function Sourire({ className = 'h-[44px] w-[64px]' }: { className?: strin
 }
 
 export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sousTitre, texteNom }: {
-  cadre?: 'page' | 'panier';
+  cadre?: 'page' | 'panier' | 'etape';
   /** Appelé une fois connecté et nommé (page : aller à la suite). */
   onConnecte?: () => void;
   tone?: 'clair' | 'nuit';
@@ -61,6 +62,8 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
   const [focus, setFocus] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const page = cadre === 'page';
+  const etapeCmd = cadre === 'etape';
+  const plein = page || etapeCmd; // pleine page (boutons en bas) ; l'étape de commande a déjà son titre en haut
 
   useEffect(() => { setEchec(passageEchoue()); }, []);
   useEffect(() => { if (attente <= 0) return; const id = setTimeout(() => setAttente((a) => a - 1), 1000); return () => clearTimeout(id); }, [attente]);
@@ -141,7 +144,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
   }
 
   const titre = page ? 'font-display text-[34px] font-semibold leading-[1.05] tracking-[-0.03em]' : 'font-display text-[24px] font-semibold leading-tight tracking-[-0.02em]';
-  const bouton = `flex w-full items-center justify-center rounded-[20px] ${k.bouton} font-extrabold transition-opacity disabled:opacity-35 ${page ? 'h-[60px] text-[17px]' : 'h-14 text-[16px]'}`;
+  const bouton = `flex w-full items-center justify-center rounded-[20px] ${k.bouton} font-extrabold transition-opacity disabled:opacity-35 ${plein ? 'h-[60px] text-[17px]' : 'h-14 text-[16px]'}`;
   const champ = `h-[60px] w-full rounded-[20px] ${k.carte} px-5 text-[18px] font-semibold outline outline-1 -outline-offset-1 ${k.trait} focus:outline-2 focus:-outline-offset-2 ${k.champFocus}`;
   const retour = (cible: Etape) => (
     <button type="button" onClick={() => { setEtape(cible); setCode(''); setErreur(null); }} aria-label="Retour au numéro"
@@ -150,15 +153,15 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
   const alerte = erreur && <p role="alert" className="rounded-[18px] bg-[#fde8e4] px-4 py-3 text-[14.5px] font-semibold text-[#8a2a1c]">{erreur}</p>;
 
   return (
-    <div className={page ? 'flex flex-1 flex-col' : 'flex flex-col rounded-[26px] bg-card p-5 outline outline-1 -outline-offset-1 outline-line-soft'}>
+    <div className={plein ? 'flex flex-1 flex-col' : 'flex flex-col rounded-[26px] bg-card p-5 outline outline-1 -outline-offset-1 outline-line-soft'}>
       <div className={`flex items-center ${page ? 'h-11' : ''}`}>{page && (etape === 'code' || etape === 'fondateur') && retour('numero')}</div>
 
       {etape === 'numero' && (
         <form onSubmit={envoyer} className="flex flex-1 flex-col gap-6">
           <div className={`flex flex-col gap-3 ${page ? 'pt-6' : ''}`}>
-            <Sourire className={page ? `h-[44px] w-[64px] ${k.texte}` : `h-[30px] w-[44px] ${k.texte}`} />
-            <h1 className={titre}>Votre numéro</h1>
-            <p className={`text-[16px] font-semibold leading-snug ${k.doux}`}>{sousTitre ?? (page ? 'Nous vous envoyons un code par SMS. Pas de mot de passe.' : 'Pour suivre votre colis et recevoir le code de remise. Un code par SMS, pas de mot de passe.')}</p>
+            {!etapeCmd && <Sourire className={page ? `h-[44px] w-[64px] ${k.texte}` : `h-[30px] w-[44px] ${k.texte}`} />}
+            {!etapeCmd && <h1 className={titre}>Votre numéro</h1>}
+            <p className={`text-[16px] font-semibold leading-snug ${k.doux}`}>{sousTitre ?? (page ? 'Nous vous envoyons un code par SMS. Pas de mot de passe.' : etapeCmd ? 'Pour suivre votre colis et recevoir votre code de remise. Nous vous envoyons un code par SMS, sans mot de passe.' : 'Pour suivre votre colis et recevoir le code de remise. Un code par SMS, pas de mot de passe.')}</p>
           </div>
           {echec && <p role="status" className="rounded-[18px] bg-blue-soft px-4 py-3 text-[14px] font-semibold text-blue-ink">Le passage depuis l’autre application a expiré. Entrez votre numéro : c’est le même compte.</p>}
           <label className={`flex h-[68px] items-center gap-3 rounded-[22px] ${k.carte} px-5 outline outline-2 -outline-offset-2 ${k.fort}`}>
@@ -168,7 +171,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
               placeholder="6xx xx xx xx" style={{ outline: "none" }} className={`h-full min-w-0 flex-1 bg-transparent font-display text-[24px] font-semibold tracking-[0.02em] outline-none ${k.vide}`} />
           </label>
           {alerte}
-          <div className={`flex flex-col gap-3 ${page ? 'mt-auto' : ''}`}>
+          <div className={`flex flex-col gap-3 ${plein ? 'mt-auto' : ''}`}>
             <button type="submit" disabled={occupe || normalizeGnPhone(tel) === null} className={bouton}>{occupe ? 'Envoi du code…' : 'Recevoir mon code'}</button>
             {page && <p className={`text-center text-[12.5px] font-medium ${k.doux}`}>En continuant, vous acceptez les conditions d’utilisation de Hailand.</p>}
           </div>
@@ -207,7 +210,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
               : <button type="button" onClick={() => void envoyer()} disabled={occupe} className={`h-11 ${k.lien}`}>Renvoyer le code</button>}
             <button type="button" onClick={() => { setEtape('numero'); setCode(''); setErreur(null); }} className={`h-11 ${k.lien}`}>Changer de numéro</button>
           </div>
-          <p className={`flex items-start gap-3 rounded-[18px] bg-amber-soft px-4 py-3.5 text-[14.5px] font-semibold leading-snug text-[#6b5317] ${page ? 'mt-auto' : ''}`}>
+          <p className={`flex items-start gap-3 rounded-[18px] bg-amber-soft px-4 py-3.5 text-[14.5px] font-semibold leading-snug text-[#6b5317] ${plein ? 'mt-auto' : ''}`}>
             <Icon name="shield" size={20} stroke={2.2} className="mt-0.5 shrink-0" />
             <span><b className="font-extrabold">Ne donnez jamais ce code</b>, même à quelqu’un qui dit appeler de la part de Hailand.</span>
           </p>
@@ -217,7 +220,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
       {etape === 'nom' && (
         <form onSubmit={enregistrerNom} className="flex flex-1 flex-col gap-6">
           <div className={`flex flex-col gap-3 ${page ? 'pt-6' : ''}`}>
-            <Sourire className={page ? `h-[44px] w-[64px] ${k.texte}` : `h-[30px] w-[44px] ${k.texte}`} />
+            {!etapeCmd && <Sourire className={page ? `h-[44px] w-[64px] ${k.texte}` : `h-[30px] w-[44px] ${k.texte}`} />}
             <h1 className={titre}>Bienvenue</h1>
             <p className={`text-[16px] font-semibold leading-snug ${k.doux}`}>{texteNom ?? 'Comment vous appelez-vous ? Le livreur saura qui demander. On ne vous le demandera plus.'}</p>
           </div>
@@ -230,7 +233,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
             </label>
           </div>
           {alerte}
-          <button type="submit" disabled={occupe || !nom.prenom.trim()} className={`${bouton} ${page ? 'mt-auto' : ''}`}>{occupe ? 'Enregistrement…' : 'Continuer'}</button>
+          <button type="submit" disabled={occupe || !nom.prenom.trim()} className={`${bouton} ${plein ? 'mt-auto' : ''}`}>{occupe ? 'Enregistrement…' : 'Continuer'}</button>
         </form>
       )}
 
@@ -249,7 +252,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
             <button type="button" onClick={() => setVoir((v) => !v)} className={`h-11 shrink-0 rounded-xl px-3 text-[14px] font-extrabold ${k.lien}`}>{voir ? 'Masquer' : 'Afficher'}</button>
           </label>
           {alerte}
-          <div className={`flex flex-col gap-3 ${page ? 'mt-auto' : ''}`}>
+          <div className={`flex flex-col gap-3 ${plein ? 'mt-auto' : ''}`}>
             <button type="submit" disabled={occupe || !acces} className={bouton}>{occupe ? 'Connexion…' : 'Entrer'}</button>
             <button type="button" onClick={() => { setEtape('numero'); setAcces(''); setErreur(null); }} className={`h-11 text-[15px] font-bold ${k.lien}`}>Changer de numéro</button>
           </div>

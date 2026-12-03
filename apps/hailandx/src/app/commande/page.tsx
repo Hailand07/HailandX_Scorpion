@@ -124,7 +124,9 @@ function LivraisonEtape() {
     router.push('/commande/paiement');
   }
 
-  const Head = <OrderSteps current={2} back="/panier" backLabel="Retour au panier" />;
+  // §96 : pas encore de compte nommé → l'étape « Votre numéro », seule sur sa page.
+  useEffect(() => { if (session !== undefined && !aUnNom(session) && lines.length > 0) router.replace('/commande/numero'); }, [session, lines.length, router]);
+  const Head = <OrderSteps etape="livraison" back="/panier" backLabel="Retour au panier" />;
   if (session === undefined || (session && (list === null || choix === null))) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement /></div></main>;
   if (lines.length === 0 || !aUnNom(session)) {
     return <main className="mx-auto flex max-w-md flex-col gap-4">{Head}<div className="flex flex-col gap-3 px-5"><p className="text-[16px] font-semibold text-muted">Votre panier est vide.</p><Link href="/commandes" className="text-[16px] font-extrabold text-blue-ink">Mes commandes</Link></div></main>;
