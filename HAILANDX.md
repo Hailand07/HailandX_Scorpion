@@ -656,6 +656,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §94 phase 1 : connexion des clients sans mot de passe (3 écrans validés : numéro, code en 6 cases, prénom et nom), même parcours dans le panier ; remplissage automatique du code sur Android (ligne WebOTP dans le SMS) ; clients connectés 6 mois. |
 | 2026-12-02 | §94 : décisions du fondateur — code secret à l'ouverture après 15 min ; mots de passe vendeurs/livreurs supprimés tout de suite ; SMS « Nouvelle connexion » pour vendeurs, livreurs, équipe ; équipe et fondateurs : numéro + code d'accès personnel, sans SMS. Écrans de la phase 2 proposés. |
 | 2026-12-03 | §94 phase 2 : code secret des vendeurs et livreurs (verrou à l'ouverture après 15 min, confirmation avant retrait et moyen de versement, contrôlé par la base) ; mots de passe supprimés (Vendeur, Flotte, Console) ; fondateurs reconnus au numéro partout, accueil à leur prénom et code d'accès, sans SMS. Migration `2026-12-16_code_secret.sql` appliquée (accord du fondateur). |
+| 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
+| 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
 | 2026-12-03 | §95 : anti-fraude étape 4 — remboursement après retour du produit (Console, Flotte, Vendeur, HailandX), historique du client et page Clients (Console), paiement à la livraison selon l'historique et plafond du premier achat. Migration `2026-12-18_anti_fraude.sql` appliquée (accord du fondateur). |
 | 2026-12-03 | §94 : SMS « Nouvelle connexion » (vendeurs, livreurs, équipe, sur un téléphone nouveau) et Journal des connexions de l'équipe ; migration `2026-12-17_nouvelle_connexion.sql` appliquée (accord du fondateur). |
 | 2026-12-03 | §94 : HailandMap reconnaît aussi les fondateurs (accueil à leur prénom, code d'accès, sans SMS) ; NavigationX mis à l'écart pour le moment (décision du fondateur). |
@@ -1959,7 +1961,7 @@ Décisions du fondateur : le client **vérifie le produit à la porte** (§91) ;
 
 ### Phase 4 — le ménage
 - Comptes existants : à la prochaine connexion, vérification du numéro par code SMS une fois ; le mot de passe reste possible quelque temps par un petit lien discret, puis disparaît (décision 2).
-- Supprimer ce qui ne sert plus : « Mot de passe oublié », dépendance à l'envoi d'e-mails.
+- ✅ **Ménage du code (2026-12-03)** : supprimés du kit `CompteMotDePasse`, `MotDePasseOublie`, `RappelMotDePasse`, `PhoneLoginInline`, les règles de mot de passe (`problemeMotDePasse`, `forceMotDePasse`) et le résumé de compte de l'ancien écran (`estNouveau`, `lignesResume`, `origineTexte`) ; `SecuriteCompte` = e-mail facultatif seulement ; `aUnNom` passe dans `account.ts`. Les adresses `/mot-de-passe` restent et mènent à la connexion (anciens liens). Aucune modification de la base (la fonction `fn_compte_resume` n'est plus appelée).
 - ~~NavigationX aligné sur les mêmes écrans~~ : **NavigationX est mis à l'écart pour le moment** (décision du fondateur, 2026-12-03) — on ne touche plus à son code ; sa documentation (`ECOSYSTEME_HAILAND.md`, `BASE_DE_DONNEES.md`) continue d'être recopiée. HailandMap : fondateurs reconnus au numéro (fait) ; les agents non fondateurs gardent le code SMS.
 - Console « SMS » : affiche aussi les codes de connexion envoyés et ceux qui ont échoué, pour repérer une panne tout de suite.
 
@@ -1977,4 +1979,11 @@ Choix du fondateur : retour par un **livreur Hailand** ; paiement à la livraiso
 - **Historique du client** (`ClientFiche`, Console) : commandes, litiges (90 jours), tranchés pour / contre, refus et absences à la porte, badge « À surveiller » ; dans chaque litige et sur la nouvelle page **Clients** (recherche par numéro, `fn_console_client`).
 - **Paiement à la livraison** (`private.client_historique`, déclencheur `orders_verifier_especes`) : coupé si, sur 90 jours, 2 colis refusés ou absents, ou 2 litiges tranchés contre le client ; nouveau client (aucun colis remis) : 1 000 000 GNF au plus ; l'équipe autorise, coupe ou remet la règle automatique (`fn_console_especes`, `clients_especes`, journal). HailandX, étape Paiement : option grisée avec l'explication (`fn_especes_etat`). Réglages : `especes_fenetre_jours`, `especes_seuil_incidents`, `especes_seuil_litiges`, `especes_premiere_max_gnf`, `retour_frais_gnf` (15 000 GNF).
 - `fn_resolve_dispute` garde son contrôle (équipe) et refuse un litige en retour ; son cœur passe dans `private.trancher_litige`. Scripts de remise à zéro : table `retours` ajoutée.
+
+## 96. Commande : l'étape « Votre numéro » à part (2026-12-03) — ✅ code ; demande du fondateur
+
+Règle du fondateur : **on ne mélange jamais deux grandes étapes.** Le numéro et le nom ne sont plus dans le panier.
+- **Nouveau client** (pas encore de compte nommé sur ce téléphone) : Panier → **Votre numéro** (`/commande/numero` : numéro, code SMS, prénom et nom, `ConnexionCode cadre="etape"`) → Livraison → Paiement ; « Étape x sur 4 ».
+- **Client déjà connu** : Panier → Livraison → Paiement, « Étape x sur 3 » ; il ne voit jamais l'étape du numéro.
+- `OrderSteps` prend le nom de l'étape (`etape`) ; la marque `hx-etape-numero` (onglet) garde 4 étapes jusqu'à la commande passée. Livraison et Paiement renvoient à « Votre numéro » si le compte n'est pas prêt.
 

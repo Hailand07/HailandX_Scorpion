@@ -9,7 +9,7 @@ export default function InformationsPage() {
   return (
     <Screen className="gap-4 pt-4">
       <BackHeader href="/plus" title="Mes informations" label="Retour" />
-      {state === 'chargement' ? <Chargement /> : <MesInformations sansMotDePasse securiteHref="/securite" boutique={shop ? { nom: shop.name, declarationId: shop.declaration_id } : null} />}
+      {state === 'chargement' ? <Chargement /> : <MesInformations securiteHref="/securite" boutique={shop ? { nom: shop.name, declarationId: shop.declaration_id } : null} />}
     </Screen>
   );
 }

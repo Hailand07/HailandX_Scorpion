@@ -6,7 +6,7 @@ export default function SecuritePage() {
   return (
     <Screen className="gap-4 pt-4">
       <BackHeader href="/plus" title="E-mail (facultatif)" label="Retour à mon compte" />
-      <SecuriteCompte sansMotDePasse />
+      <SecuriteCompte />
     </Screen>
   );
 }

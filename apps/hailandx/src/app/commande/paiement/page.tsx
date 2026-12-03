@@ -6,7 +6,7 @@ import { Chargement } from '@hailandx/ui';
 import { formatGnf, normalizeGnPhone, normalizePromoCode } from '@hailandx/commerce';
 import { aUnNom, browserClient, Icon, useSession } from '@hailandx/kit';
 import { cartSubtotal, clearCart, useCart } from '@/lib/cart';
-import { OrderSteps } from '@/components/OrderSteps';
+import { marquerEtapeNumero, OrderSteps } from '@/components/OrderSteps';
 import { lireLivraison, type Livraison } from '@/lib/livraison';
 import { currentSource } from '@/lib/source';
 import { explainOrderError } from '@/lib/orderError';
@@ -125,10 +125,13 @@ function Paiement() {
       return;
     }
     // Espèces : l'animation « commande lancée » en plein écran, puis l'aperçu (§78).
+    marquerEtapeNumero(false);
     router.replace(`/commandes/${orderId}?lancee=1`);
   }
 
-  const Head = <OrderSteps current={3} back="/commande" backLabel="Retour à la livraison" />;
+  // §96 : pas encore de compte nommé → l'étape « Votre numéro », seule sur sa page.
+  useEffect(() => { if (session !== undefined && !aUnNom(session) && lines.length > 0) router.replace('/commande/numero'); }, [session, lines.length, router]);
+  const Head = <OrderSteps etape="paiement" back="/commande" backLabel="Retour à la livraison" />;
   if (busy && lines.length === 0) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement enLigne texte={pay === 'orange_money' ? 'Ouverture du paiement sécurisé…' : 'Envoi de la commande…'} /></div></main>;
   if (session === undefined || liv === undefined || liv === null) return <main className="mx-auto max-w-md">{Head}<div className="px-5"><Chargement /></div></main>;
   if (lines.length === 0 || !aUnNom(session)) {

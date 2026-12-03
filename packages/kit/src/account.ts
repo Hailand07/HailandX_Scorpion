@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
 /** Données de l'appareil qui appartiennent à la personne connectée (effacées à la déconnexion). */
 export const ACCOUNT_KEYS = ['hx.cart', 'hx.recherches'];
@@ -31,3 +31,6 @@ export async function signOutHailand(sb: SupabaseClient | null): Promise<void> {
   }
   clearAccountDevice();
 }
+
+/** Compte prêt pour commander : connecté ET nommé (le livreur doit savoir qui demander). */
+export const aUnNom = (s: Session | null | undefined): boolean => Boolean((s?.user.user_metadata as { full_name?: string } | undefined)?.full_name?.trim());
