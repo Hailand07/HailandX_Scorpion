@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Badge, VerifiedMark } from '@hailandx/ui';
 import { badgesOf } from '@/data/sample';
-import { getCatalog, trustFor } from '@/lib/catalog';
+import { getCatalog, getCatalogFrais, trustFor } from '@/lib/catalog';
 import { serverClient } from '@hailandx/kit';
 import { hoursSummary, isOpenNow, onVacation } from '@hailandx/commerce';
 import { ShareButton } from '@/components/ShareButton';
@@ -13,8 +13,8 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const s = (await getCatalog()).shops.find((x) => x.slug === slug);
-  if (!s) return { title: 'Boutique introuvable' };
+  const s = (await getCatalog()).shops.find((x) => x.slug === slug) ?? (await getCatalogFrais()).shops.find((x) => x.slug === slug); // boutique toute neuve (§101)
+  if (!s) return { title: 'Boutique indisponible', robots: { index: false } };
   const description = `${[s.tagline, s.place].filter(Boolean).join(' · ')}. Vendeur certifié Hailand, livré par la Flotte Hailand.`;
   return { title: s.name, description, openGraph: { title: s.name, description, type: 'website', siteName: 'HailandX', locale: 'fr_GN' } };
 }
@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  */
 export default async function ShopPage({ params }: Params) {
   const { slug } = await params;
-  const cat = await getCatalog();
+  let cat = await getCatalog();
+  if (!cat.shops.some((x) => x.slug === slug)) cat = await getCatalogFrais(); // boutique toute neuve, pas encore dans le cache (§101)
   const s = cat.shops.find((x) => x.slug === slug);
   if (!s) notFound();
   // Produits mis en avant par le vendeur d'abord (HAILANDX.md §37).

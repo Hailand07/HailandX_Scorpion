@@ -660,6 +660,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §98 : curseur du livreur « C » (petite flèche blanche, choix du fondateur) dans Flotte et sur la carte du client ; page « Votre commande » réorganisée par priorité (état + animation du livreur + carte, code, montant, articles, actions en petit). |
 | 2026-12-03 | §99 : plan du test complet du parcours client (en attente du feu vert du fondateur). |
 | 2026-12-03 | §100 : étape Livraison — trois choix toujours visibles « Mon adresse · Ma position · Un quartier » et une phrase qui dit où le colis arrive ; la position actuelle est proposée à tous les clients. |
+| 2026-12-03 | §101 : aperçu WhatsApp d'un lien de produit — un produit tout neuf n'était pas encore dans le cache : « Produit introuvable » sans photo ; lecture directe en secours, image d'aperçu toujours à jour, description du vendeur et phrase sur HailandX. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2083,3 +2084,22 @@ confondre son adresse enregistrée, un quartier cherché et sa position du momen
   localisation du téléphone, ou choisissez un quartier. » (première commande : « Un quartier » s'ouvre).
 La position envoyée suit le même chemin que la première commande (livraison « nouvelle », frais calculés au point). Aucune donnée ni
 règle de la base ne change.
+
+## 101. Aperçu WhatsApp d'un lien de produit : « Produit introuvable » corrigé (2026-12-03) — ✅ code ; signalé par le fondateur
+
+**Constaté (capture du fondateur).** Deux liens courts `/s/…` partagés sur WhatsApp montraient « Produit introuvable · HailandX » et la
+phrase générale du site, sans photo. Le jour du contrôle, les mêmes liens donnaient le bon aperçu (titre, prix, image 1200 × 630) ✅.
+
+**Cause.** Le catalogue est gardé en cache 30 s, mais un cache périmé est d'abord **rendu tel quel**, puis mis à jour en arrière-plan.
+Avec peu de visites, il pouvait dater de longtemps : un produit créé puis partagé aussitôt n'y était pas → la page de l'aperçu
+répondait « Produit introuvable », et WhatsApp **garde cet aperçu** pour le lien.
+
+**Correction.**
+- `getCatalogFrais` (`apps/hailandx/src/lib/catalog.ts`) : lecture directe, sans cache ;
+- page produit (`/p/[slug]`) et son aperçu : si le produit manque au cache → lecture directe (plus de « introuvable » pour un produit neuf) ;
+- image d'aperçu (`/p/[slug]/apercu`) : toujours lue à jour (photo ou prix changés juste avant le partage) ;
+- boutique (`/b/[slug]`) : même secours pour une boutique toute neuve ;
+- description de l'aperçu : la description écrite par le vendeur pour son offre (sinon celle du produit), puis « Vendu par …, vendeur
+  certifié Hailand. Livré …, à votre porte. Sur HailandX, vous vérifiez le produit à la livraison : votre argent est protégé jusqu'à la remise. » ;
+- produit vraiment absent : « Produit indisponible » (non indexé).
+⚠️ Les messages déjà envoyés gardent leur ancien aperçu (c'est WhatsApp qui le garde) : il faut repartager le lien.

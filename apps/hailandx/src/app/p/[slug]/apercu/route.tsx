@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
 import { formatGnf } from '@hailandx/commerce';
-import { getCatalog } from '@/lib/catalog';
+import { getCatalogFrais } from '@/lib/catalog';
 import { pickOffers } from '@/lib/pickOffer';
 
 export const runtime = 'nodejs';
@@ -35,7 +35,7 @@ function loadFonts(): Promise<Font[]> {
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const b = new URL(req.url).searchParams.get('b') ?? undefined;
-  const cat = await getCatalog();
+  const cat = await getCatalogFrais(); // toujours à jour (§101)
   const p = pickOffers(cat, slug, b).selected;
   if (!p) return new Response('Produit introuvable', { status: 404 });
   const shop = cat.shops.find((x) => x.slug === p.shopSlug);

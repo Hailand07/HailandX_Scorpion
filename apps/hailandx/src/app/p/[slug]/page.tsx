@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, PhotoSlot, VerifiedMark } from '@hailandx/ui';
 import { brandOf, discountPercent, ficheLivraison, formatGnf, onVacation, keyFacts, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
-import { getCatalog } from '@/lib/catalog';
+import { getCatalog, getCatalogFrais } from '@/lib/catalog';
 import { pickOffers } from '@/lib/pickOffer';
 import { HAILANDX_URL, serverClient } from '@hailandx/kit';
 import { BuyBar } from '@/components/BuyBar';
@@ -46,15 +46,19 @@ type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ b?: s
 export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
   const { slug } = await params;
   const { b } = await searchParams;
-  const cat = await getCatalog();
-  const p = pickOffers(cat, slug, b).selected;
-  if (!p) return { title: 'Produit introuvable' };
+  // Produit tout neuf, pas encore dans le cache : lecture directe (§101). L'image de l'aperçu (/apercu) est, elle, toujours à jour.
+  let cat = await getCatalog();
+  let p = pickOffers(cat, slug, b).selected;
+  if (!p) { cat = await getCatalogFrais(); p = pickOffers(cat, slug, b).selected; }
+  if (!p) return { title: 'Produit indisponible', robots: { index: false } };
   const shop = cat.shops.find((x) => x.slug === p.shopSlug)!;
   const title = `${p.name} — ${formatGnf(p.priceGnf)}`;
-  const intro = (p.description ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  // Description : celle que le vendeur a écrite pour son offre, sinon celle du produit (§101).
+  const intro = (p.offerNote || p.description || '').replace(/\s+/g, ' ').trim().slice(0, 140);
   // Créneau réel de la Flotte (§64, §68) : l'ancien « ≈ 35 min » ne correspondait à aucune livraison possible.
   const quand = ficheLivraison(await fenetre())?.quand;
-  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. ${quand ? `${quand}, à votre porte.` : 'Livré à votre porte par la Flotte Hailand.'}`;
+  // Ce que montre WhatsApp sous le titre (§101) : la description du produit d'abord, puis la boutique, la livraison et ce qu'est HailandX.
+  const description = `${intro ? intro + ' · ' : ''}Vendu par ${shop.name}, vendeur certifié Hailand. ${quand ? `${quand}, à votre porte.` : 'Livré à votre porte.'} Sur HailandX, vous vérifiez le produit à la livraison : votre argent est protégé jusqu’à la remise.`;
   // Aperçu du lien (§54) : une carte 1200 × 630 générée par HailandX (photo entière, nom, prix, boutique), en JPEG léger.
   const page = `${HAILANDX_URL}/p/${p.slug}?b=${shop.slug}`;
   const image = { url: `${HAILANDX_URL}/p/${p.slug}/apercu?b=${shop.slug}`, width: 1200, height: 630, type: 'image/jpeg', alt: `${p.name} — ${formatGnf(p.priceGnf)}` };
@@ -68,8 +72,10 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 export default async function ProductLinkPage({ params, searchParams }: Params) {
   const { slug } = await params;
   const { b } = await searchParams;
-  const cat = await getCatalog();
-  const { selected: p } = pickOffers(cat, slug, b);
+  let cat = await getCatalog();
+  let { selected: p } = pickOffers(cat, slug, b);
+  // Produit tout neuf, pas encore dans le cache : lecture directe plutôt qu'une page « introuvable » (§101).
+  if (!p) { cat = await getCatalogFrais(); p = pickOffers(cat, slug, b).selected; }
   if (!p) notFound();
   const shop = cat.shops.find((x) => x.slug === p.shopSlug)!;
   const others = cat.products.filter((o) => o.shopSlug === shop.slug && o.slug !== p.slug).sort((x, y) => Number(!!y.featured) - Number(!!x.featured)).slice(0, 10);

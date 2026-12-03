@@ -96,6 +96,13 @@ async function loadCatalog(): Promise<Catalog> {
 /** Lecture mise en cache 30 s (la vitrine reste vivante sans interroger la base à chaque visite). */
 export const getCatalog: () => Promise<Catalog> = unstable_cache(loadCatalog, ['catalog-v5'], { revalidate: 30 });
 
+/**
+ * Lecture directe, sans cache (§101) : le cache rend d'abord l'ancienne version, puis se met à jour. Un produit tout juste créé et
+ * partagé aussitôt n'y était pas encore : WhatsApp recevait « Produit introuvable » (sans photo) et le gardait pour ce lien.
+ * Sert à l'aperçu du lien (lu une fois par partage) et en secours quand un produit manque au cache.
+ */
+export const getCatalogFrais = loadCatalog;
+
 /** Normalise pour la recherche : minuscules, sans accents. */
 export const norm = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
