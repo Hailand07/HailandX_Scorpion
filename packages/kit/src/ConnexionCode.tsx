@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { formatGnPhone, normalizeGnPhone } from '@hailandx/commerce';
 import { APP_COURANTE, browserClient } from './supabase';
 import { Icon } from './Screen';
@@ -25,6 +26,21 @@ const COULEURS = {
   nuit: { carte: 'bg-night-card', texte: 'text-night-text', doux: 'text-night-muted', trait: 'outline-night-line', fort: 'outline-lime', focus: 'outline-lime', lien: 'text-lime', bouton: 'bg-lime text-ink', separ: 'border-night-line', pastille: 'bg-lime text-ink', puce: 'bg-night-line text-lime', champFocus: 'focus:outline-lime', vide: 'placeholder:text-night-muted' },
 } as const;
 const ATTENTE_S = 30; // Supabase : 30 s entre deux codes pour un numéro (réglage du fondateur).
+
+/**
+ * Connexion d'un fondateur avec son code d'accès, sans SMS (§94). Le code d'accès est celui que le fondateur a associé à son numéro
+ * dans Supabase : un **code de connexion fixe** (« numéros d'essai » de la connexion par téléphone : aucun SMS n'est envoyé), ou, à
+ * défaut, le mot de passe du compte. On essaie d'abord le mot de passe (aucun envoi), puis le code fixe.
+ */
+export async function connexionFondateur(sb: SupabaseClient, phone: string, code: string): Promise<{ error: { message: string } | null }> {
+  const parMotDePasse = await sb.auth.signInWithPassword({ phone, password: code });
+  if (!parMotDePasse.error) return { error: null };
+  if (!/^\d{4,10}$/.test(code.trim())) return { error: parMotDePasse.error };
+  // Numéro d'essai : la demande de code ne déclenche aucun SMS ; elle prépare seulement la vérification du code fixe.
+  await sb.auth.signInWithOtp({ phone, options: { shouldCreateUser: false } });
+  const parCode = await sb.auth.verifyOtp({ phone, token: code.trim(), type: 'sms' });
+  return { error: parCode.error ?? (parCode.data.session ? null : { message: 'invalid' }) };
+}
 
 /** Le sourire de l'accueil (même tracé que `Bienvenue`), en petit. */
 export function Sourire({ className = 'h-[44px] w-[64px]' }: { className?: string }) {
@@ -123,7 +139,7 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
     e.preventDefault();
     const sb = browserClient(); if (!sb || !e164 || !acces) return;
     setErreur(null); setOccupe(true);
-    const { error } = await sb.auth.signInWithPassword({ phone: e164, password: acces });
+    const { error } = await connexionFondateur(sb, e164, acces);
     setOccupe(false);
     if (error) { setAcces(''); return setErreur(/rate|too many/i.test(error.message) ? 'Trop d’essais. Patientez quelques minutes.' : 'Code d’accès incorrect.'); }
     onConnecte?.();
