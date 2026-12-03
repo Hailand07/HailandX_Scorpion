@@ -659,6 +659,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §97 : carte de suivi du client au design de Flotte (même taille, même place) : R boutique, D chez vous, itinéraire tracé, livreur en direct. |
 | 2026-12-03 | §98 : curseur du livreur « C » (petite flèche blanche, choix du fondateur) dans Flotte et sur la carte du client ; page « Votre commande » réorganisée par priorité (état + animation du livreur + carte, code, montant, articles, actions en petit). |
 | 2026-12-03 | §99 : plan du test complet du parcours client (en attente du feu vert du fondateur). |
+| 2026-12-03 | §100 : « Me livrer ici, à ma position actuelle » pour tous les clients (plus seulement la première commande), et « Utiliser ma position actuelle » dans la recherche du quartier. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2065,3 +2066,18 @@ commande toutes les 10 s : ≈ 1–2 Mo au premier affichage de la carte, puis �
 quittant la page ; onglet laissé ouvert en arrière-plan : rien dans le code ne coupe les demandes (seul le téléphone les ralentit).
 💡 Proposé (partie 2 du test) : couper les demandes quand l'écran n'est pas visible, interroger toutes les 30 s quand le livreur est
 loin et 10 s à l'approche → ≈ 1,5 Mo par livraison.
+
+## 100. « Me livrer ici » : la position actuelle pour tous les clients (2026-12-03) — ✅ code ; demande du fondateur
+
+**Besoin.** Un client qui a déjà ses adresses est chez ses cousins : il veut être livré là où il est, vite, sans taper de quartier.
+Avant, « Votre position actuelle » n'existait qu'à la toute première commande.
+
+**Étape Livraison** (`apps/hailandx/src/app/commande/page.tsx`) :
+- sous l'adresse choisie, deux liens : **« Me livrer ici, à ma position actuelle »** (position du téléphone) et « Livrer à un autre endroit » (recherche) ;
+- dans « Autre endroit », tant que rien n'est tapé : bouton **« Utiliser ma position actuelle »** ;
+- carte « Votre position actuelle » : quartier et commune trouvés par la position, « Le livreur vous appellera pour trouver votre porte »,
+  et « Annuler » (retour à l'adresse d'avant) quand le client a des adresses ;
+- position refusée ou introuvable (15 s) : retour au choix d'avant et phrase juste sous l'adresse : « Position introuvable. Autorisez la
+  localisation du téléphone, ou cherchez le quartier. » (première commande : la recherche s'ouvre, comme avant).
+La position envoyée suit le même chemin que la première commande (livraison « nouvelle », frais calculés au point). Aucune donnée ni
+règle de la base ne change.

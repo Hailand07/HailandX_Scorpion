@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Chargement } from '@hailandx/ui';
@@ -26,6 +26,8 @@ interface Quote { fee_gnf: number }
  * - Première commande : « Votre position actuelle » (le GPS, pris en silence, donne le quartier ; il est dit clairement que c'est
  *   sa position du moment). Le livreur appelle pour trouver la porte (§82).
  * - Dans les deux cas, « Livrer à un autre endroit » : on cherche le quartier par son nom (le GPS n'intervient plus).
+ * - Pour tous (§100, demande du fondateur) : « Me livrer ici » prend la position actuelle du téléphone (chez un cousin, au bureau…),
+ *   sans passer par la recherche. Position refusée ou introuvable : on revient au choix d'avant, avec une phrase claire.
  * - Contact (téléphone), puis en bas : frais, créneau, « Continuer ».
  */
 function LivraisonEtape() {
@@ -47,6 +49,9 @@ function LivraisonEtape() {
   const [win, setWin] = useState<DeliveryWindow | null>(null);
   const [quote, setQuote] = useState<Quote[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [gpsErreur, setGpsErreur] = useState(false);
+  // Position demandée exprès (« Me livrer ici ») : en cas d'échec, on revient au choix d'avant au lieu de la recherche.
+  const voulue = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sb || !session) return;
@@ -72,8 +77,12 @@ function LivraisonEtape() {
     setGpsEtat('cherche');
     navigator.geolocation.getCurrentPosition(
       (p) => { setGps({ lng: p.coords.longitude, lat: p.coords.latitude, acc: p.coords.accuracy }); setGpsEtat('ok'); },
-      () => { setGpsEtat('refus'); setChoix(AUTRE); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      () => {
+        setGpsEtat('refus');
+        const retour = voulue.current; voulue.current = null;
+        if (retour) { setChoix(retour); setGpsErreur(true); } else setChoix(AUTRE);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
     );
   }, [choix, gpsEtat]);
   useEffect(() => {
@@ -106,9 +115,14 @@ function LivraisonEtape() {
   const fee = (quote ?? []).reduce((n, x) => n + x.fee_gnf, 0);
   const quand = ficheLivraison(win)?.quand ?? null;
 
-  const versAutre = () => { setAvantAutre(choix); setChoix(AUTRE); setQuartier(null); setErreur(null); };
+  const versAutre = () => { setGpsErreur(false); setAvantAutre(choix); setChoix(AUTRE); setQuartier(null); setErreur(null); };
+  const versPosition = () => {
+    voulue.current = choix && choix !== POSITION ? choix : rangees[0]?.id ?? null;
+    setAvantAutre(choix); setChoix(POSITION); setErreur(null); setGpsErreur(false);
+    if (gpsEtat !== 'ok') { setGps(null); setLieuGps(null); setGpsEtat('attente'); }
+  };
   const annulerAutre = () => { setQuartier(null); setChoix(avantAutre && avantAutre !== AUTRE ? avantAutre : rangees[0]?.id ?? POSITION); };
-  const choisirAdresse = (id: string) => { setChoix(id); setReplie(true); setErreur(null); };
+  const choisirAdresse = (id: string) => { setGpsErreur(false); setChoix(id); setReplie(true); setErreur(null); };
 
   function continuer() {
     setErreur(null);
@@ -143,17 +157,28 @@ function LivraisonEtape() {
           {choisie ? (
             <AdresseCarte a={choisie} />
           ) : choix === POSITION ? (
-            <PositionActuelle quartier={lieuGps?.quartier ?? null} commune={lieuGps?.commune ?? null} enCours={gpsEtat === 'cherche' || (!!gps && !lieuGps)} />
+            <PositionActuelle quartier={lieuGps?.quartier ?? null} commune={lieuGps?.commune ?? null} enCours={gpsEtat === 'cherche' || (!!gps && !lieuGps)} onAnnuler={rangees.length > 0 ? annulerAutre : undefined} />
           ) : (
-            <AutreEndroit sb={sb} quartier={quartier} onQuartier={(h) => { setQuartier(h); setErreur(null); }} onAnnuler={avantAutre !== null || rangees.length > 0 || gpsEtat === 'ok' ? annulerAutre : undefined} />
+            <AutreEndroit sb={sb} quartier={quartier} onPosition={versPosition} onQuartier={(h) => { setQuartier(h); setErreur(null); }} onAnnuler={avantAutre !== null || rangees.length > 0 || gpsEtat === 'ok' ? annulerAutre : undefined} />
           )}
 
           {horsZone && <p role="alert" className="rounded-[18px] bg-[#fde8e4] px-4 py-3 text-[15px] font-semibold text-[#8a2a1c]">Livraison indisponible à {commune} pour le moment.</p>}
 
+          {/* Position refusée ou introuvable : dit juste sous l'adresse, là où le client regarde. */}
+          {gpsErreur && choix !== POSITION && <p role="alert" className="rounded-[18px] bg-[#fde8e4] px-4 py-3 text-[15px] font-semibold text-[#8a2a1c]">Position introuvable. Autorisez la localisation du téléphone, ou cherchez le quartier.</p>}
+
+          {/* Deux façons de livrer ailleurs, côte à côte : ici (la position du téléphone), ou un quartier cherché par son nom. */}
           {choix !== AUTRE && (
-            <button type="button" onClick={versAutre} className="flex h-12 items-center gap-2 self-start px-1 text-[16px] font-extrabold text-blue-ink">
-              <Icon name="search" size={19} stroke={2.4} />Livrer à un autre endroit
-            </button>
+            <div className="flex flex-col">
+              {choix !== POSITION && (
+                <button type="button" onClick={versPosition} className="flex h-12 items-center gap-2 self-start px-1 text-[16px] font-extrabold text-blue-ink">
+                  <Icon name="pin" size={19} stroke={2.4} />Me livrer ici, à ma position actuelle
+                </button>
+              )}
+              <button type="button" onClick={versAutre} className="flex h-12 items-center gap-2 self-start px-1 text-[16px] font-extrabold text-blue-ink">
+                <Icon name="search" size={19} stroke={2.4} />Livrer à un autre endroit
+              </button>
+            </div>
           )}
 
           {autres.length > 0 && (
@@ -204,13 +229,16 @@ function LivraisonEtape() {
 }
 
 /** Première commande : la position du téléphone, dite comme telle (« Votre position actuelle »), et l'appel du livreur. */
-function PositionActuelle({ quartier, commune, enCours }: { quartier: string | null; commune: string | null; enCours: boolean }) {
+function PositionActuelle({ quartier, commune, enCours, onAnnuler }: { quartier: string | null; commune: string | null; enCours: boolean; onAnnuler?: () => void }) {
   return (
     <article className="flex flex-col gap-4 rounded-[26px] bg-card p-5 outline outline-[3px] -outline-offset-[3px] outline-blue">
-      <span className="flex w-fit items-center gap-2 rounded-full bg-blue-soft px-3 py-1.5 text-[13px] font-extrabold text-blue-ink">
-        <span aria-hidden="true" className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue" /></span>
-        Votre position actuelle
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex w-fit items-center gap-2 rounded-full bg-blue-soft px-3 py-1.5 text-[13px] font-extrabold text-blue-ink">
+          <span aria-hidden="true" className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue" /></span>
+          Votre position actuelle
+        </span>
+        {onAnnuler && <button type="button" onClick={onAnnuler} className="h-9 px-1 text-[14px] font-bold text-muted">Annuler</button>}
+      </div>
       <div className="flex flex-col gap-0.5" aria-live="polite">
         <h3 className="font-display text-[26px] font-semibold leading-tight [overflow-wrap:anywhere]">{quartier || (enCours ? 'Localisation…' : 'Quartier inconnu')}</h3>
         {quartier && commune && <span className="text-[16px] font-semibold text-muted">{commune}</span>}
@@ -223,7 +251,7 @@ function PositionActuelle({ quartier, commune, enCours }: { quartier: string | n
 }
 
 /** « Livrer à un autre endroit » : le quartier se cherche par son nom ; une fois choisi, il s'affiche en grand. */
-function AutreEndroit({ sb, quartier, onQuartier, onAnnuler }: { sb: ReturnType<typeof browserClient>; quartier: QuartierHit | null; onQuartier: (h: QuartierHit | null) => void; onAnnuler?: () => void }) {
+function AutreEndroit({ sb, quartier, onQuartier, onAnnuler, onPosition }: { sb: ReturnType<typeof browserClient>; quartier: QuartierHit | null; onQuartier: (h: QuartierHit | null) => void; onAnnuler?: () => void; onPosition: () => void }) {
   const [texte, setTexte] = useState('');
   const [hits, setHits] = useState<QuartierHit[] | null>([]);
   useEffect(() => {
@@ -254,6 +282,12 @@ function AutreEndroit({ sb, quartier, onQuartier, onAnnuler }: { sb: ReturnType<
             <input value={texte} onChange={(e) => setTexte(e.target.value)} autoFocus type="search" enterKeyHint="search" placeholder="Ex. Kipé, Nongo, Matoto"
               className="h-14 w-full rounded-2xl border border-line bg-bg px-4 text-[17px] font-semibold outline-none focus:border-blue" />
           </label>
+          {/* Pas besoin de taper : la position du téléphone, en un geste. */}
+          {texte.trim().length < 2 && (
+            <button type="button" onClick={onPosition} className="flex h-14 items-center gap-3 rounded-2xl bg-blue-soft px-4 text-left text-[16px] font-extrabold text-blue-ink">
+              <Icon name="pin" size={20} stroke={2.4} />Utiliser ma position actuelle
+            </button>
+          )}
           {hits && hits.length > 0 && (
             <ul className="flex flex-col overflow-hidden rounded-2xl border border-line-soft">
               {hits.map((h) => (
