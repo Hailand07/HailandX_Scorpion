@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { formatGnf, maskAccount, PAYOUT_METHODS, payoutMethodLabel } from '@hailandx/commerce';
-import { browserClient } from '@hailandx/kit';
+import { browserClient, confirmerCodeSecret } from '@hailandx/kit';
 
 interface Summary { balance_gnf: number; payable_gnf: number; waiting_gnf: number; method: string | null; account_number: string | null; holder_name: string | null; usable_from: string | null }
 interface Payout { id: string; amount_gnf: number; method: string; account_number: string; created_at: string }
@@ -31,7 +31,10 @@ export function PayoutCard({ shopId, onSaved }: { shopId: string; onSaved?: () =
   useEffect(() => { void load(); }, [load]);
 
   async function save() {
-    setBusy(true); setMsg(null);
+    setMsg(null);
+    // §94 : code secret avant de changer où l'argent est versé.
+    if (!(await confirmerCodeSecret({ titre: 'Moyen de versement', detail: 'Changer où vous recevez votre argent.' }))) return;
+    setBusy(true);
     const { data, error } = await sb!.rpc('fn_payout_method_set', { p_shop: shopId, p_method: method, p_account: account, p_holder: holder });
     setBusy(false);
     if (error) { setMsg(error.message.replace(/^.*?:\s*/, '')); return; }

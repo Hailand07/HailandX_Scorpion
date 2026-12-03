@@ -22,8 +22,11 @@ create schema auth;
 create table auth.users (id uuid primary key, phone text, raw_user_meta_data jsonb not null default '{}'::jsonb);
 create role service_role nologin;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+-- Jeton de session (Supabase : auth.jwt()) ; le banc y met la méthode de connexion (« amr ») quand un test en a besoin.
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
+grant execute on function auth.jwt() to anon, authenticated;
 create domain public.geometry as point;
 create function public.st_x(g public.geometry) returns double precision language sql immutable as $$ select (g::point)[0] $$;
 create function public.st_y(g public.geometry) returns double precision language sql immutable as $$ select (g::point)[1] $$;
@@ -121,6 +124,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-13_sms_adresse_quartier.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-14_sms_verifier.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-15_garanties.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-16_code_secret.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatGnf, maskAccount, PAYOUT_METHODS, payoutMethodLabel } from '@hailandx/commerce';
 import { browserClient } from '@/lib/supabase';
+import { confirmerCodeSecret } from '@hailandx/kit';
 
 interface Summary { balance_gnf: number; payable_gnf: number; waiting_gnf: number; pending_gnf: number; withdrawable_gnf: number; min_gnf: number; next_release_at: string | null; next_release_gnf: number | null; method: string | null; account_number: string | null; holder_name: string | null; usable_from: string | null }
 interface Req { id: string; amount_gnf: number; status: string; reason: string | null; method: string; account_number: string; created_at: string }
@@ -41,6 +42,8 @@ export function CourierPayout() {
     setErr(null);
     if (n < s.min_gnf) return setErr(`Le retrait minimum est de ${formatGnf(s.min_gnf)}.`);
     if (n > s.withdrawable_gnf) return setErr(`Vous pouvez retirer au plus ${formatGnf(s.withdrawable_gnf)}.`);
+    // §94 : code secret avant chaque action d'argent (la base refuse sans code validé depuis moins de 10 minutes).
+    if (!(await confirmerCodeSecret({ titre: `Retrait de ${formatGnf(n)}` }))) return;
     setBusy(true);
     const { error } = await sb!.rpc('fn_withdraw_request', { p_shop: null, p_amount: n });
     setBusy(false);
@@ -59,7 +62,10 @@ export function CourierPayout() {
   }
   useEffect(() => { void load(); }, [load]);
   async function save() {
-    setBusy(true); setMsg(null);
+    setMsg(null);
+    // §94 : code secret avant de changer où l'argent est versé.
+    if (!(await confirmerCodeSecret({ titre: 'Moyen de versement', detail: 'Changer où vous recevez vos gains.' }))) return;
+    setBusy(true);
     const { data, error } = await sb!.rpc('fn_payout_method_set', { p_shop: null, p_method: method, p_account: account, p_holder: holder });
     setBusy(false);
     if (error) { setMsg(error.message.replace(/^.*?:\s*/, '')); return; }

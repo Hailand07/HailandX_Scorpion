@@ -84,7 +84,7 @@ export default function PlusPage() {
             <Icon name="user" /><span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-bold">Mes informations</span><span className="truncate text-[12px] font-semibold text-muted">{maskPhone(session.user.phone)} · compte depuis {since}</span></span>
             <Icon name="chevron" size={16} stroke={2} className="text-faint" />
           </Link>
-          <ListRow href="/securite" icon="shield" label="Mot de passe et e-mail" />
+          <ListRow href="/securite" icon="shield" label="E-mail (facultatif)" />
           <Installer nom="HailandX Vendeur" render={(ouvrir) => <ListRow onClick={ouvrir} icon="download" label="Installer l’application" />} />
           <ListRow href="/notifications" icon="bell" label="Notifications" value={unread ? <span className="rounded-full bg-blue-soft px-2 py-0.5 text-[12px] font-extrabold text-blue">{unread} nouvelle{unread > 1 ? 's' : ''}</span> : null} />
           <ListRow href="/aide" icon="help" label="Aide aux vendeurs" last />

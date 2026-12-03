@@ -34,6 +34,8 @@ const imbalanced = async () => n((await as(db, U.admin, () => one<{ fn_hailandpa
 
 beforeAll(async () => {
   db = await freshDb();
+  // §94 : les actions d'argent demandent un code secret validé depuis moins de 10 minutes (choisi ici, donc valide).
+  for (const u of [U.vendeur, U.livreur]) await as(db, u, () => db.query("select fn_code_secret_definir('2580')"));
   await db.exec(`update auth.users set phone = '224620000001' where id = '${U.acheteur}'; update auth.users set phone = '224620000002' where id = '${U.acheteur2}'; update auth.users set phone = '224620000009' where id = '${U.vendeur}'`);
   await db.exec(`insert into profiles (id, full_name) values ('${U.acheteur}', 'Aïssatou Diallo'), ('${U.acheteur2}', 'Mariama Bah Barry')`);
   const decl = async (u: string, p: { lng: number; lat: number }) => (await one<{ id: string }>(`insert into declarations (user_id, gps_point, quartier_id, gps_accuracy_m) values ($1, point($2, $3), 'qtr-coleah', 5) returning id`, [u, p.lng, p.lat])).id;

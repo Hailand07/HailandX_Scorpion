@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { formatGnf, maskAccount, payoutMethodLabel } from '@hailandx/commerce';
-import { browserClient, Icon } from '@hailandx/kit';
+import { browserClient, confirmerCodeSecret, Icon } from '@hailandx/kit';
 
 export interface Balance {
   balance_gnf: number; payable_gnf: number; waiting_gnf: number; pending_gnf: number; withdrawable_gnf: number;
@@ -57,6 +57,8 @@ export function useRetrait(shopId: string, onChange?: () => void) {
     setMsg(null);
     if (n < b.min_gnf) return setMsg({ ok: false, text: `Le retrait minimum est de ${formatGnf(b.min_gnf)}.` });
     if (n > b.withdrawable_gnf) return setMsg({ ok: false, text: `Vous pouvez retirer au plus ${formatGnf(b.withdrawable_gnf)}.` });
+    // §94 : code secret avant chaque action d'argent (la base refuse sans code validé depuis moins de 10 minutes).
+    if (!(await confirmerCodeSecret({ titre: `Retrait de ${formatGnf(n)}` }))) return;
     setBusy(true);
     const { error } = await sb!.rpc('fn_withdraw_request', { p_shop: shopId, p_amount: n });
     setBusy(false);
