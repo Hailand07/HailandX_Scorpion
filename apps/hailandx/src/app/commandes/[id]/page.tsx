@@ -1,12 +1,11 @@
 'use client';
-import { use, useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Animation, Badge, QrScanner, Chargement } from '@hailandx/ui';
 import { BackHeader, browserClient, CameraDirecte, DisputeThread, Icon, mediaUrl, ProofPhoto, shrinkImage, useSession } from '@hailandx/kit';
 import { groupLines } from '@/lib/orderLines';
 import { buyerStep, creneauTexte, formatGnf, type DeliveryWindow, type ParcelStatus } from '@hailandx/commerce';
 import { TrackingMap } from '@/components/TrackingMap';
-import { LivreurEnRoute } from '@/components/CommandeLancee';
 
 interface Order { id: string; total_gnf: number; subtotal_gnf: number; delivery_fee_gnf: number; payment_method: string; payment_status: string; created_at: string }
 interface Parcel { id: string; status: ParcelStatus; subtotal_gnf: number; delivery_fee_gnf: number; discount_gnf: number; promo_code: string | null; cancel_reason: string | null; cancelled_by: string | null; cancel_courier_gnf: number; cancel_provider_gnf: number; shops: { name: string; slug: string; whatsapp: string | null } | null; order_items: { id: string; offer_id: string | null; name_snapshot: string; variant_label: string | null; quantity: number; price_gnf_snapshot: number; offers: { photo_paths: string[] | null } | null }[] }
@@ -90,6 +89,8 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   const toutAnnule = parcels.length > 0 && vivants.length === 0;
   const avantLivreur = vivants.some((x) => ['attente_vendeur', 'prepare', 'mission_proposee', 'accepte'].includes(x.status));
   const avecCode = vivants.filter((x) => codes[x.id] && !['remis', 'litige'].includes(x.status));
+  // Un seul colis, livreur parti le chercher ou en route : la carte va dans le bloc du haut (§98).
+  const carteEnHaut = parcels.length === 1 && vivants.length === 1 && ['accepte', 'retire'].includes(vivants[0]!.status);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-bg px-5 pb-12 pt-4">
@@ -101,50 +102,66 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
       {scanFor && <QrScanner title="Scannez le QR du colis" onClose={() => setScanFor(null)} onResult={async (text) => { const id2 = scanFor; setScanFor(null); const { data, error } = await sb!.rpc('fn_parcel_handover_proof', { p_parcel: id2, p_method: 'scan', p_value: text }); setMsg(error ? error.message.replace(/^.*?:\s*/, '') : data === 'remis' ? 'Remise confirmée. Merci !' : 'QR non reconnu pour ce colis.'); await load(); }} />}
       {!order ? <Chargement /> : (
         <>
-          {/* 1. Ce qui se passe maintenant, en grand. */}
-          <Etat parcels={parcels} aConfirmer={aConfirmer} slot={avantLivreur ? slot : null} annulee={toutAnnule} />
+          {/* Ordre de la page (§98, demande du fondateur) : ce qui se passe maintenant (et la carte), le code de remise, ce qu'on paie,
+              les articles, puis les actions secondaires en petit. */}
+          {/* Le livreur attend devant la porte : tout en haut. */}
+          {parcels.filter((p) => p.status === 'retire' && incidents[p.id]?.absent_started_at).map((p) => (
+            <p key={p.id} role="alert" className="rounded-[20px] bg-amber-soft px-4 py-3.5 text-[16px] font-extrabold leading-snug text-[#6b5317]">
+              Le livreur est devant chez vous. Il attend jusqu’à {new Date(Date.parse(incidents[p.id]!.absent_started_at!) + 10 * 60_000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : sortez avec votre code.
+            </p>
+          ))}
 
-          {/* 2. Le code de remise : visible dès la commande (§78). */}
+          {/* 1. Ce qui se passe maintenant ; avec un seul colis en route, la carte de suivi est dedans. */}
+          <Etat parcels={parcels} aConfirmer={aConfirmer} slot={avantLivreur ? slot : null} annulee={toutAnnule}>
+            {carteEnHaut && <TrackingMap parcelId={vivants[0]!.id} />}
+          </Etat>
+
+          {/* 2. Le code de remise : visible dès la commande (§78), sur une ligne. */}
           {avecCode.map((p) => (
-            <section key={p.id} aria-label="Code de remise" className="flex flex-col items-center gap-1.5 rounded-[26px] bg-lime px-5 py-5 text-center">
-              <span className="text-[16px] font-extrabold">Votre code de remise{avecCode.length > 1 ? ` · ${p.shops?.name ?? ''}` : ''}</span>
-              <span className="font-display text-[52px] font-bold leading-none tracking-[0.25em]" aria-label={`Code ${codes[p.id]!.split('').join(' ')}`}>{codes[p.id]}</span>
-              <span className="text-[15px] font-bold">À donner au livreur après avoir vérifié le produit.</span>
+            <section key={p.id} aria-label="Code de remise" className="flex items-center justify-between gap-3 rounded-[26px] bg-lime px-5 py-4">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[16px] font-extrabold leading-tight">Votre code de remise{avecCode.length > 1 ? ` · ${p.shops?.name ?? ''}` : ''}</span>
+                <span className="text-[13.5px] font-bold leading-snug opacity-75">À donner au livreur après avoir vérifié le produit.</span>
+              </span>
+              <span className="shrink-0 font-display text-[40px] font-bold leading-none tracking-[0.12em]" aria-label={`Code ${codes[p.id]!.split('').join(' ')}`}>{codes[p.id]}</span>
             </section>
           ))}
 
-          {/* 3. Chaque colis : suivi quand le livreur est parti, articles, incidents, avis. */}
+          {/* 3. Ce qu'on paie, sur une ligne. */}
+          <section aria-label="Montant" className="flex items-center justify-between gap-3 rounded-[26px] bg-ink px-5 py-4 text-white">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="whitespace-nowrap text-[15px] font-bold">{toutAnnule ? 'Commande annulée' : order.payment_method === 'livraison' ? 'À payer au livreur' : 'Payé'}</span>
+              <span className="text-[13px] font-semibold text-white/60">Livraison comprise{parcels.some((x) => x.discount_gnf > 0) ? ', après réduction' : ''}</span>
+            </span>
+            <span className={`shrink-0 whitespace-nowrap font-display text-[24px] font-semibold leading-tight text-lime ${toutAnnule ? 'line-through opacity-60' : ''}`}>{formatGnf(order.total_gnf)}</span>
+          </section>
+
+          {/* 4. Chaque colis : articles, puis ce qui ne sert qu'à certaines étapes. */}
           {parcels.map((p) => {
             const step = buyerStep(p.status);
             return (
-              <section key={p.id} className="flex flex-col gap-3 rounded-[26px] bg-card p-5">
-                <div className="flex items-center justify-between gap-2"><h2 className="truncate text-[17px] font-extrabold">{p.shops?.name ?? 'Boutique'}</h2>{parcels.length < 2 ? null : step === 'annulee' ? <Badge tone="sand">Annulé</Badge> : step === 'litige' ? <Badge tone="sand">Litige</Badge> : <Badge tone={step === 'remise' ? 'ok' : 'blue'}>{LABEL[step] ?? ''}</Badge>}</div>
-                {p.status === 'retire' && incidents[p.id]?.absent_started_at && (
-                  <p role="alert" className="rounded-[20px] bg-amber-soft px-4 py-3.5 text-[16px] font-extrabold leading-snug text-[#6b5317]">
-                    Le livreur est devant chez vous. Il attend jusqu’à {new Date(Date.parse(incidents[p.id]!.absent_started_at!) + 10 * 60_000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : sortez avec votre code.
-                  </p>
-                )}
-                {['accepte', 'retire'].includes(p.status) && <LivreurEnRoute retire={p.status === 'retire'} />}
-                {['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
+              <section key={p.id} className="flex flex-col gap-3 rounded-[26px] bg-card p-4">
+                <div className="flex items-center justify-between gap-2"><h2 className="truncate text-[14px] font-extrabold text-muted">{p.shops?.name ?? 'Boutique'}</h2>{parcels.length < 2 ? null : step === 'annulee' ? <Badge tone="sand">Annulé</Badge> : step === 'litige' ? <Badge tone="sand">Litige</Badge> : <Badge tone={step === 'remise' ? 'ok' : 'blue'}>{LABEL[step] ?? ''}</Badge>}</div>
+                {!carteEnHaut && ['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
                 {['remis', 'litige'].includes(p.status) && <ProofPhoto parcelId={p.id} />}
-                {/* Chaque article une seule fois (§56) : photo, quantité × prix unitaire, total de la ligne. */}
+                {/* Chaque article une seule fois (§56) : photo, variante, quantité × prix unitaire (le total de la ligne s'il y en a plusieurs). */}
                 <ul className="flex flex-col gap-3">
                   {groupLines(p.order_items.map((i) => ({ ...i, photo: mediaUrl(i.offers?.photo_paths?.[0]) }))).map((l) => (
                     <li key={l.key} className="flex items-center gap-3">
-                      {l.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photo} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-sand object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-sand text-[18px] font-extrabold text-muted">{l.name.slice(0, 1).toUpperCase()}</span>}
+                      {l.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photo} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-sand object-cover" /> : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sand text-[18px] font-extrabold text-muted">{l.name.slice(0, 1).toUpperCase()}</span>}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate text-[16px] font-bold">{l.name}</span>
-                        <span className="text-[14px] font-semibold text-muted">{l.variant ? `${l.variant} · ` : ''}{l.quantity} × {formatGnf(l.unitGnf)}</span>
+                        <span className="truncate text-[15.5px] font-extrabold">{l.name}</span>
+                        <span className="text-[13.5px] font-semibold text-muted">{l.variant ? `${l.variant} · ` : ''}{l.quantity} × {formatGnf(l.unitGnf)}</span>
                       </span>
-                      <span className="shrink-0 text-[16px] font-extrabold">{formatGnf(l.totalGnf)}</span>
+                      {l.quantity > 1 && <span className="shrink-0 text-[15px] font-extrabold">{formatGnf(l.totalGnf)}</span>}
                     </li>
                   ))}
                 </ul>
                 {p.discount_gnf > 0 && <div className="flex justify-between text-[14px] font-bold text-ok"><span>Code promo {p.promo_code}</span><span>− {formatGnf(p.discount_gnf)}</span></div>}
                 {parcels.length > 1 && <div className="flex justify-between text-[14px] font-semibold text-muted"><span>Livraison de ce colis</span><span>{formatGnf(p.delivery_fee_gnf)}</span></div>}
                 {p.status === 'annule' && p.cancel_reason && <p className="rounded-[18px] bg-sand px-4 py-3 text-[14px] font-bold">{incidents[p.id]?.incident_kind ? 'Livraison impossible' : `Annulé ${p.cancelled_by === 'vendeur' ? 'par la boutique' : p.cancelled_by === 'equipe' ? 'par l’équipe Hailand' : ''}`} : « {p.cancel_reason} »{order.payment_method === 'orange_money' ? ' — vous êtes remboursé.': ''}</p>}
-                {p.status === 'retire' && <button type="button" onClick={() => setScanFor(p.id)} className="h-14 rounded-[18px] bg-ink text-[16px] font-extrabold text-white">Livreur arrivé : scanner le colis</button>}
-                {/* Plusieurs colis encore annulables : chacun peut être annulé seul ; sinon un seul bouton pour toute la commande (en bas). */}
+                {p.status === 'retire' && <button type="button" onClick={() => setScanFor(p.id)} className="flex h-14 items-center justify-center gap-2 rounded-[18px] border-[1.5px] border-ink text-[15.5px] font-extrabold"><Icon name="qr" size={20} stroke={2.2} />Livreur arrivé : scanner le colis</button>}
+                {/* Plusieurs colis encore annulables : chacun peut être annulé seul ; sinon un seul lien pour toute la commande (en bas). */}
                 {CANCELLABLE.includes(p.status) && parcels.filter((x) => CANCELLABLE.includes(x.status)).length > 1 && <CancelParcel parcel={p.id} status={p.status} onDone={async (text) => { setMsg(text); await load(); }} />}
                 {p.status === 'annule' && p.cancelled_by === 'acheteur' && p.cancel_courier_gnf + p.cancel_provider_gnf > 0 && order.payment_method !== 'livraison' && (
                   <p className="rounded-[18px] bg-sand px-4 py-3 text-[14px] font-bold">Annulé après le départ du livreur : {formatGnf(p.cancel_courier_gnf)} pour son déplacement{p.cancel_provider_gnf > 0 ? ` et ${formatGnf(p.cancel_provider_gnf)} de frais de paiement` : ''} ont été retenus ; le reste vous est rendu.</p>
@@ -155,18 +172,11 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             );
           })}
 
-          {/* 4. Ce que ça coûte, et le reçu. */}
-          <section aria-label="Montant" className="flex flex-col gap-2 rounded-[26px] bg-card p-5 text-[16px] font-semibold">
-            <div className="flex justify-between"><span className="text-muted">Articles{parcels.some((x) => x.discount_gnf > 0) ? ' (après réduction)' : ''}</span><span>{formatGnf(order.subtotal_gnf)}</span></div>
-            <div className="flex justify-between"><span className="text-muted">Livraison</span><span>{formatGnf(order.delivery_fee_gnf)}</span></div>
-            <div className="mt-1 flex flex-col gap-0.5 rounded-[18px] bg-ink px-5 py-4 text-white">
-              <span className="text-[15px] font-bold">{toutAnnule ? 'Commande annulée' : order.payment_method === 'livraison' ? 'À payer au livreur' : 'Payé'}</span>
-              <span className="font-display text-[32px] font-semibold leading-tight text-lime">{formatGnf(order.total_gnf)}</span>
-            </div>
-            <Link href={`/commandes/${order.id}/recu`} className="mt-1 flex h-14 items-center justify-center gap-2 rounded-[18px] border border-line text-[16px] font-extrabold"><Icon name="print" size={20} stroke={2.1} />Voir le reçu</Link>
-          </section>
-          {/* Discret, tout en bas (§57) : l'action reste trouvable sans attirer l'œil. */}
-          {parcels.some((x) => CANCELLABLE.includes(x.status)) && <CancelOrder parcels={parcels.filter((x) => CANCELLABLE.includes(x.status)).map((x) => ({ id: x.id, status: x.status }))} onDone={async (text) => { setMsg(text); await load(); }} />}
+          {/* 5. En petit, tout en bas (§57) : le reçu et l'annulation restent trouvables sans attirer l'œil. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6">
+            <Link href={`/commandes/${order.id}/recu`} className="flex h-11 items-center gap-1.5 text-[14px] font-bold text-muted underline underline-offset-4"><Icon name="print" size={16} stroke={2.1} />Voir le reçu</Link>
+            {parcels.some((x) => CANCELLABLE.includes(x.status)) && <CancelOrder parcels={parcels.filter((x) => CANCELLABLE.includes(x.status)).map((x) => ({ id: x.id, status: x.status }))} onDone={async (text) => { setMsg(text); await load(); }} />}
+          </div>
         </>
       )}
     </main>
@@ -189,7 +199,7 @@ function Lancee({ onDone }: { onDone: () => void }) {
 }
 
 /** Ce qui se passe maintenant (§78), en une phrase et en grand. */
-function Etat({ parcels, aConfirmer, slot, annulee }: { parcels: Parcel[]; aConfirmer: boolean; slot: string | null; annulee: boolean }) {
+function Etat({ parcels, aConfirmer, slot, annulee, children }: { parcels: Parcel[]; aConfirmer: boolean; slot: string | null; annulee: boolean; children?: ReactNode }) {
   const s = parcels.find((x) => x.status !== 'annule')?.status;
   const [icon, titre, texte, ton]: [Parameters<typeof Icon>[0]['name'], string, string, string] =
     annulee ? ['close', 'Commande annulée', 'Vous ne payez rien.', 'bg-sand']
@@ -199,13 +209,23 @@ function Etat({ parcels, aConfirmer, slot, annulee }: { parcels: Parcel[]; aConf
     : s === 'remis' ? ['check', 'Colis remis', 'Merci pour votre commande !', 'bg-ok-soft']
     : s === 'litige' ? ['alert', 'Problème signalé', 'L’équipe Hailand s’en occupe.', 'bg-amber-soft']
     : ['box', 'Le vendeur prépare votre colis', 'Un livreur l’apporte ensuite chez vous.', 'bg-ok-soft'];
+  // Livreur parti chercher le colis ou en route : l'animation du livreur à la place de l'icône, sur fond blanc (la carte suit).
+  const route = !annulee && (s === 'accepte' || s === 'retire');
   return (
-    <section aria-live="polite" className={`flex flex-col gap-3 rounded-[26px] px-5 py-5 ${ton}`}>
-      <div className="flex items-center gap-4">
-        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-card"><Icon name={icon} size={30} stroke={2.2} /></span>
-        <span className="flex min-w-0 flex-col gap-1"><span className="font-display text-[24px] font-semibold leading-tight">{titre}</span><span className="text-[16px] font-semibold leading-snug">{texte}</span></span>
-      </div>
+    <section aria-live="polite" className={`flex flex-col gap-3 rounded-[26px] ${route ? 'bg-card p-4' : `px-5 py-5 ${ton}`}`}>
+      {route ? (
+        <div className="flex items-center gap-3">
+          <span className="flex min-w-0 flex-1 flex-col gap-1"><span className="font-display text-[24px] font-semibold leading-tight">{titre}</span><span className="text-[15px] font-semibold leading-snug text-muted">{texte}</span></span>
+          <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[70px] w-[100px] shrink-0" label="Livreur en route" />
+        </div>
+      ) : (
+        <div className="flex items-center gap-4">
+          <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-card"><Icon name={icon} size={30} stroke={2.2} /></span>
+          <span className="flex min-w-0 flex-col gap-1"><span className="font-display text-[24px] font-semibold leading-tight">{titre}</span><span className="text-[16px] font-semibold leading-snug">{texte}</span></span>
+        </div>
+      )}
       {slot && <p className="flex items-center gap-2 rounded-[16px] bg-card px-4 py-3 text-[16px] font-extrabold"><Icon name="clock" size={20} stroke={2.2} />Livraison {slot}</p>}
+      {children}
     </section>
   );
 }
@@ -237,14 +257,14 @@ function CancelOrder({ parcels, onDone }: { parcels: { id: string; status: Parce
     const refund = ask?.quotes.filter((q) => q.prepaid).reduce((k, q) => k + q.refund_gnf, 0) ?? 0;
     onDone(errors.length ? errors[0]! : refund > 0 ? `Commande annulée. ${formatGnf(refund)} vous sont rendus.` : 'Commande annulée.');
   }
-  if (!ask) return <button type="button" disabled={busy} onClick={open} className="mx-auto h-11 px-4 text-[13px] font-bold text-muted underline underline-offset-4 disabled:opacity-50">Annuler cette commande</button>;
+  if (!ask) return <button type="button" disabled={busy} onClick={open} className="h-11 text-[14px] font-bold text-muted underline underline-offset-4 disabled:opacity-50">Annuler la commande</button>;
   const courier = ask.quotes.reduce((k, q) => k + q.courier_gnf, 0);
   const provider = ask.quotes.reduce((k, q) => k + q.provider_gnf, 0);
   const prepaid = ask.quotes.some((q) => q.prepaid);
   const refund = ask.quotes.filter((q) => q.prepaid).reduce((k, q) => k + q.refund_gnf, 0);
   const until = ask.quotes.map((q) => q.cash_suspended_until).find(Boolean);
   return (
-    <div role="alertdialog" aria-label="Annuler la commande" className="flex flex-col gap-2.5 rounded-2xl border-2 border-ink p-3.5">
+    <div role="alertdialog" aria-label="Annuler la commande" className="flex w-full flex-col gap-2.5 rounded-2xl border-2 border-ink p-3.5">
       <p className="text-[14px] font-extrabold">Annuler toute la commande ?</p>
       {!ask.quotes.length ? (
         <p className="text-[13px] font-semibold text-muted">Le livreur n’est pas encore parti : l’annulation est gratuite{prepaid ? ' et vous êtes remboursé en entier' : ''}.</p>
@@ -426,7 +446,7 @@ function Problem({ parcel, status, onDone }: { parcel: string; status: ParcelSta
   }
   const limite = ouverts.map((g) => g.fin!).sort().at(-1);
   const choisi = item ?? (ouverts.length === 1 ? ouverts[0]!.item_id : null);
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="h-11 rounded-2xl border border-line text-[13.5px] font-bold">Signaler un problème{limite ? ` · jusqu’au ${quand(limite)}` : ''}</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className={enRoute ? 'mx-auto h-10 px-3 text-[14px] font-bold text-muted underline underline-offset-4' : 'h-11 rounded-2xl border border-line text-[13.5px] font-bold'}>Signaler un problème{limite ? ` · jusqu’au ${quand(limite)}` : ''}</button>;
 
   const ajouter = (f: File) => setPhotos((l) => (l.length >= 3 ? l : [...l, { file: f, url: URL.createObjectURL(f) }]));
   const pret = enRoute || (!!choisi && !!reason && photos.length >= 1);

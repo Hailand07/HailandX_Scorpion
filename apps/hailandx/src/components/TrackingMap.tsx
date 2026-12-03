@@ -9,7 +9,7 @@ type LngLat = [number, number];
 interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null }
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), flèche bleue du livreur. */
+/** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), petite flèche blanche du livreur (§98). */
 function repere(kind: 'R' | 'D'): HTMLElement {
   const el = document.createElement('div');
   const d = kind === 'D';
@@ -21,8 +21,8 @@ function repere(kind: 'R' | 'D'): HTMLElement {
 function livreur(): HTMLElement {
   const el = document.createElement('div');
   el.setAttribute('aria-label', 'Le livreur');
-  el.style.cssText = 'width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none';
-  el.innerHTML = '<span style="position:absolute;inset:4px;border-radius:50%;background:rgba(51,70,240,.25)"></span><svg width="32" height="32" viewBox="0 0 40 40" style="position:relative;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))"><path d="M20 4 33 34 20 27 7 34z" fill="#3346f0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+  el.style.cssText = 'width:30px;height:30px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+  el.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff"/></svg>';
   return el;
 }
 /** Cap (degrés) d'un point vers un autre. */
@@ -149,12 +149,12 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
     ? arriveeTexte(distanceM({ lat: t.courier_lat, lng: t.courier_lng }, { lat: t.dest_lat, lng: t.dest_lng })) : null;
   return (
     <div className="flex flex-col gap-1.5">
-      {eta && <p role="status" className="rounded-2xl bg-ok-soft px-3.5 py-2.5 text-[13.5px] font-extrabold">{eta}</p>}
-      <div ref={box} className="h-[220px] w-full overflow-hidden rounded-2xl border border-line bg-night" aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] font-semibold text-muted">
+      {eta && <p role="status" className="flex items-center gap-2 text-[14.5px] font-extrabold text-ok"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />{eta}</p>}
+      <div ref={box} className="h-[220px] w-full overflow-hidden rounded-[18px] bg-night" aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-bold text-muted">
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ffb547] text-[9px] font-extrabold text-ink">R</span>Boutique</span>
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-lime text-[9px] font-extrabold text-ink">D</span>Chez vous</span>
-        {t?.courier_lat != null && <span className="flex items-center gap-1 text-blue"><svg width="12" height="12" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4 33 34 20 27 7 34z" fill="#3346f0" /></svg>Livreur{seen !== null ? ` (vu il y a ${seen} min)` : ''}</span>}
+        {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink"><span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
       </p>
     </div>
   );

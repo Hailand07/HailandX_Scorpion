@@ -657,6 +657,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-02 | §94 : décisions du fondateur — code secret à l'ouverture après 15 min ; mots de passe vendeurs/livreurs supprimés tout de suite ; SMS « Nouvelle connexion » pour vendeurs, livreurs, équipe ; équipe et fondateurs : numéro + code d'accès personnel, sans SMS. Écrans de la phase 2 proposés. |
 | 2026-12-03 | §94 phase 2 : code secret des vendeurs et livreurs (verrou à l'ouverture après 15 min, confirmation avant retrait et moyen de versement, contrôlé par la base) ; mots de passe supprimés (Vendeur, Flotte, Console) ; fondateurs reconnus au numéro partout, accueil à leur prénom et code d'accès, sans SMS. Migration `2026-12-16_code_secret.sql` appliquée (accord du fondateur). |
 | 2026-12-03 | §97 : carte de suivi du client au design de Flotte (même taille, même place) : R boutique, D chez vous, itinéraire tracé, livreur en direct. |
+| 2026-12-03 | §98 : curseur du livreur « C » (petite flèche blanche, choix du fondateur) dans Flotte et sur la carte du client ; page « Votre commande » réorganisée par priorité (état + animation du livreur + carte, code, montant, articles, actions en petit). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -1996,6 +1997,24 @@ Dans la commande (« Mes commandes » → la commande, colis accepté ou en rout
 - carte sombre **« Hailand Nuit »** de Flotte (style partagé dans `@hailandx/ui`, `carteNuit.ts` ; Flotte le reprend) ;
 - **R** orange = la boutique d'où part le livreur ; **D** citron = chez le client ;
 - **itinéraire tracé** en citron lumineux (Mapbox Directions, de la boutique au client), la partie déjà parcourue en gris ;
-- **le livreur en direct** : flèche bleue qui glisse d'une position à l'autre (toutes les 10 s), tournée dans son sens de marche, quand il a le colis et que sa position a moins de 10 minutes (règle de `fn_parcel_tracking`, inchangée) ;
+- **le livreur en direct** : flèche (petite flèche blanche depuis §98) qui glisse d'une position à l'autre (toutes les 10 s), tournée dans son sens de marche, quand il a le colis et que sa position a moins de 10 minutes (règle de `fn_parcel_tracking`, inchangée) ;
 - légende : R Boutique · D Chez vous · Livreur (vu il y a X min).
 
+## 98. Curseur du livreur et page « Votre commande » réorganisée (2026-12-03) — ✅ code ; choix du fondateur
+
+**Curseur.** Six propositions montrées au fondateur ; choix **C** : petite flèche blanche pleine (26 px, ombre légère, sans halo),
+tournée dans le sens de marche ; sans cap connu, un petit point blanc. Remplace la flèche bleue à halo de 52 px, jugée « grosse et
+compliquée ». Même curseur dans Flotte (`apps/flotte/src/components/FlotteMap.tsx`, repère `me`) et sur la carte de suivi du client
+(`apps/hailandx/src/components/TrackingMap.tsx`). Légende du client : « Livreur · à l'instant / il y a X min ».
+
+**Page « Votre commande »** (`apps/hailandx/src/app/commandes/[id]/page.tsx`), par ordre de priorité, seulement le nécessaire :
+1. alerte « Le livreur est devant chez vous » (si elle existe), tout en haut ;
+2. **ce qui se passe maintenant** ; quand le livreur va chercher le colis ou arrive : titre, phrase, **animation du livreur** à droite
+   (gardée à la demande du fondateur, à la place de l'icône), et, avec un seul colis, la distance / l'arrivée et la carte dans le même bloc ;
+3. **code de remise** sur une ligne (code en grand à droite) ;
+4. **montant** sur une ligne : « À payer au livreur / Payé — 410 000 GNF », « Livraison comprise » ;
+5. **articles** (photo, nom, variante, quantité × prix ; total de ligne seulement si quantité > 1), puis selon l'étape : bouton
+   « Livreur arrivé : scanner le colis » (contour), preuve, avis, motif d'annulation ; « Signaler un problème » en lien discret pendant la livraison ;
+6. en petit, tout en bas : « Voir le reçu » · « Annuler la commande ».
+Le bloc « Votre colis est en route » séparé (`CommandeLancee.tsx`) est supprimé : l'animation vit dans le bloc du haut. Plusieurs
+colis : la carte reste dans chaque colis. Aucune donnée ni règle de la base ne change.
