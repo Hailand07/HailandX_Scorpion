@@ -34,6 +34,9 @@ function Paiement() {
   const [quote, setQuote] = useState<Quote[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // §95 : droit au paiement à la livraison (coupé après des refus ou des litiges perdus ; plafond pour une première commande).
+  const [especes, setEspeces] = useState<{ autorise: boolean; raison: string | null; max_gnf: number | null } | null>(null);
+  useEffect(() => { if (sb && session) void sb.rpc('fn_especes_etat').then(({ data }) => setEspeces((data as typeof especes) ?? null)); }, [sb, session]);
 
   // La livraison vient de l'étape 2 ; sans elle (onglet rouvert, lien direct), on y retourne.
   useEffect(() => {
@@ -68,6 +71,8 @@ function Paiement() {
   const km = (quote ?? []).reduce((n, x) => n + Number(x.distance_km), 0);
   const discount = promoCheck?.discount ?? 0;
   const total = Math.max(0, cartSubtotal(lines) - discount) + fee;
+  const especesOk = !especes || (especes.autorise && (!especes.max_gnf || total <= especes.max_gnf));
+  useEffect(() => { if (!especesOk && pay === 'livraison' && online) setPay('orange_money'); }, [especesOk, pay, online]);
 
   async function checkPromo() {
     const code = normalizePromoCode(promo);
@@ -98,7 +103,12 @@ function Paiement() {
     const items = lines.map((l) => ({ offer_id: l.offerId, variant_id: l.variantId, qty: l.qty }));
     const code = promoCheck && promoCheck.discount > 0 ? promoCheck.code : null;
     const { data, error: err } = await sb!.rpc('fn_place_order', { p_items: items, p_declaration: decl, p_phone: n, p_payment: pay, p_source: currentSource(), ...(code ? { p_promo: code } : {}) });
-    if (err) { setBusy(false); return setError(explainOrderError(err.message.replace(/^.*?:\s*/, ''), lines).slice(0, 300) || 'La commande n’a pas pu être passée.'); }
+    if (err) {
+      setBusy(false);
+      if (/ESPECES_INDISPONIBLE/.test(err.message)) return setError('Le paiement à la livraison n’est plus proposé pour votre compte. Choisissez le paiement en ligne.');
+      if (/ESPECES_PLAFOND/.test(err.message)) return setError(`Pour une première commande, le paiement à la livraison va jusqu’à ${formatGnf(especes?.max_gnf ?? 1000000)}. Choisissez le paiement en ligne.`);
+      return setError(explainOrderError(err.message.replace(/^.*?:\s*/, ''), lines).slice(0, 300) || 'La commande n’a pas pu être passée.');
+    }
     clearCart();
     const orderId = data as string;
     // Paiement en ligne : la page du fournisseur s'ouvre tout de suite ; en cas d'échec, la commande garde « Payer maintenant ».
@@ -145,9 +155,9 @@ function Paiement() {
         <section aria-labelledby="comment" className="flex flex-col gap-2.5">
           <h2 id="comment" className="text-[17px] font-bold text-muted">Comment voulez-vous payer ?</h2>
           <div role="radiogroup" aria-labelledby="comment" className="flex flex-col gap-2.5">
-            <button type="button" role="radio" aria-checked={pay === 'livraison'} onClick={() => setPay('livraison')} className={option(pay === 'livraison')}>
+            <button type="button" role="radio" aria-checked={pay === 'livraison'} disabled={!especesOk} onClick={() => setPay('livraison')} className={`${option(pay === 'livraison')} disabled:opacity-50`}>
               <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] bg-ok-soft text-[28px]">💵</span>
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[19px] font-extrabold leading-tight">En espèces</span><span className="text-[15px] font-semibold text-muted">Au livreur, quand vous recevez le colis</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[19px] font-extrabold leading-tight">En espèces</span><span className="text-[15px] font-semibold text-muted">{especesOk ? 'Au livreur, quand vous recevez le colis' : especes?.autorise ? `Jusqu’à ${formatGnf(especes.max_gnf ?? 0)} pour une première commande` : 'Indisponible pour ce compte'}</span></span>
               <Radio on={pay === 'livraison'} />
             </button>
             <button type="button" role="radio" aria-checked={pay === 'orange_money'} disabled={!online} onClick={() => setPay('orange_money')} className={`${option(pay === 'orange_money')} disabled:opacity-50`}>
@@ -156,6 +166,13 @@ function Paiement() {
               <Radio on={pay === 'orange_money'} />
             </button>
           </div>
+          {!especesOk && (
+            <p className="rounded-[18px] bg-sand px-4 py-3.5 text-[15px] font-semibold leading-snug">
+              {especes?.autorise
+                ? `Pour une première commande, le paiement à la livraison va jusqu’à ${formatGnf(especes.max_gnf ?? 0)}. Au-delà, payez en ligne.`
+                : 'Après plusieurs colis refusés ou absents à la porte, ou des litiges perdus, le paiement à la livraison n’est plus proposé. Le paiement en ligne reste possible, en toute sécurité.'}
+            </p>
+          )}
         </section>
 
         {/* 3. Code promo, replié. */}

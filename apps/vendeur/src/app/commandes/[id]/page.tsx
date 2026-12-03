@@ -214,13 +214,64 @@ function CancelSheet({ parcel, courierFee, onClose, onDone }: { parcel: string; 
 }
 
 /** Litige ouvert par l'acheteur sur ce colis : le vendeur répond dans le fil ; l'équipe tranche. */
+/**
+ * Retour décidé par l'équipe (§95) : le livreur rapporte le produit ; la boutique confirme la réception (le client est alors remboursé,
+ * retiré du solde de la boutique, et la course du livreur payée par la boutique) ou signale un mauvais produit / un produit abîmé.
+ */
+function RetourVendeur({ dispute, onDone }: { dispute: string; onDone: () => void }) {
+  const sb = browserClient();
+  const [r, setR] = useState<{ id: string; statut: string; refund_gnf: number; frais_gnf: number; photo_path: string | null } | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [conteste, setConteste] = useState(false);
+  const [motif, setMotif] = useState('');
+  const load = useCallback(async () => {
+    const { data } = await sb!.from('retours').select('id,statut,refund_gnf,frais_gnf,photo_path').eq('dispute_id', dispute).maybeSingle();
+    const x = (data as typeof r) ?? null; setR(x);
+    if (x?.photo_path) { const u = await sb!.storage.from('hx-preuves').createSignedUrl(x.photo_path, 3600); setPhoto(u.data?.signedUrl ?? null); }
+  }, [sb, dispute]);
+  useEffect(() => { if (sb) void load(); }, [sb, load]);
+  if (!r) return null;
+  const arrive = r.statut === 'en_route';
+  const agir = async (fn: string, args: Record<string, unknown>) => {
+    setBusy(true); setErr(null);
+    const { error } = await sb!.rpc(fn, args);
+    setBusy(false);
+    if (error) return setErr(errText(error));
+    onDone();
+  };
+  return (
+    <section className="flex flex-col gap-3 rounded-[22px] bg-card p-4">
+      <span className="w-fit rounded-full bg-amber-soft px-3 py-1 text-[12.5px] font-extrabold text-[#6b5317]">{arrive ? 'Retour en route vers vous' : 'Retour décidé : un livreur va chercher le produit'}</span>
+      <p className="text-[14px] font-semibold text-muted">Hailand a décidé un remboursement après retour du produit. À la réception, vérifiez que c’est bien votre produit : le client sera remboursé de {formatGnf(r.refund_gnf)}, retiré de votre solde (commission Hailand rendue), et la course du livreur ({formatGnf(r.frais_gnf)}) est à votre charge.</p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {photo && <img src={photo} alt="Produit photographié par le livreur à la récupération" className="h-40 w-full rounded-[16px] bg-line-soft object-cover" />}
+      {err && <p role="alert" className="rounded-2xl bg-[#fde8e4] px-4 py-3 text-[13.5px] font-semibold text-[#8a2a1c]">{err}</p>}
+      {arrive && (conteste ? (
+        <div className="flex flex-col gap-2">
+          <textarea value={motif} onChange={(e) => setMotif(e.target.value)} rows={2} maxLength={500} placeholder="Ce qui ne va pas (mauvais produit, abîmé…)" className="rounded-[14px] border border-line px-3 py-2.5 text-[15px] font-semibold outline-none focus:border-blue" />
+          <Btn disabled={busy || motif.trim().length < 3} onClick={() => void agir('fn_retour_non_conforme', { p_retour: r.id, p_note: motif.trim() })}>Envoyer à l’équipe Hailand</Btn>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Btn disabled={busy} onClick={() => void agir('fn_retour_recu', { p_retour: r.id })}>J’ai reçu le produit</Btn>
+          <button type="button" onClick={() => setConteste(true)} className="h-11 text-[14.5px] font-bold text-[#a3321f]">Ce n’est pas le bon produit, ou il est abîmé</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function SellerDispute({ parcel }: { parcel: string }) {
   const [d, setD] = useState<{ id: string; status: string } | null>(null);
-  useEffect(() => { browserClient()?.from('disputes').select('id,status').eq('parcel_id', parcel).maybeSingle().then(({ data }) => setD((data as { id: string; status: string } | null) ?? null)); }, [parcel]);
+  const charger = useCallback(() => { browserClient()?.from('disputes').select('id,status').eq('parcel_id', parcel).maybeSingle().then(({ data }) => setD((data as { id: string; status: string } | null) ?? null)); }, [parcel]);
+  useEffect(() => { charger(); }, [charger]);
   if (!d) return null;
   return (
     <section className="flex flex-col gap-2">
-      <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">Le client a signalé un problème. Expliquez votre version : l’équipe Hailand tranche.</p>
+      {d.status === 'retour' && <RetourVendeur dispute={d.id} onDone={charger} />}
+      {d.status !== 'retour' && <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">Le client a signalé un problème. Expliquez votre version : l’équipe Hailand tranche.</p>}
       <LitigePreuves parcelId={parcel} disputeId={d.id} />
       <DisputeThread disputeId={d.id} open={d.status === 'ouvert'} mine="vendeur" />
     </section>

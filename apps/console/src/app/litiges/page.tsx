@@ -3,8 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { ago, formatGnf } from '@hailandx/commerce';
 import { DisputeThread, LitigePreuves, motifLitige } from '@hailandx/kit';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
+import { ClientFiche } from '@/components/ClientFiche';
 
-interface Dispute { id: string; parcel_id: string; reason: string; details: string | null; created_at: string; parcels: { subtotal_gnf: number; delivery_fee_gnf: number; shops: { name: string } | null } | null }
+interface Dispute { id: string; parcel_id: string; opened_by: string; status: string; reason: string; details: string | null; created_at: string; parcels: { subtotal_gnf: number; delivery_fee_gnf: number; shops: { name: string } | null } | null }
+const RETOUR: Record<string, string> = { a_recuperer: 'en attente d’un livreur', accepte: 'livreur en route chez le client', en_route: 'produit récupéré, en route vers la boutique' };
+type AvecRetour = { retours?: { statut: string; refund_gnf: number }[] | { statut: string; refund_gnf: number } | null };
+const retourDe = (d: AvecRetour) => (Array.isArray(d.retours) ? d.retours[0] : d.retours) ?? null;
 interface Report { id: string; reason: string; details: string | null; created_at: string; reviews: { rating: number; comment: string | null } | null; shops: { name: string } | null }
 interface Question { id: string; question: string; answer: string | null; hidden: boolean; created_at: string; catalog_products: { name: string } | null; shops: { name: string } | null }
 const REVIEW_REASON: Record<string, string> = { faux: 'Avis sans commande', injurieux: 'Propos injurieux', hors_sujet: 'Hors sujet', autre: 'Autre' };
@@ -24,7 +28,7 @@ export default function DisputesPage() {
 
   const load = useCallback(async () => {
     const [d, r, qs] = await Promise.all([
-      sb.from('disputes').select('id,parcel_id,reason,details,created_at,parcels(subtotal_gnf,delivery_fee_gnf,shops(name))').eq('status', 'ouvert').order('created_at'),
+      sb.from('disputes').select('id,parcel_id,opened_by,status,reason,details,created_at,parcels(subtotal_gnf,delivery_fee_gnf,shops(name)),retours(statut,refund_gnf)').in('status', ['ouvert', 'retour']).order('created_at'),
       sb.from('review_reports').select('id,reason,details,created_at,reviews(rating,comment),shops(name)').eq('status', 'ouvert').order('created_at'),
       sb.from('product_questions').select('id,question,answer,hidden,created_at,catalog_products(name),shops:answer_shop_id(name)').order('created_at', { ascending: false }).limit(50),
     ]);
@@ -43,6 +47,10 @@ export default function DisputesPage() {
         : partial ? `Tranché en faveur de l’acheteur : remboursement partiel de ${formatGnf(refundOf(d.id)!)} à effectuer (page Argent).`
         : 'Tranché en faveur de l’acheteur : colis annulé, remboursement à effectuer (page Argent).', after);
   };
+  // §95 : rembourser après retour du produit (un livreur le récupère ; remboursement quand la boutique l'a reçu).
+  const retour = (d: Dispute) => run(
+    sb.rpc('fn_console_litige_retour', { p_dispute: d.id, p_refund_gnf: refundOf(d.id), p_note: note(d.id) }),
+    'Retour décidé : un livreur va récupérer le produit ; le client sera remboursé quand la boutique l’aura reçu.', after);
   const moderate = (r: Report, hide: boolean) => run(
     sb.rpc('fn_moderate_review', { p_report: r.id, p_hide: hide, p_note: note(r.id) }), hide ? 'Avis masqué : il ne compte plus dans l’indice de confiance.' : 'Avis maintenu.', after);
 
@@ -53,9 +61,17 @@ export default function DisputesPage() {
     <>
       <PageHead title="Litiges, avis et questions" />
       <Flash msg={msg} />
-      <h2 className="font-display text-[18px] font-semibold">Litiges ouverts{disputes ? ` · ${disputes.length}` : ''}</h2>
-      {disputes?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun litige ouvert.</p>}
-      {disputes?.map((d) => (
+      <h2 className="font-display text-[18px] font-semibold">Litiges ouverts{disputes ? ` · ${disputes.filter((d) => d.status === 'ouvert').length}` : ''}</h2>
+      {disputes && !disputes.some((d) => d.status === 'ouvert') && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun litige ouvert.</p>}
+      {disputes?.filter((d) => d.status === 'retour').length ? (
+        <Panel label="Retours en cours" className="flex flex-col gap-1 p-5">
+          <span className="font-display text-[17px] font-semibold">Retours en cours</span>
+          {disputes.filter((d) => d.status === 'retour').map((d) => (
+            <span key={d.id} className="text-[13.5px] font-semibold">{d.parcels?.shops?.name ?? 'Boutique'} · {motifLitige(d.reason)} · {RETOUR[retourDe(d as AvecRetour)?.statut ?? ''] ?? '—'}{retourDe(d as AvecRetour) ? ` · ${formatGnf(retourDe(d as AvecRetour)!.refund_gnf)} à rembourser` : ''}</span>
+          ))}
+        </Panel>
+      ) : null}
+      {disputes?.filter((d) => d.status === 'ouvert').map((d) => (
         <Panel key={d.id} label={`Litige : ${motifLitige(d.reason)}`} className="grid gap-4 p-5 xl:grid-cols-[1fr_380px]">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -74,13 +90,18 @@ export default function DisputesPage() {
             </label>
             {confirm === d.id ? (
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={busy} onClick={() => resolve(d, 'acheteur')} className={btn.dark}>{refundOf(d.id) !== null && d.parcels && refundOf(d.id)! < d.parcels.subtotal_gnf ? `Confirmer : rembourser ${formatGnf(refundOf(d.id)!)} à l’acheteur` : 'Confirmer : pour l’acheteur (colis annulé)'}</button>
-                <button type="button" disabled={busy} onClick={() => resolve(d, 'vendeur')} className={btn.line}>Confirmer : pour le vendeur (livré)</button>
+                <button type="button" disabled={busy} onClick={() => retour(d)} className={btn.dark}>Confirmer : rembourser après retour du produit</button>
+                <button type="button" disabled={busy} onClick={() => resolve(d, 'acheteur')} className={btn.line}>{refundOf(d.id) !== null && d.parcels && refundOf(d.id)! < d.parcels.subtotal_gnf ? `Rembourser ${formatGnf(refundOf(d.id)!)} sans retour` : 'Rembourser sans retour (colis annulé)'}</button>
+                <button type="button" disabled={busy} onClick={() => resolve(d, 'vendeur')} className={btn.line}>Donner raison au vendeur (livré)</button>
                 <button type="button" onClick={() => setConfirm(null)} className={btn.line}>Annuler</button>
               </div>
             ) : <button type="button" onClick={() => setConfirm(d.id)} className={`${btn.dark} self-start`}>Trancher le litige</button>}
+            <p className="text-[12px] font-semibold text-muted">« Rembourser après retour » : un livreur Hailand récupère le produit chez le client et le rapporte à la boutique ; le client est remboursé quand la boutique confirme l’avoir reçu (course payée par la boutique).</p>
           </div>
-          <DisputeThread disputeId={d.id} mine="equipe" />
+          <div className="flex flex-col gap-3">
+            <ClientFiche userId={d.opened_by} />
+            <DisputeThread disputeId={d.id} mine="equipe" />
+          </div>
         </Panel>
       ))}
 
