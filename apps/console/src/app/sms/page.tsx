@@ -178,6 +178,7 @@ export default function SmsPage() {
               <li>Client · colis annulé : par la boutique ou l’équipe, avec le motif.</li>
               <li>Client · adresse enregistrée : quand HailandMap approuve le relevé du livreur, avec le lien de « Mes adresses ».</li>
               <li>Livreur · plafond d’espèces atteint ; vendeur et livreur · versement envoyé.</li>
+              <li>Vendeur, livreur, équipe · nouvelle connexion : quand leur compte s’ouvre sur un téléphone jamais vu (pas le tout premier).</li>
               <li>Équipe · alertes (voir « Numéros qui reçoivent les alertes ») et bilan du soir à 20 h.</li>
             </ul>
           </div>

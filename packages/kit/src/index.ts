@@ -30,3 +30,4 @@ export * from './sms';
 export * from './ConnexionCode';
 export * from './CodeSecret';
 export * from './VerrouCodeSecret';
+export * from './appareil';
