@@ -667,6 +667,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.16 : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains) ; lot L0 fait (erreurs des missions, erreurs pendant la livraison, message vendeur). |
 | 2026-12-06 | §103.17 : lot L1 — une seule mission active par livreur ; migration `2026-12-19_une_seule_mission.sql` appliquée en production (accord du fondateur), vérifiée ; Flotte n'affiche plus d'autres missions à un livreur occupé. |
 | 2026-12-06 | §103.17 : 9 colis d'essai en cours annulés en production (accord du fondateur), sans indemnité livreur, sans SMS, sans retour à faire ; stock remis. |
+| 2026-12-06 | §103.18 : lot L2 validé par le fondateur — barre du bas (Activité · Missions · Gains · Retours · Aide), nouvel accueil Activité, passage en service vérifié, onglets Retours et Mon compte. |
+| 2026-12-06 | §103.19 : lot L3 — onglet Missions : vue Liste par défaut (cartes triées par distance au retrait) et vue Carte, fiche d'une mission, « Mission prise par un autre livreur », livreur occupé. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2388,3 +2390,35 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   rapporter ». Effet automatique vérifié : la seule commande payée en ligne (21 500 GNF, Orange Money) est passée « remboursée »
   (écritures `remboursement_escrow` / `remboursement`, comme une annulation normale). Aucun SMS mis en file. Plus aucun colis en cours.
 - **Test réel vendeur → livreur** (P0 du plan) : reste à faire sur de vrais téléphones.
+
+### 103.18 Lot L2 — structure et accueil Activité (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur (« on garde l'écran simple »)
+- **Barre du bas** (`components/BarreBas.tsx`, posée dans `app/layout.tsx`) : Activité · Missions · Gains · Retours · Aide ; pastilles
+  (missions disponibles, retours) publiées par les pages (`lib/badges.ts`) ; cachée pendant une livraison, un retour, à la connexion et
+  sur les écrans d'entrée (pas livreur, dossier, suspendu). Place réservée : `lib/barre.ts`. En-tête commun `EnTete` (titre + initiale
+  du livreur → « Mon compte »).
+- **Activité** (`app/page.tsx`, nouveau) — sans carte (choix du fondateur : pas d'aperçu de carte, écran simple) : hors service (gagné
+  aujourd'hui, livraisons, distance, `JaugeEspeces`, « Passer en service », installer) ; **passage en service vérifié pas à pas**
+  (compte, localisation, position ± m, service enregistré, alertes ; l'étape qui bloque dit quoi faire, « Réessayer » / « Rester hors
+  service ») ; en service : bandeau (± m, âge de la position, connexion perdue, localisation refusée), livraison ou retour en cours en
+  tête, colis à rapporter, « N missions disponibles · la plus proche à X » → Missions, alertes, « Mettre en pause » (bloqué pendant une
+  livraison) ; son et vibration d'une nouvelle mission aussi depuis l'Activité. Écrans d'entrée déplacés ici.
+- **Missions** (`app/missions/page.tsx`, ancien accueil carte) : la journée, les retours et le menu en sont retirés ; initiale → compte ;
+  hors service : « Vous êtes hors service » → `/?service=1` (la vérification démarre sur Activité).
+- **Retours** (`app/retours/page.tsx`, nouveau) : « Colis à rapporter » et « Produits à récupérer », mêmes actions qu'avant (L5 pour la suite).
+- **Gains** (`app/gains/page.tsx`, ancien `/livraisons`, qui redirige) : même contenu, refonte au lot L6. **Aide** : place pour la barre.
+- **Mon compte** (`app/compte/page.tsx`, nouveau) : nom, véhicule, numéro masqué, alertes, installer, se déconnecter ; l'ancien `Menu`
+  de `Frame.tsx` est supprimé. `JaugeEspeces` devient un composant commun.
+
+### 103.19 Lot L3 — écran Missions (2026-12-06) — ✅ codé ; ⏳ écrans à valider par le fondateur
+`apps/flotte/src/app/missions/page.tsx` :
+- **Vue Liste par défaut** (pas de carte chargée : moins de données, lisible d'une main), **vue Carte** au choix (Liste / Carte, retenu
+  sur le téléphone). En-tête « Missions » + « N disponibles · rayon 20 km » (ou Hors service / Livraison en cours).
+- **Carte d'une mission** : gain réel (frais × part) en citron, distance de la course, R boutique · quartier, D quartier, « Retrait à
+  X km · ≈ N min » (estimation à ≈ 18 km/h), espèces à encaisser, « Au-delà de votre plafond d'espèces » (carte grisée), jour de
+  livraison. **Tri** : la plus proche du retrait d'abord.
+- **Fiche** (au toucher) : sur la carte, itinéraire réel, gain, distance et durée, R → D, niveau de l'adresse, espèces, avertissement
+  de plafond, **« Accepter la mission »** et « Retour aux missions » (visible aussi sur téléphone). Acceptation → la livraison s'ouvre.
+- **Mission prise par un autre livreur** : la fiche se ferme, message « Mission prise par un autre livreur. » (s'efface en 5 s).
+- **Livreur occupé** (§103.17) : seule la livraison en cours (« Reprendre ») et « Terminez votre livraison en cours pour voir les
+  autres missions » ; ni choix Liste/Carte ni jauge. **Hors service** : « Vous êtes hors service » → passage en service sur Activité.
+- États de chargement / erreur / connexion perdue / aucune mission : ceux du lot L0, identiques dans les deux vues.
