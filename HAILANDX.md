@@ -663,6 +663,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §101 : aperçu WhatsApp d'un lien de produit — un produit tout neuf n'était pas encore dans le cache : « Produit introuvable » sans photo ; lecture directe en secours, image d'aperçu toujours à jour, description du vendeur et phrase sur HailandX. |
 | 2026-12-03 | §102 : objectif final et règle « qui voit quels vendeurs » (lien du vendeur → ce vendeur seul ; application → tous) — détail dans `ECOSYSTEME_HAILAND.md` §22. |
 | 2026-12-06 | §103 : plan de refonte UX/UI de Hailand Flotte (audit ChatGPT) adopté par le fondateur, noté en entier ; anomalies vérifiées dans le code ; rien n'est codé. |
+| 2026-12-06 | §103.15 : spécifications écran par écran de la refonte de Flotte rédigées (`FLOTTE_SPECIFICATIONS.md`), à valider par le fondateur. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2336,3 +2337,11 @@ Avant de coder : **spécifications UX/UI détaillées** (chaque écran, composan
 - Une seule mission active par livreur (recommandé par ChatGPT et Claude) : ✅ / ❌ — règle à garantir aussi dans la base (migration, accord requis).
 - Moyen de notification des nouvelles missions (SMS par la passerelle, notification du navigateur, les deux).
 - Contenu exact des gains affichés (part du livreur sur les frais) et règles de confidentialité de la position.
+
+### 103.15 Spécifications écran par écran — 💡 rédigées le 2026-12-06, à valider
+Document complet : [`FLOTTE_SPECIFICATIONS.md`](./FLOTTE_SPECIFICATIONS.md) — principes, composants communs, navigation (adresses),
+écrans Activité (hors service, passage en service vérifié pas à pas, en service), Missions (liste, carte d'une mission, fiche, 7 états),
+Livraison en cours (étape A retrait, étape B livraison avec remise ①–④, « Un problème ? », livraison terminée, erreurs §4.4), Gains
+(« Mon argent » / « Argent de Hailand »), Retours (colis à rapporter, produits à récupérer), Aide, Compte ; décisions à prendre (une
+seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; transitions ; changements techniques (code seul / base) ;
+17 scénarios de test ; **9 lots** de mise en œuvre (L0 fiabilité → L8 nettoyage), chacun : maquettes → validation → code → tests → PR.
