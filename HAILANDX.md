@@ -672,6 +672,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.20 : lot L4 — livraison en cours : fil Retrait → Livraison, « Récupérer le colis » / « Livrer le client », colis récupéré, remise étape par étape avec « Espèces reçues », « Un problème ? », rendre la mission avec confirmation, livraison terminée. |
 | 2026-12-06 | §103.21 : lot L5 — retours : écran « Colis à rapporter » avec carte et itinéraire vers la boutique, « Rendu à la boutique », cartes produits avec statut et trajet D → R, carte du trajet dans le retour de produit. |
 | 2026-12-06 | §103.22 : lot L6 — gains : périodes Aujourd'hui / Semaine / Mois lues dans `ledger_entries` (déplacements payés et retours compris, même chiffre sur Activité et Livraison terminée), blocs « Mon argent » / « Argent de Hailand » avec jauge du plafond, reversements (règle d'accès `ledger_read` élargie à `courier_cash`, appliquée avec accord). |
+| 2026-12-06 | §103.23 : lot L7 — SMS « Nouvelle mission » aux livreurs en service à moins de 20 km, 1 SMS / livreur / 10 min (migration préparée et testée, en attente d'accord). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2472,3 +2473,16 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   Testée sur le banc (`reversementsLivreur.test.ts`, `paiement.test.ts` adapté).
 - Historique groupé par jour (« Dimanche 6 décembre »), vide : « Votre première livraison apparaîtra ici. » / « Aucun gain sur cette
   période. » ; erreur : dernières valeurs gardées + « Réessayer ».
+
+### 103.23 Lot L7 — SMS « Nouvelle mission » (2026-12-06) — ✅ codé et testé sur le banc, ⏳ migration à appliquer (accord du fondateur requis)
+- **Décision du fondateur (§103)** : SMS aux livreurs **en service à moins de 20 km**, **au plus 1 SMS par livreur toutes les 10 min**.
+- Migration `2026-12-21_sms_nouvelle_mission.sql` (ajouts seulement) : sorte de SMS `mission` ; réglages `sms_mission_actif` (1),
+  `sms_mission_rayon_km` (20), `sms_mission_pause_min` (10) ; fonction `private.sms_nouvelle_mission()` et déclencheur
+  `parcels_sms_mission` quand un colis passe en `mission_proposee` (préparé par la boutique, ou mission rendue par un livreur).
+- **Destinataires** : livreur validé, en service, position envoyée il y a moins de 15 min, à moins de 20 km de la boutique, sans
+  livraison ni retour en cours (§103.17), plafond d'espèces non dépassé par ce colis ; pas déjà prévenu depuis 10 min, ni déjà
+  prévenu pour ce colis ; 30 livreurs au plus (les plus proches).
+- **Texte** (un seul SMS, 144 caractères dans l'essai) : « Hailand : nouvelle mission a 2,2 km, 11 600 GNF pour vous (Kadi Wax,
+  Coleah Domino). Ouvrez Flotte : https://hailandx-flotte.vercel.app/missions » — le gain affiché est la part du livreur.
+- Comme tous les SMS : une erreur n'empêche jamais la préparation du colis ; le réglage `sms_mission_actif` = 0 coupe tout.
+- Banc : `smsNouvelleMission.test.ts` (6 scénarios), `paiement.test.ts` (liste des réglages) adapté. `BASE_DE_DONNEES.md` rév. 64.
