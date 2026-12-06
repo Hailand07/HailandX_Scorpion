@@ -677,6 +677,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
+| 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2549,3 +2550,14 @@ aucun écran ni à la base (rien n'est lu ni écrit), pour juger sur un vrai té
 - ⚠️ À vérifier sur un téléphone d'entrée de gamme : fluidité (3D, ombres, pluie) et données consommées.
 - 💡 Ensuite : choisir l'ambiance, puis l'appliquer à Flotte et au suivi du client (`@hailandx/ui`), avec nos propres bâtiments du
   cadastre en 3D.
+
+### 103.27 Carte « Hailand Nuit » plus vivante (2026-12-06) — ✅ codé, ⏳ à valider par le fondateur (non appliqué en production)
+Retour du fondateur sur le labo (§103.26) : « pas convaincu » ; garder l'ambiance sombre actuelle de Flotte et lui donner de la vie.
+Modifications du style `packages/ui/src/carteNuit.ts` (Flotte et suivi du client HailandX) :
+- **Ciel** quand la carte s'incline (navigation) : dégradé bleu nuit vers l'horizon, quelques étoiles (`fog`).
+- **Bâtiments en relief** dès le zoom 15 : hauteurs variées (Mapbox donne 3 m partout à Conakry ; hauteur fixe tirée de
+  l'identifiant), ombre au pied des murs, clair de lune sur les façades (éclairage des bâtiments seulement : l'itinéraire citron et
+  le reste de la carte gardent leurs couleurs), environ un bâtiment sur six aux fenêtres allumées (lueur chaude).
+- **Routes** : lueur bleue sous les grands axes, **circulation animée** (tirets qui avancent, ~8 images/s, arrêtée quand l'écran
+  est caché) dans Flotte (`FlotteMap.tsx`) ; immobile sur HailandX.
+- **Rivage** : un liseré bleu dessine la côte.
