@@ -1,135 +1,149 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { formatGnf } from '@hailandx/commerce';
+import { courierGainGnf, formatGnf, missionJourTexte, missionPlusTard } from '@hailandx/commerce';
 import { BandeauInstaller, telMasque } from '@hailandx/kit';
-import { AppMark, Chargement } from '@hailandx/ui';
-import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
+import { AppMark, Animation, Chargement } from '@hailandx/ui';
+import { useCourierShare, useCreneauHeures } from '@/lib/useCourierShare';
 import { browserClient, signOutFlotte } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
-import { meters } from '@/lib/nav';
-import { newMissionIds, playMissionAlert, unlockAlert, useMissionAlert, useWakeLock } from '@/lib/device';
-import { depuis, etatDe, messageErreur, TEXTES, type EtatChargement } from '@/lib/erreurs';
-import { publierBadges } from '@/lib/badges';
-import { EnTete } from '@/components/BarreBas';
-import { BAS_BARRE } from '@/lib/barre';
-import { CTA, GHOST } from '@/components/Frame';
-import { Ico } from '@/components/Icons';
+import { directionsUrl, legCoords, meters, minutes, profileOf, type LngLat, type Route } from '@/lib/nav';
+import { NUIT } from '@/lib/hailandNuit';
+import { newMissionIds, playMissionAlert, unlockAlert, useHeight, useMissionAlert, useWakeLock } from '@/lib/device';
+import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
+import { FlotteMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
+import { CTA, FLOAT_BTN, MAP_AREA, SHEET, SheetHead, StopBadge, TOP_BAR, WARN, useWide } from '@/components/Frame';
+import { BAS_BARRE_FIXE } from '@/lib/barre';
 import { JaugeEspeces } from '@/components/JaugeEspeces';
+import { positionUneFois, Verification, type Activation } from '@/components/PassageEnService';
+import { publierBadges } from '@/lib/badges';
+import { Ico } from '@/components/Icons';
+import { depuis, etatDe, messageErreur, TEXTES, type EtatChargement } from '@/lib/erreurs';
 
 interface Courier { user_id: string; full_name: string; vehicle: string; status: 'candidat' | 'valide' | 'suspendu'; available: boolean; cash_balance_gnf: number; cash_limit_gnf: number }
-interface Mine { id: string; status: string; shops: { name: string } | null }
-interface MissionCourte { parcel_id: string; pickup_m: number }
+interface Mission {
+  parcel_id: string; fee_gnf: number; distance_km: number; cod_amount_gnf: number; pickup_m: number;
+  /** Jour de livraison prévu (orders.delivery_date, §64). */
+  delivery_date?: string | null;
+  from_name: string; from_quartier: string | null; from_commune: string | null; from_lat: number; from_lng: number; from_level?: number; from_outline?: GeoJSON.Geometry | null;
+  to_quartier: string | null; to_commune: string | null; to_level: number; to_lat: number; to_lng: number; to_outline?: GeoJSON.Geometry | null;
+}
+interface Mine { id: string; status: string; delivery_fee_gnf: number; shops: { name: string } | null }
 interface RetourProduit { id: string; statut: 'a_recuperer' | 'accepte' | 'en_route' }
 
+const short = (n: number) => n.toLocaleString('fr-FR').replace(/ | /g, ' ');
+const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
+/** Rayon de recherche des missions (le serveur plafonne à 20 km). */
 const RAYON_KM = 20;
-type Etape = 'compte' | 'localisation' | 'position' | 'service' | 'alertes';
-const ETAPES: { id: Etape; texte: string }[] = [
-  { id: 'compte', texte: 'Compte validé' },
-  { id: 'localisation', texte: 'Localisation autorisée' },
-  { id: 'position', texte: 'Position trouvée' },
-  { id: 'service', texte: 'Passage en service enregistré' },
-  { id: 'alertes', texte: 'Alertes des nouvelles missions' },
-];
-type Activation = { etape: Etape; erreur: string | null; precision: number | null } | null;
-
-/** Demande une position au téléphone (une fois) : la vérification du passage en service. */
-function positionUneFois(): Promise<GeolocationPosition> {
-  return new Promise((ok, ko) => navigator.geolocation.getCurrentPosition(ok, ko, { enableHighAccuracy: true, timeout: 20_000, maximumAge: 10_000 }));
-}
+const where = (q: string | null, c: string | null) => [q, c].filter(Boolean).join(', ') || 'Zone de livraison';
+/** Durée approximative jusqu'au retrait (≈ 18 km/h en ville) : une indication, pas un calcul d'itinéraire. */
+const minutesApprox = (m: number) => Math.max(1, Math.round(m / 300));
+/** La jauge des espèces n'apparaît sur l'accueil qu'à l'approche du plafond (le détail est dans Gains). */
+const SEUIL_JAUGE = 0.8;
 
 /**
- * Activité (refonte, lot L2 — `FLOTTE_SPECIFICATIONS.md` §2) : « Où j'en suis aujourd'hui ? ».
- * Hors service : la journée et « Passer en service » ; au toucher, une vérification pas à pas (compte, localisation, position,
- * passage en service, alertes) qui dit exactement ce qui manque ; en service : livraison en cours, missions disponibles, gains,
- * espèces, alertes et « Mettre en pause ». Les missions elles-mêmes sont dans l'onglet Missions.
+ * Accueil de Flotte = onglet Missions (lot L9, décision du fondateur — `HAILANDX.md` §103.25) : l'onglet Activité est supprimé,
+ * l'argent est dans Gains. Carte plein écran avec les missions en pastilles de prix ; en bas, un panneau :
+ * * **baissé** : une mission compacte à la fois, qu'on fait glisser pour passer à la suivante (la pastille s'allume sur la carte) ;
+ * * **monté** (on tire la poignée ou « Tout voir ») : la liste complète ;
+ * * toucher une mission ouvre sa fiche avec « Accepter la mission ».
+ * Hors service : carte assombrie, « Passer en service » et la vérification pas à pas. Ordinateur : panneau fixe à gauche.
  */
-export default function Activite() {
+export default function Accueil() {
   const router = useRouter();
   const session = useSession();
   const sb = browserClient();
   const uid = session?.user.id;
-  const alerte = useMissionAlert();
   const [courier, setCourier] = useState<Courier | null | undefined>(undefined);
+  const [etatCourier, setEtatCourier] = useState<EtatChargement>('chargement');
+  const [missions, setMissions] = useState<Mission[]>([]);
+  // Lot L0 (refonte §3.4) : une erreur n'est jamais affichée comme « aucune mission » ; la dernière liste reçue reste visible.
+  const [etatMissions, setEtatMissions] = useState<EtatChargement>('chargement');
+  const [majMissions, setMajMissions] = useState<number | null>(null);
   const [mine, setMine] = useState<Mine[]>([]);
   const [aRapporter, setARapporter] = useState(0);
-  const [retours, setRetours] = useState<RetourProduit[]>([]);
-  const [today, setToday] = useState({ count: 0, fees: 0, km: 0 });
-  const [missions, setMissions] = useState<MissionCourte[]>([]);
-  const [etat, setEtat] = useState<EtatChargement>('chargement');
-  const [maj, setMaj] = useState<number | null>(null);
-  const [enLigne, setEnLigne] = useState(true);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [retoursProduits, setRetoursProduits] = useState<RetourProduit[]>([]);
+  const [gainJour, setGainJour] = useState(0);
+  /** Part du livreur : le gain affiché est frais × part, pas le frais entier (§68). */
+  const share = useCourierShare();
+  const heures = useCreneauHeures();
+  const [detail, setDetail] = useState(false);
+  const [deplie, setDeplie] = useState(false);
   const [activation, setActivation] = useState<Activation>(null);
-  const [, tic] = useState(0);
-  const enService = courier?.status === 'valide' && courier.available;
-  const { fix, error: geoError } = useGeo(!!enService);
-  useWakeLock(!!enService);
-  const vus = useRef<Set<string> | null>(null);
+  /** Itinéraire réel (routes Mapbox) de la mission choisie : position → retrait → dépôt, gardé par mission. */
+  const [trajets, setTrajets] = useState<Record<string, Route | null>>({});
+  const wide = useWide();
+  const [sel, setSel] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg]);
+  const [busy, setBusy] = useState(false);
+  const enServiceNow = courier?.status === 'valide' && courier.available;
+  const { fix, error: geoError } = useGeo(enServiceNow);
+  const lastPing = useRef(0);
+  const [sheetRef, sheetH] = useHeight<HTMLElement>();
+  // En service, l'écran reste allumé et une nouvelle mission sonne et vibre (§73).
+  useWakeLock(enServiceNow);
+  const alerte = useMissionAlert();
+  const seenMissions = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!enServiceNow || !fix) { seenMissions.current = null; return; }
+    const r = newMissionIds(seenMissions.current, missions.map((m) => m.parcel_id));
+    seenMissions.current = r.seen;
+    if (r.fresh.length && alerte.on) playMissionAlert();
+  }, [missions, enServiceNow, fix !== null, alerte.on]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadCourier = useCallback(async () => {
     if (!sb || !uid) return;
+    // Livreurs recrutés par l'équipe (Hailand Console) : une invitation en attente pour ce numéro devient ici un livreur validé.
     await sb.rpc('fn_flotte_rejoindre');
     const { data, error } = await sb.from('couriers').select('user_id,full_name,vehicle,status,available,cash_balance_gnf,cash_limit_gnf').eq('user_id', uid).maybeSingle();
-    if (error) { setEtat(etatDe(error)); setCourier((c) => (c === undefined ? undefined : c)); return; }
-    setCourier((data as Courier | null) ?? null);
+    setEtatCourier(etatDe(error));
+    if (!error) setCourier((data as Courier | null) ?? null);
   }, [sb, uid]);
   useEffect(() => { if (session === null) router.replace('/connexion'); else if (uid) void loadCourier(); }, [session, uid, loadCourier, router]);
 
-  const load = useCallback(async () => {
-    if (!sb || !uid || courier?.status !== 'valide') return;
+  // Position envoyée au serveur (au plus toutes les 20 s) : sert à proposer les missions proches et à contrôler la remise.
+  useEffect(() => {
+    if (!sb || !fix || courier?.status !== 'valide' || Date.now() - lastPing.current < 20_000) return;
+    lastPing.current = Date.now();
+    // `.then()` obligatoire : une requête Supabase n'est envoyée que lorsqu'on l'attend.
+    void sb.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }).then(() => undefined);
+  }, [sb, fix, courier?.status]);
+
+  const loadMissions = useCallback(async () => {
+    if (!sb || courier?.status !== 'valide') return;
+    // Chaque lecture ne remplace l'affichage que si elle a réussi (lot L0).
     const since = new Date(); since.setHours(0, 0, 0, 0);
-    const [m, rt, rp, d] = await Promise.all([
-      sb.from('parcels').select('id,status,shops(name)').eq('courier_id', uid).in('status', ['accepte', 'retire']),
+    const [m, rt, rp, g] = await Promise.all([
+      sb.from('parcels').select('id,status,delivery_fee_gnf,shops(name)').eq('courier_id', uid!).in('status', ['accepte', 'retire']),
       sb.rpc('fn_my_returns'),
       sb.rpc('fn_retours_disponibles'),
-      // Lot L6 : même source que l'onglet Gains (`ledger_entries`), déplacements payés et retours compris.
-      sb.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcels(status,distance_km,shops(name))').eq('account', 'courier').eq('account_id', uid).in('kind', [...SORTES_GAIN]).gte('created_at', since.toISOString()),
+      // Gain du jour : même source que l'onglet Gains (`ledger_entries`, lot L6).
+      sb.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcels(status,distance_km,shops(name))').eq('account', 'courier').eq('account_id', uid!).in('kind', [...SORTES_GAIN]).gte('created_at', since.toISOString()),
     ]);
-    // Une lecture ratée ne remplace rien (lot L0) : les dernières valeurs restent affichées.
     if (!m.error) setMine((m.data as unknown as Mine[]) ?? []);
     if (!rt.error) setARapporter(((rt.data as unknown[] | null) ?? []).length);
-    if (!rp.error) setRetours((rp.data as RetourProduit[] | null) ?? []);
-    if (!d.error) {
-      const r = resumer((d.data as unknown as LigneGain[] | null) ?? [], since);
-      setToday({ count: r.livraisons, fees: r.total, km: r.km });
-    }
-    const occupe = ((m.data as unknown[] | null) ?? []).length > 0 || ((rp.data as RetourProduit[] | null) ?? []).some((x) => x.statut !== 'a_recuperer');
-    const err = m.error ?? rt.error ?? rp.error ?? d.error;
-    if (courier.available && fix && !occupe) {
+    if (!rp.error) setRetoursProduits((rp.data as RetourProduit[] | null) ?? []);
+    if (!g.error) setGainJour(resumer((g.data as unknown as LigneGain[] | null) ?? [], since).total);
+    // Lot L1 (§103.17) : une seule mission à la fois. Occupé (colis accepté ou en route, retour pris) : pas d'autres missions.
+    const occupeNow = ((m.data as unknown as Mine[] | null) ?? []).length > 0 || ((rp.data as RetourProduit[] | null) ?? []).some((x) => x.statut !== 'a_recuperer');
+    if (courier.available && fix && occupeNow) { setMissions([]); setEtatMissions('ok'); setMajMissions(Date.now()); }
+    else if (courier.available && fix) {
       const r = await sb.rpc('fn_missions_carte', { p_lat: fix.lat, p_lng: fix.lng, p_radius_km: RAYON_KM });
-      const e = etatDe(r.error ?? err);
-      setEtat(e);
-      if (!r.error) {
-        const liste = (r.data as MissionCourte[] | null) ?? [];
-        setMissions(liste); setMaj(Date.now());
-        // Nouvelle mission : son et vibration (la première liste ne sonne pas).
-        const n = newMissionIds(vus.current, liste.map((x) => x.parcel_id));
-        vus.current = n.seen;
-        if (n.fresh.length && alerte.on) playMissionAlert();
-      }
-    } else {
-      if (!courier.available || occupe) { setMissions([]); vus.current = null; }
-      setEtat(etatDe(err));
-      if (!err) setMaj(Date.now());
-    }
-  }, [sb, uid, courier?.status, courier?.available, fix, alerte.on]);
-  useEffect(() => { void load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
+      const etat = etatDe(r.error);
+      setEtatMissions(etat);
+      if (etat === 'ok') { setMissions(((r.data as Mission[] | null) ?? []).slice().sort((a, b) => a.pickup_m - b.pickup_m)); setMajMissions(Date.now()); }
+    } else if (!courier.available) { setMissions([]); setEtatMissions('chargement'); setMajMissions(null); }
+  }, [sb, uid, courier?.status, courier?.available, fix]);
+  useEffect(() => { void loadMissions(); const t = setInterval(loadMissions, 10_000); return () => clearInterval(t); }, [loadMissions]);
+  // Retour du réseau ou de l'application à l'écran : on recharge tout de suite (sans attendre les 10 s).
   useEffect(() => {
-    const now = () => { setEnLigne(navigator.onLine); if (document.visibilityState === 'visible') void load(); };
-    setEnLigne(navigator.onLine);
-    window.addEventListener('online', now); window.addEventListener('offline', now); document.addEventListener('visibilitychange', now);
-    const t = setInterval(() => tic((n) => n + 1), 5_000); // « il y a X s » se met à jour
-    return () => { window.removeEventListener('online', now); window.removeEventListener('offline', now); document.removeEventListener('visibilitychange', now); clearInterval(t); };
-  }, [load]);
-
-  const occupe = mine.length > 0 || retours.some((x) => x.statut !== 'a_recuperer');
-  useEffect(() => {
-    publierBadges({ missions: enService && !occupe ? missions.length : 0, retours: aRapporter + retours.length, cachee: courier === null || (!!courier && courier.status !== 'valide') });
-  }, [missions.length, enService, occupe, aRapporter, retours, courier]);
+    const now = () => { if (document.visibilityState === 'visible') void loadMissions(); };
+    window.addEventListener('online', now); document.addEventListener('visibilitychange', now);
+    return () => { window.removeEventListener('online', now); document.removeEventListener('visibilitychange', now); };
+  }, [loadMissions]);
 
   /** Passage en service vérifié pas à pas (§2.2) : chaque étape se coche, ou dit ce qui manque. */
   async function passerEnService() {
@@ -144,31 +158,115 @@ export default function Activite() {
       const code = (e as GeolocationPositionError).code;
       return setActivation({ etape: code === 1 ? 'localisation' : 'position', erreur: code === 1 ? TEXTES.position_refusee : 'Position introuvable pour l’instant : sortez à l’air libre, puis réessayez.', precision: null });
     }
-    setActivation({ etape: 'service', erreur: null, precision: Math.round(pos.coords.accuracy) });
+    const precision = Math.round(pos.coords.accuracy);
+    setActivation({ etape: 'service', erreur: null, precision });
     const { error } = await sb.from('couriers').update({ available: true }).eq('user_id', courier.user_id);
-    if (error) return setActivation({ etape: 'service', erreur: messageErreur(error), precision: Math.round(pos.coords.accuracy) });
-    setActivation({ etape: 'alertes', erreur: null, precision: Math.round(pos.coords.accuracy) });
+    if (error) return setActivation({ etape: 'service', erreur: messageErreur(error), precision });
+    setActivation({ etape: 'alertes', erreur: null, precision });
     await new Promise((r) => setTimeout(r, 700));
     setActivation(null);
     await loadCourier();
   }
-  // « Passer en service » touché depuis l'onglet Missions (/?service=1) : la vérification démarre ici.
-  const auto = useRef(false);
-  useEffect(() => {
-    if (auto.current || !courier || courier.status !== 'valide' || courier.available) return;
-    if (new URLSearchParams(window.location.search).get('service') !== '1') return;
-    auto.current = true;
-    window.history.replaceState(null, '', '/');
-    void passerEnService();
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-
   async function pause() {
     if (!courier || !sb) return;
     setBusy(true);
     const { error } = await sb.from('couriers').update({ available: false }).eq('user_id', courier.user_id);
     setBusy(false);
-    if (error) setMsg(messageErreur(error)); else await loadCourier();
+    if (error) setMsg(messageErreur(error)); else { setDetail(false); setDeplie(false); await loadCourier(); }
   }
+  async function accept(id: string) {
+    setMsg(null); setBusy(true);
+    const { error } = await sb!.rpc('fn_courier_accept', { p_parcel: id });
+    setBusy(false);
+    if (error) { setMsg(messageErreur(error)); setDetail(false); return loadMissions(); }
+    // Dès l'acceptation : la carte de la mission s'ouvre en plein écran.
+    router.push(`/mission/${id}`);
+  }
+
+  const selected = missions.find((m) => m.parcel_id === sel) ?? missions[0] ?? null;
+  const me: LngLat | null = fix ? [fix.lng, fix.lat] : null;
+  const pins: Pin[] = useMemo(() => {
+    const out: Pin[] = detail && selected
+      ? [{ id: 'R', kind: 'pickup', at: [selected.from_lng, selected.from_lat], label: selected.from_name }]
+      : missions.map((m) => ({ id: m.parcel_id, kind: 'fee', at: [m.from_lng, m.from_lat], label: short(courierGainGnf(m.fee_gnf, share)), active: m.parcel_id === selected?.parcel_id, onClick: () => { setSel(m.parcel_id); setDeplie(false); } }));
+    if (selected) out.push({ id: 'D', kind: 'dropoff', at: [selected.to_lng, selected.to_lat] });
+    if (me) out.push({ id: 'me', kind: 'me', at: me, heading: fix?.heading ?? null });
+    return out;
+  }, [missions, selected, detail, share, me?.[0], me?.[1], fix?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Itinéraire par les routes : demandé à Mapbox une fois par mission choisie.
+  const meKnown = me !== null;
+  useEffect(() => {
+    if (!selected || !TOKEN || selected.parcel_id in trajets) return;
+    const pts: LngLat[] = [...(me ? [me] : []), [selected.from_lng, selected.from_lat], [selected.to_lng, selected.to_lat]];
+    const ctrl = new AbortController();
+    fetch(directionsUrl(pts, profileOf(courier?.vehicle), TOKEN), { signal: ctrl.signal }).then((r) => r.json())
+      .then((j: { routes?: Route[] }) => setTrajets((t) => ({ ...t, [selected.parcel_id]: j.routes?.[0] ?? null })))
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [selected?.parcel_id, meKnown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trajet = selected ? trajets[selected.parcel_id] ?? null : null;
+  const lines: Line[] = useMemo(() => {
+    if (!selected) return [];
+    if (trajet) {
+      const n = trajet.legs.length; // 2 : position → retrait, retrait → dépôt ; 1 sans position connue
+      const course = legCoords(trajet, n - 1);
+      return [
+        ...(n > 1 ? [{ id: 'approche', coords: legCoords(trajet, 0), color: NUIT.retrait, dashed: true, width: 4 }] : []),
+        { id: 'course', coords: course, color: NUIT.itineraire, glow: detail, width: detail ? 6 : 4.5 },
+      ];
+    }
+    return [{ id: 'trajet', coords: [[selected.from_lng, selected.from_lat], [selected.to_lng, selected.to_lat]], color: '#c8f25a', dashed: true, width: 3 }];
+  }, [selected, trajet, detail]);
+  // Bâtiments de retrait (ambre) et de dépôt (vert) surlignés ; le retrait est l'arrêt suivant.
+  const areas: Area[] = useMemo(() => {
+    if (!selected) return [];
+    return [
+      ...(selected.from_outline ? [{ id: 'retrait', geometry: selected.from_outline, color: NUIT.retrait, active: true }] : []),
+      ...(selected.to_outline ? [{ id: 'depot', geometry: selected.to_outline, color: NUIT.depot, active: false }] : []),
+    ];
+  }, [selected]);
+  const view: View | null = useMemo(() => {
+    const pts: LngLat[] = [...(me ? [me] : []), ...(selected ? [[selected.from_lng, selected.from_lat] as LngLat, [selected.to_lng, selected.to_lat] as LngLat] : missions.map((m) => [m.from_lng, m.from_lat] as LngLat))];
+    const padding = wide ? { top: 110, bottom: 60, left: 60, right: 60 } : { top: 120, bottom: (sheetH || 260) + 30, left: 50, right: 50 };
+    return pts.length ? { mode: 'fit', points: pts, padding } : null;
+  }, [selected?.parcel_id, missions.length, me !== null, sheetH, wide]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Défilement des missions (panneau baissé) : la carte au centre est la mission choisie, et inversement. ─────────
+  const rail = useRef<HTMLDivElement | null>(null);
+  const finDefilement = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function surDefilement() {
+    if (finDefilement.current) clearTimeout(finDefilement.current);
+    finDefilement.current = setTimeout(() => {
+      const el = rail.current; if (!el) return;
+      const centre = el.scrollLeft + el.clientWidth / 2;
+      let meilleur = 0, ecart = Infinity;
+      Array.from(el.children).forEach((c, i) => { const h = c as HTMLElement; const d = Math.abs(h.offsetLeft + h.offsetWidth / 2 - centre); if (d < ecart) { ecart = d; meilleur = i; } });
+      const id = missions[meilleur]?.parcel_id;
+      if (id && id !== selected?.parcel_id) setSel(id);
+    }, 140);
+  }
+  useEffect(() => {
+    const el = rail.current; if (!el || !selected) return;
+    const i = missions.findIndex((m) => m.parcel_id === selected.parcel_id);
+    const c = el.children[i] as HTMLElement | undefined; if (!c) return;
+    const cible = c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2;
+    if (Math.abs(el.scrollLeft - cible) > 4) el.scrollTo({ left: cible, behavior: 'smooth' });
+  }, [selected?.parcel_id, missions, deplie]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Tirer la poignée : vers le haut, la liste complète ; vers le bas, le panneau se baisse.
+  const toucheY = useRef<number | null>(null);
+  const tirer = {
+    onTouchStart: (e: React.TouchEvent) => { toucheY.current = e.touches[0]?.clientY ?? null; },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const y0 = toucheY.current; toucheY.current = null; const y1 = e.changedTouches[0]?.clientY;
+      if (y0 === null || y1 === undefined) return;
+      if (y1 - y0 < -30) setDeplie(true); else if (y1 - y0 > 30) setDeplie(false);
+    },
+  };
+
+  const occupe = mine.length > 0 || retoursProduits.some((x) => x.statut !== 'a_recuperer');
+  useEffect(() => {
+    publierBadges({ missions: courier?.available && !occupe ? missions.length : 0, retours: aRapporter + retoursProduits.length, cachee: courier === null || (!!courier && courier.status !== 'valide') });
+  }, [missions.length, courier, occupe, aRapporter, retoursProduits.length]);
 
   // ── Entrée : pas encore livreur, dossier en validation, compte suspendu (sans barre du bas) ─────────────────────
   const Simple = ({ children }: { children: React.ReactNode }) => (
@@ -179,7 +277,7 @@ export default function Activite() {
     </main>
   );
   if (session === undefined || session === null || courier === undefined) {
-    return <Simple>{etat === 'hors_ligne' ? <><h1 className="font-display text-[22px] font-semibold">Connexion perdue</h1><p className="text-[14px] font-medium text-night-muted">{TEXTES.hors_ligne}</p><button type="button" onClick={() => void loadCourier()} className={CTA}>Réessayer</button></> : <Chargement />}</Simple>;
+    return <Simple>{etatCourier === 'hors_ligne' ? <><h1 className="font-display text-[22px] font-semibold">Connexion perdue</h1><p className="text-[14px] font-medium text-night-muted">{TEXTES.hors_ligne}</p><button type="button" onClick={() => void loadCourier()} className={CTA}>Réessayer</button></> : <Chargement />}</Simple>;
   }
   if (courier === null) {
     return (
@@ -201,127 +299,192 @@ export default function Activite() {
     );
   }
 
-  const prenom = courier.full_name.split(/\s+/)[0] ?? '';
   const current = mine[0];
-  const retourPris = retours.find((x) => x.statut !== 'a_recuperer');
-  const gain = formatGnf(today.fees);
-  const plusProche = missions.length ? Math.min(...missions.map((x) => x.pickup_m)) : null;
+  const retourPris = retoursProduits.find((x) => x.statut !== 'a_recuperer');
+  const enService = courier.available;
+  // La mission ouverte doit rester celle choisie : si elle disparaît (prise par un autre livreur), on revient aux missions.
+  const open = enService && detail && selected !== null && selected.parcel_id === sel;
+  // Mission payable à la livraison au-delà du plafond d'espèces : refusée par la base, on le dit avant (montants exacts).
+  const trop = selected !== null && courier.cash_balance_gnf + selected.cod_amount_gnf > courier.cash_limit_gnf;
+  const jaugeVisible = courier.cash_limit_gnf <= 0 || courier.cash_balance_gnf / courier.cash_limit_gnf >= SEUIL_JAUGE;
+  const n = missions.length;
+  const avecMissions = enService && !occupe && !!fix && n > 0;
+  const liste = wide || deplie;
+  const ouvrir = (id: string) => { setSel(id); setDetail(true); setDeplie(false); };
 
-  // Bandeau d'état (§0.2) : service, position (précision, âge), réseau.
-  const bandeau = !enService ? null
-    : !enLigne || etat === 'hors_ligne' ? { ton: 'ambre', texte: `Connexion perdue${maj ? ` · mis à jour ${depuis(maj)}` : ''}` }
-    : geoError && !fix ? { ton: 'rouge', texte: 'Localisation refusée' }
-    : !fix ? { ton: 'ambre', texte: TEXTES.position_recherche }
-    : { ton: 'citron', texte: `En service · ±${Math.round(fix.accuracy)} m · ${depuis(fix.at)}` };
+  const EnCours = current ? (
+    <Link href={`/mission/${current.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-lime px-4 py-3.5 text-ink shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+      <span className="flex min-w-0 flex-col"><span className="text-[11.5px] font-extrabold tracking-[0.04em]">LIVRAISON EN COURS</span><span className="truncate text-[14.5px] font-extrabold">{current.shops?.name ?? 'Boutique'} · {current.status === 'retire' ? 'en route vers le client' : 'colis à récupérer'}</span></span>
+      <span className="shrink-0 text-[13px] font-extrabold">Reprendre →</span>
+    </Link>
+  ) : retourPris ? (
+    <Link href={`/retour/${retourPris.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-[#ffe7b8] px-4 py-3.5 text-[#3a2a12] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+      <span className="flex min-w-0 flex-col"><span className="text-[11.5px] font-extrabold tracking-[0.04em]">RETOUR EN COURS</span><span className="truncate text-[14.5px] font-extrabold">Produit à rapporter à la boutique</span></span>
+      <span className="shrink-0 text-[13px] font-extrabold">Reprendre →</span>
+    </Link>
+  ) : null;
+  const capsule = 'flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-night-line bg-night-card/95 pl-3.5 pr-1.5 shadow-[0_6px_18px_rgba(0,0,0,.35)]';
+  const etatCapsule = occupe ? (current ? 'Livraison en cours' : 'Retour en cours') : !fix ? (geoError ? 'Localisation refusée' : TEXTES.position_recherche)
+    : etatMissions === 'hors_ligne' ? 'Connexion perdue' : etatMissions === 'erreur' ? 'Missions indisponibles' : etatMissions === 'chargement' ? 'Recherche des missions…'
+    : `${n === 0 ? 'Aucune mission proche' : `${n} mission${n > 1 ? 's' : ''} proche${n > 1 ? 's' : ''}`} · ${formatGnf(gainJour)}`;
 
   return (
-    <main className={`mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pt-[max(18px,env(safe-area-inset-top))] ${BAS_BARRE}`}>
-      <EnTete titre="Activité" prenom={prenom}
-        sous={<span className="flex items-center gap-2 text-[13px] font-bold text-night-muted"><span className={`h-2.5 w-2.5 rounded-full ${enService ? 'bg-lime shadow-[0_0_0_4px_rgba(200,242,90,.2)]' : 'bg-[#6e7694]'}`} aria-hidden="true" />{enService ? 'En service' : 'Hors service'}</span>} />
+    <main className={`fixed inset-x-0 top-0 ${BAS_BARRE_FIXE} overflow-hidden bg-night`}>
+      <div className={MAP_AREA}>
+        <FlotteMap className="absolute inset-0" pins={enService ? pins : []} lines={enService ? lines : []} areas={enService ? areas : []} view={enService ? view : null} />
+        {!enService && <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-night/55" />}
+      </div>
 
-      {bandeau && (
-        <p role="status" className={`flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-[13px] font-bold ${bandeau.ton === 'citron' ? 'bg-lime/10 text-lime' : bandeau.ton === 'rouge' ? 'bg-[#3a1a1a] text-[#ffb4a8]' : 'bg-[#3a2f12] text-amber'}`}>
-          {Ico.locate(16)}<span className="min-w-0 flex-1">{bandeau.texte}</span>
-          {bandeau.ton !== 'citron' && <button type="button" onClick={() => void load()} className="shrink-0 underline underline-offset-2">Réessayer</button>}
-        </p>
-      )}
-      {enService && geoError && !fix && <p className="-mt-2 text-[12.5px] font-semibold leading-relaxed text-night-muted">Autorisez la localisation de Hailand Flotte dans les réglages du téléphone (Applications › navigateur › Autorisations › Position), puis revenez.</p>}
-      {msg && <p role="alert" className="rounded-2xl bg-[#3a1a1a] px-4 py-3 text-[13.5px] font-semibold text-[#ffb4a8]">{msg}</p>}
-
-      {/* Mission ou retour en cours : toujours en tête (obligation). */}
-      {current && (
-        <Link href={`/mission/${current.id}`} className="flex items-center justify-between gap-3 rounded-[20px] bg-lime px-4 py-4 text-ink">
-          <span className="flex min-w-0 flex-col"><span className="text-[11.5px] font-extrabold tracking-[0.04em]">LIVRAISON EN COURS</span><span className="truncate text-[15px] font-extrabold">{current.shops?.name ?? 'Boutique'} · {current.status === 'retire' ? 'en route vers le client' : 'colis à récupérer'}</span></span>
-          <span className="shrink-0 text-[13.5px] font-extrabold">Reprendre →</span>
-        </Link>
-      )}
-      {!current && retourPris && (
-        <Link href={`/retour/${retourPris.id}`} className="flex items-center justify-between gap-3 rounded-[20px] bg-[#ffe7b8] px-4 py-4 text-[#3a2a12]">
-          <span className="flex min-w-0 flex-col"><span className="text-[11.5px] font-extrabold tracking-[0.04em]">RETOUR EN COURS</span><span className="truncate text-[15px] font-extrabold">Produit à rapporter à la boutique</span></span>
-          <span className="shrink-0 text-[13.5px] font-extrabold">Reprendre →</span>
-        </Link>
-      )}
-      {aRapporter > 0 && (
-        <Link href="/retours" className="flex items-center justify-between gap-3 rounded-[18px] bg-[#3a1a1a] px-4 py-3 text-[#ffd9d2]">
-          <span className="text-[14px] font-extrabold">{aRapporter} colis à rapporter à la boutique</span><span className="shrink-0">{Ico.chevron(18)}</span>
-        </Link>
-      )}
-
-      {/* En service : les missions disponibles (le détail est dans l'onglet Missions). */}
-      {enService && !current && !retourPris && fix && (
-        <Link href="/missions" className="flex items-center justify-between gap-3 rounded-[20px] border border-night-line bg-night-card px-4 py-4">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="font-display text-[20px] font-semibold">{etat === 'erreur' ? 'Missions indisponibles' : missions.length === 0 ? 'Aucune mission pour l’instant' : `${missions.length} mission${missions.length > 1 ? 's' : ''} disponible${missions.length > 1 ? 's' : ''}`}</span>
-            <span className="text-[13px] font-semibold text-night-muted">{etat === 'erreur' ? TEXTES.erreur_missions : plusProche !== null ? `La plus proche à ${meters(plusProche)}` : `Rayon de ${RAYON_KM} km · ${alerte.on ? 'vous serez prévenu' : 'la liste se met à jour toute seule'}`}</span>
-          </span>
-          <span className="shrink-0 text-night-muted">{Ico.chevron(20)}</span>
-        </Link>
-      )}
-
-      {/* La journée : gains, livraisons, distance, espèces. */}
-      <section aria-label="Ma journée" className="flex flex-col gap-3 rounded-[22px] border border-night-line bg-night-card p-4">
-        <div className="flex items-end justify-between gap-3">
-          <span className="flex flex-col gap-1"><span className="text-[12.5px] font-bold text-night-muted">Gagné aujourd’hui</span><span className="font-display text-[32px] font-semibold leading-none tracking-[-0.02em] text-lime">{gain}</span></span>
-          <span className="pb-1 text-[12.5px] font-bold capitalize text-night-muted">{new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+      {/* ── Barre du haut : compte (ou fermer la fiche), état du service, son, pause ─────────────────────── */}
+      <div className={TOP_BAR}>
+        <div className="flex items-center gap-2.5">
+          {open
+            ? <button type="button" onClick={() => setDetail(false)} aria-label="Retour aux missions" className={FLOAT_BTN}>{Ico.close(20)}</button>
+            : <Link href="/compte" aria-label="Mon compte" className={`${FLOAT_BTN} font-display text-[18px] font-semibold text-lime`}>{courier.full_name.trim().charAt(0).toUpperCase()}</Link>}
+          {!open && (enService ? (
+            <div className={capsule}>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-lime shadow-[0_0_0_4px_rgba(200,242,90,.2)]" aria-hidden="true" />
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{etatCapsule}</span></span>
+              <button type="button" onClick={alerte.toggle} aria-pressed={alerte.on} aria-label={alerte.on ? 'Couper l’alerte des nouvelles missions' : 'Activer l’alerte des nouvelles missions'} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-night-line bg-night ${alerte.on ? 'text-lime' : 'text-night-muted'}`}>{alerte.on ? Ico.sound(17) : Ico.mute(17)}</button>
+              {!occupe && <button type="button" disabled={busy} onClick={() => void pause()} className="h-9 shrink-0 rounded-xl border border-night-line bg-night px-3 text-[12.5px] font-extrabold disabled:opacity-40">Pause</button>}
+            </div>
+          ) : (
+            <div className={capsule}><span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#6e7694]" aria-hidden="true" /><span className="text-[14px] font-extrabold">Hors service</span></div>
+          ))}
         </div>
-        <div className="flex gap-2">
-          <span className="flex flex-1 flex-col gap-0.5 rounded-2xl bg-night px-3 py-2.5"><span className="text-[11.5px] font-bold text-night-muted">Livraisons</span><span className="font-display text-[17px] font-semibold">{today.count}</span></span>
-          <span className="flex flex-1 flex-col gap-0.5 rounded-2xl bg-night px-3 py-2.5"><span className="text-[11.5px] font-bold text-night-muted">Distance</span><span className="font-display text-[17px] font-semibold">{today.km.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km</span></span>
+        {!open && EnCours}
+        {!open && aRapporter > 0 && (
+          <Link href="/retours" className="flex items-center justify-between gap-3 rounded-2xl bg-[#3a1a1a] px-4 py-3 text-[#ffd9d2] shadow-[0_8px_22px_rgba(0,0,0,.35)]">
+            <span className="text-[14px] font-extrabold">{aRapporter} colis à rapporter à la boutique</span><span className="shrink-0">{Ico.chevron(18)}</span>
+          </Link>
+        )}
+        {enService && geoError && <p role="alert" className={WARN}>{geoError}</p>}
+      </div>
+
+      {/* ── Panneau du bas ─────────────────────────────────────────────────────────────────────────────── */}
+      <section ref={sheetRef} aria-label={!enService ? 'Passer en service' : open ? 'Mission proposée' : 'Missions proches'} className={SHEET}>
+        <div {...tirer} className="contents">
+          <SheetHead />
+          {avecMissions && !open && (
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="font-display text-[18px] font-semibold">{n} mission{n > 1 ? 's' : ''} proche{n > 1 ? 's' : ''}</h1>
+              {!wide && <button type="button" onClick={() => setDeplie(!deplie)} aria-expanded={deplie} className="flex h-9 items-center gap-1 rounded-xl border border-night-line bg-night px-3 text-[12.5px] font-extrabold">
+                {deplie ? 'Réduire' : 'Tout voir'}<span className={deplie ? 'rotate-90' : '-rotate-90'}>{Ico.chevron(15)}</span></button>}
+            </div>
+          )}
         </div>
-        <JaugeEspeces balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} />
+        {msg && <p role="status" className="rounded-2xl bg-night px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
+
+        {/* Hors service : la vérification pas à pas. */}
+        {!enService && (activation ? <Verification activation={activation} onReessayer={() => void passerEnService()} onAnnuler={() => setActivation(null)} /> : (
+          <>
+            <h1 className="font-display text-[20px] font-semibold">Vous êtes hors service</h1>
+            <p className="text-[13.5px] font-medium leading-relaxed text-night-muted">Passez en service pour voir les missions autour de vous. Votre position n’est partagée que pendant le service.</p>
+            <button type="button" onClick={() => void passerEnService()} className={CTA}>{Ico.bolt(20)}Passer en service</button>
+            {jaugeVisible && <JaugeEspeces balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
+            <BandeauInstaller nom="Hailand Flotte" cle="flotte" tone="nuit" texte="Ouvrez Flotte en un geste depuis une icône sur votre écran d’accueil." icone={<AppMark app="flotte" size={44} />} />
+          </>
+        ))}
+
+        {enService && !open && (
+          <>
+            {occupe && <p className="rounded-2xl border border-night-line bg-night px-3.5 py-3 text-[13.5px] font-bold leading-relaxed">Une seule mission à la fois : terminez votre {current ? 'livraison' : 'retour'} en cours pour voir les autres missions.</p>}
+            {/* États (refonte §3.4) : position, chargement, réseau coupé, erreur, aucune mission — jamais confondus. */}
+            {!fix && (geoError
+              ? <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13.5px] font-bold leading-relaxed text-[#ffb4a8]">{TEXTES.position_refusee} Autorisez la localisation de Flotte dans les réglages du téléphone, puis revenez.</p>
+              : <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.position_recherche} Restez à l’air libre si possible.</p>)}
+            {fix && !occupe && etatMissions === 'chargement' && <p className="text-[13.5px] font-medium text-night-muted">Recherche des missions autour de vous…</p>}
+            {fix && !occupe && (etatMissions === 'hors_ligne' || etatMissions === 'erreur') && (
+              <div role="alert" className={`flex items-center gap-3 rounded-2xl border border-[#5a4a24] bg-[#3a2f12] px-3.5 py-3`}>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[13.5px] font-extrabold text-amber">{etatMissions === 'hors_ligne' ? TEXTES.hors_ligne : TEXTES.erreur_missions}</span>
+                  {majMissions !== null && <span className="text-[12px] font-semibold text-night-muted">Missions affichées : mises à jour {depuis(majMissions)}.</span>}
+                </span>
+                <button type="button" onClick={() => void loadMissions()} className="h-10 shrink-0 rounded-xl bg-amber px-3.5 text-[13px] font-extrabold text-ink">Réessayer</button>
+              </div>
+            )}
+            {fix && !occupe && etatMissions === 'ok' && n === 0 && (
+              <div className="flex items-center gap-3">
+                <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[64px] w-[92px] shrink-0" />
+                <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.aucune_mission(RAYON_KM, alerte.on)}</p>
+              </div>
+            )}
+            {!occupe && jaugeVisible && <JaugeEspeces balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
+
+            {/* Panneau baissé : une mission à la fois, on glisse pour passer à la suivante. */}
+            {avecMissions && !liste && (
+              <div ref={rail} onScroll={surDefilement} aria-label="Missions, glisser pour voir la suivante"
+                className="flex snap-x snap-mandatory -mx-[18px] shrink-0 gap-2.5 overflow-x-auto scroll-px-[18px] px-[18px] pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {missions.map((m) => <CarteMission key={m.parcel_id} m={m} share={share} on={m.parcel_id === selected?.parcel_id} auDela={courier.cash_balance_gnf + m.cod_amount_gnf > courier.cash_limit_gnf} terne={etatMissions !== 'ok'} compacte onOuvrir={() => ouvrir(m.parcel_id)} />)}
+              </div>
+            )}
+            {avecMissions && !liste && n > 1 && (
+              <div aria-hidden="true" className="-mt-1 flex justify-center gap-1.5">
+                {missions.slice(0, 12).map((m) => <span key={m.parcel_id} className={`h-1.5 rounded-full ${m.parcel_id === selected?.parcel_id ? 'w-4 bg-lime' : 'w-1.5 bg-night-line'}`} />)}
+              </div>
+            )}
+            {/* Panneau monté (et ordinateur) : la liste complète. */}
+            {avecMissions && liste && missions.map((m) => (
+              <CarteMission key={m.parcel_id} m={m} share={share} on={m.parcel_id === selected?.parcel_id} heures={heures} auDela={courier.cash_balance_gnf + m.cod_amount_gnf > courier.cash_limit_gnf} terne={etatMissions !== 'ok'} onOuvrir={() => ouvrir(m.parcel_id)} />
+            ))}
+          </>
+        )}
+
+        {open && selected && (
+          <>
+            {selected.delivery_date && <JourLivraison jour={selected.delivery_date} heures={heures} />}
+            <div className="flex items-end justify-between gap-3">
+              <span className="flex flex-col gap-0.5"><span className="text-[12.5px] font-bold text-night-muted">Votre gain</span><span className="font-display text-[34px] font-semibold leading-none tracking-[-0.02em] text-lime">{formatGnf(courierGainGnf(selected.fee_gnf, share))}</span></span>
+              <span className="flex flex-col items-end gap-0.5 pb-0.5"><span className="font-display text-[18px] font-semibold">{trajet ? meters(trajet.legs[trajet.legs.length - 1]!.distance) : `${Number(selected.distance_km).toLocaleString('fr-FR')} km`}</span><span className="text-[12.5px] font-bold text-night-muted">{trajet && trajet.legs.length > 1 ? `retrait à ${meters(trajet.legs[0]!.distance)} · ≈ ${minutes(trajet.duration)} en tout` : `retrait à ${meters(selected.pickup_m)}`}</span></span>
+            </div>
+            <div className="flex flex-col">
+              <div className="flex gap-3">
+                <span className="flex flex-col items-center"><StopBadge letter="R" /><span aria-hidden="true" className="w-0.5 flex-1 bg-[repeating-linear-gradient(#c8f25a_0_4px,transparent_4px_9px)]" /></span>
+                <span className="flex min-w-0 flex-col gap-0.5 pb-3.5"><span className="text-[15px] font-extrabold">Retrait · {selected.from_name}</span><span className="text-[12.5px] font-semibold text-night-muted">{where(selected.from_quartier, selected.from_commune)}</span></span>
+              </div>
+              <div className="flex gap-3">
+                <StopBadge letter="D" />
+                <span className="flex min-w-0 flex-col gap-0.5"><span className="text-[15px] font-extrabold">Dépôt · {where(selected.to_quartier, selected.to_commune)}</span><span className="text-[12.5px] font-semibold text-night-muted">{selected.to_level === 3 ? 'Bâtiment certifié Hailand' : selected.to_level === 2 ? 'Bâtiment repéré' : 'Zone approximative : il faudra appeler'}</span></span>
+              </div>
+            </div>
+            {selected.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}Paiement à la livraison : encaisser {formatGnf(selected.cod_amount_gnf)}</p>}
+            {trop && <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13px] font-bold leading-relaxed text-[#ffb4a8]">{courier.cash_balance_gnf > 0 ? `Vous avez déjà ${formatGnf(courier.cash_balance_gnf)} en main : avec cette mission vous dépasseriez votre plafond d’espèces (${formatGnf(courier.cash_limit_gnf)}). Reversez vos espèces ou demandez à l’équipe de relever le plafond.` : `Cette mission demande d’encaisser ${formatGnf(selected.cod_amount_gnf)}, plus que votre plafond d’espèces (${formatGnf(courier.cash_limit_gnf)}). Demandez à l’équipe Hailand de le relever.`}</p>}
+            <button type="button" disabled={busy || trop} onClick={() => accept(selected.parcel_id)} className={CTA}>{busy ? 'Acceptation…' : trop ? 'Au-delà de votre plafond d’espèces' : 'Accepter la mission'}</button>
+            <button type="button" onClick={() => setDetail(false)} className="h-11 shrink-0 text-[14px] font-bold text-night-muted">Retour aux missions</button>
+          </>
+        )}
       </section>
-
-      {/* Action principale. */}
-      {!enService && !activation && (
-        <>
-          <button type="button" onClick={() => void passerEnService()} className={CTA}>{Ico.bolt(20)}Passer en service</button>
-          <p className="-mt-1 text-center text-[12.5px] font-semibold text-night-muted">Votre position n’est partagée que pendant le service.</p>
-          <BandeauInstaller nom="Hailand Flotte" cle="flotte" tone="nuit" texte="Ouvrez Flotte en un geste depuis une icône sur votre écran d’accueil." icone={<AppMark app="flotte" size={44} />} />
-        </>
-      )}
-      {activation && <Verification activation={activation} onReessayer={() => void passerEnService()} onAnnuler={() => setActivation(null)} />}
-      {enService && (
-        <div className="flex flex-col gap-2.5">
-          <button type="button" onClick={alerte.toggle} aria-pressed={alerte.on} className="flex h-14 w-full items-center justify-between gap-3 rounded-[18px] border border-night-line bg-night px-4 text-left text-[15px] font-extrabold">
-            <span className="flex min-w-0 items-center gap-2.5">{alerte.on ? Ico.sound(19) : Ico.mute(19)}Alertes des missions</span>
-            <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${alerte.on ? 'bg-lime text-ink' : 'bg-night-line text-night-muted'}`}>{alerte.on ? 'Activées' : 'Coupées'}</span>
-          </button>
-          <button type="button" disabled={busy || !!current || !!retourPris} onClick={() => void pause()} className={GHOST}>{current || retourPris ? 'Terminez d’abord la livraison en cours' : busy ? 'Mise en pause…' : 'Mettre en pause'}</button>
-        </div>
-      )}
     </main>
   );
 }
 
-/** Vérification du passage en service (§2.2) : les étapes se cochent une à une ; l'étape qui bloque dit quoi faire. */
-function Verification({ activation, onReessayer, onAnnuler }: { activation: NonNullable<Activation>; onReessayer: () => void; onAnnuler: () => void }) {
-  const rang = ETAPES.findIndex((e) => e.id === activation.etape);
+/** Une mission : gain, distance, R → D, retrait. `compacte` : la version du panneau baissé (une à la fois, à glisser). */
+function CarteMission({ m, share, on, auDela, terne, compacte = false, heures = null, onOuvrir }: {
+  m: Mission; share: number; on: boolean; auDela: boolean; terne: boolean; compacte?: boolean; heures?: { debut: string; fin: string } | null; onOuvrir: () => void;
+}) {
   return (
-    <section aria-label="Passage en service" aria-live="polite" className="flex flex-col gap-2.5 rounded-[22px] border border-night-line bg-night-card p-4">
-      <h2 className="font-display text-[18px] font-semibold">Passage en service</h2>
-      <ul className="flex flex-col gap-2">
-        {ETAPES.map((e, i) => {
-          const fait = i < rang || (i === rang && activation.etape === 'alertes' && !activation.erreur);
-          const bloque = i === rang && !!activation.erreur;
-          const enCours = i === rang && !fait && !bloque;
-          return (
-            <li key={e.id} className={`flex items-center gap-3 text-[14.5px] font-bold ${i > rang ? 'text-night-muted' : ''}`}>
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${fait ? 'bg-lime text-ink' : bloque ? 'bg-[#ff8a75] text-ink' : 'border-2 border-night-line'}`}>
-                {fait ? Ico.check(15) : bloque ? '!' : enCours ? <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-lime" /> : null}
-              </span>
-              <span className="min-w-0 flex-1">{e.texte}{e.id === 'position' && activation.precision !== null && i <= rang ? ` · ±${activation.precision} m` : ''}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {activation.erreur && (
-        <>
-          <p role="alert" className="rounded-2xl bg-[#3a1a1a] px-3.5 py-3 text-[13.5px] font-bold leading-relaxed text-[#ffb4a8]">{activation.erreur}</p>
-          {activation.etape === 'localisation' && <p className="text-[13px] font-semibold leading-relaxed text-night-muted">Pour l’autoriser : touchez le cadenas à côté de l’adresse en haut du navigateur › Autorisations › Position › Autoriser. Ou dans les réglages du téléphone : Applications › votre navigateur › Autorisations › Position.</p>}
-          <button type="button" onClick={onReessayer} className={CTA}>Réessayer</button>
-          <button type="button" onClick={onAnnuler} className="h-10 text-[13.5px] font-bold text-night-muted">Rester hors service</button>
-        </>
-      )}
-    </section>
+    <button type="button" onClick={onOuvrir}
+      className={`flex shrink-0 flex-col text-left ${compacte ? 'w-[calc(100%-28px)] snap-center gap-2 rounded-[20px] p-3.5' : 'gap-2.5 rounded-[20px] p-4'} border bg-night ${on ? 'border-[1.5px] border-lime' : 'border-night-line'} ${terne || auDela ? 'opacity-60' : ''}`}>
+      <span className="flex items-baseline justify-between gap-2"><span className="font-display text-[22px] font-semibold text-lime">{formatGnf(courierGainGnf(m.fee_gnf, share))}</span><span className="text-[13px] font-extrabold text-night-muted">{Number(m.distance_km).toLocaleString('fr-FR')} km</span></span>
+      <span className="flex items-center gap-2 text-[14px] font-bold"><StopBadge letter="R" size={22} /><span className="truncate">{m.from_name} · {where(m.from_quartier, m.from_commune)}</span></span>
+      <span className="flex items-center gap-2 text-[14px] font-bold"><StopBadge letter="D" size={22} /><span className="truncate">{where(m.to_quartier, m.to_commune)}</span></span>
+      <span className="flex items-center justify-between gap-2 text-[12.5px] font-bold text-night-muted">
+        <span className="truncate">Retrait à {meters(m.pickup_m)} · ≈ {minutesApprox(m.pickup_m)} min{compacte && m.cod_amount_gnf > 0 ? ' · espèces' : ''}</span>
+        {compacte && <span className="shrink-0 text-lime">Voir →</span>}
+      </span>
+      {!compacte && m.cod_amount_gnf > 0 && <span className="text-[12.5px] font-extrabold text-[#f3dc8a]">Espèces à encaisser : {formatGnf(m.cod_amount_gnf)}</span>}
+      {auDela && <span className="text-[12.5px] font-extrabold text-[#ffb4a8]">Au-delà de votre plafond d’espèces</span>}
+      {!compacte && m.delivery_date && <JourLivraison jour={m.delivery_date} heures={heures} />}
+    </button>
+  );
+}
+
+/** Jour de livraison prévu d'une mission (§68) : vert pour aujourd'hui, discret pour un jour suivant. */
+function JourLivraison({ jour, heures }: { jour: string; heures: { debut: string; fin: string } | null }) {
+  const later = missionPlusTard(jour);
+  return (
+    <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${later ? 'bg-night-line text-night-muted' : 'bg-lime/15 text-lime'}`}>
+      {later ? 'À livrer ' : 'À livrer · '}{missionJourTexte(jour, heures)?.replace(/^./, (c) => (later ? c.toLowerCase() : c))}
+    </span>
   );
 }

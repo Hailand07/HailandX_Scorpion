@@ -91,8 +91,7 @@ export default function RetourColis({ params }: { params: Promise<{ id: string }
       <h1 className="font-display text-[26px] font-semibold">Colis rendu à {r.shop_name}</h1>
       {r.courier_gnf > 0 && <span className="font-display text-[32px] font-semibold text-lime">+ {formatGnf(r.courier_gnf)}</span>}
       <p className="text-[14px] font-semibold text-night-muted">La boutique est prévenue.{r.courier_gnf > 0 ? ' Votre déplacement vous est payé.' : ''}</p>
-      <Link href="/missions" className={CTA}>Voir les missions</Link>
-      <Link href="/" className="h-11 text-[14px] font-bold text-night-muted">Retour à l’activité</Link>
+      <Link href="/" className={CTA}>Voir les missions</Link>
     </main>
   );
   if (r === null) return (

@@ -334,8 +334,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
           {done.cod > 0 && <span className={row}><span className="text-night-muted">Espèces encaissées (à reverser)</span><span className="font-display font-semibold">{formatGnf(done.cod)}</span></span>}
           {done.releve && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Emplacement du client</span><span className={done.releve === 'ok' ? 'text-lime' : 'text-[#ffb4a8]'}>{done.releve === 'ok' ? 'Relevé · à vérifier' : 'Non relevé'}</span></span>{done.releve !== 'ok' && <span className="text-[12.5px] font-semibold text-night-muted">{done.releve}</span>}</>}
         </div>
-        <Link href="/missions" className={cta}>Voir les missions</Link>
-        <Link href="/" className="h-11 text-[14px] font-bold text-night-muted">Retour à l’activité</Link>
+        <Link href="/" className={cta}>Voir les missions</Link>
       </main>
     );
   }

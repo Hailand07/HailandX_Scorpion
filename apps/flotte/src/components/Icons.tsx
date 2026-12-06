@@ -26,7 +26,6 @@ export const Ico = {
   qr: (s = 20) => svg(<><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" /><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2" /></>, s),
   camera: (s = 20) => svg(<><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>, s),
   // Barre du bas (refonte, lot L2).
-  activite: (s = 20) => svg(<path d="M3 12h4l3-7 4 14 3-7h4" />, s, 2.1),
   missions: (s = 20) => svg(<><path d="M4 7h16v12H4z" /><path d="M9 7V5h6v2" /><path d="M4 12h16" /></>, s),
   retours: (s = 20) => svg(<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></>, s),
 };

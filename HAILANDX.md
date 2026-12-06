@@ -675,6 +675,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.23 : lot L7 — SMS « Nouvelle mission » aux livreurs en service à moins de 20 km, 1 SMS / livreur / 10 min (migration appliquée avec accord). |
 | 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
 | 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
+| 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2515,3 +2516,20 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
      effectués ».
   7. Aide : « Appeler » ouvre le téléphone, « WhatsApp » ouvre la conversation Hailand.
   8. Hors réseau (mode avion pendant une mission) : dernières informations gardées, message clair, reprise seule.
+- Résultats : **essai 1 ✅** (2026-12-06, position reçue par la base, en service) ; essais 2 à 8 après le lot L9 (§103.25).
+
+### 103.25 Lot L9 — Missions devient l'accueil, onglet Activité supprimé (2026-12-06) — ✅ codé, ⏳ écran à valider
+Décision du fondateur après l'essai 1 sur vrai téléphone : le choix « Liste / Carte » est inutile, le panneau du bas cachait la carte,
+et Activité ressemblait à Gains (et répétait la barre du haut de Missions). Option A retenue. Remplace `FLOTTE_SPECIFICATIONS.md` §2 (Activité) et §3.1 (Liste / Carte).
+- **Barre du bas : 4 onglets** — Missions · Gains · Retours · Aide. Missions est l'accueil (`/`) ; `/missions` redirige vers `/`
+  (adresse gardée pour le SMS « Nouvelle mission »). L'onglet Activité et le choix Liste / Carte sont supprimés.
+- **En service** : carte plein écran, missions en pastilles (désormais le **gain du livreur**, comme sur les fiches, et non plus les
+  frais entiers). Panneau **baissé** : une mission compacte à la fois, qu'on fait glisser ; la pastille correspondante s'allume, et
+  toucher une pastille affiche sa mission. « Tout voir » (ou tirer la poignée) : liste complète ; « Réduire » la rebaisse.
+  Toucher une mission : fiche avec « Accepter la mission » (inchangée).
+- **Hors service** : carte assombrie, « Passer en service » avec la vérification pas à pas (déplacée dans
+  `components/PassageEnService.tsx`), bandeau d'installation.
+- Barre du haut : livraison ou retour en cours (« Reprendre → »), colis à rapporter, son des alertes, Pause (masquée pendant une
+  mission). Gain du jour dans la capsule lu dans `ledger_entries` (même source que Gains).
+- L'argent est dans **Gains** seulement ; la jauge des espèces n'apparaît sur l'accueil qu'à partir de 80 % du plafond.
+- Écrans d'entrée (pas livreur, dossier en validation, suspendu) : sur l'accueil, comme avant. Aucune modification de la base.
