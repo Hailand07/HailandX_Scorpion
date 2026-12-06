@@ -13,7 +13,8 @@ import { NUIT } from '@/lib/hailandNuit';
 import { newMissionIds, playMissionAlert, unlockAlert, useHeight, useMissionAlert, useWakeLock } from '@/lib/device';
 import { FlotteMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { CTA, FLOAT_BTN, GHOST, MAP_AREA, SHEET, SheetHead, StopBadge, TOP_BAR, WARN, useWide } from '@/components/Frame';
-import { BAS_BARRE_FIXE } from '@/lib/barre';
+import { BAS_BARRE, BAS_BARRE_FIXE } from '@/lib/barre';
+import { EnTete } from '@/components/BarreBas';
 import { JaugeEspeces } from '@/components/JaugeEspeces';
 import { publierBadges } from '@/lib/badges';
 import { Ico } from '@/components/Icons';
@@ -38,9 +39,14 @@ const RAYON_KM = 20;
 const where = (q: string | null, c: string | null) => [q, c].filter(Boolean).join(', ') || 'Zone de livraison';
 
 /**
- * Hailand Flotte, accueil du livreur (maquettes v5) : hors service (ma journée, F1), en service (missions proches sur la carte, F2),
- * mission proposée (F3, avant d'accepter), menu (F8). Téléphone : panneau du bas ; ordinateur : panneau à gauche.
+ * Onglet Missions (refonte, lot L3 — `FLOTTE_SPECIFICATIONS.md` §3) : « Quelles courses puis-je prendre ? ».
+ * Vue **Liste** par défaut (cartes de mission triées par distance au retrait, sans carte : moins de données, lisible d'une main) ;
+ * vue **Carte** au choix (missions en pastilles de prix). Toucher une mission ouvre sa fiche sur la carte (itinéraire, gain, R → D,
+ * espèces) avec « Accepter la mission ». Téléphone : panneau du bas ; ordinateur : panneau à gauche.
  */
+/** Durée approximative jusqu'au retrait (≈ 18 km/h en ville) : une indication, pas un calcul d'itinéraire. */
+const minutesApprox = (m: number) => Math.max(1, Math.round(m / 300));
+const VUE_KEY = 'flotte.missions.vue';
 interface RetourProduit { id: string; statut: 'a_recuperer' | 'accepte' | 'en_route'; frais_gnf: number; produit: string | null; boutique: string; quartier_client: string | null; quartier_boutique: string | null }
 
 export default function Home() {
@@ -68,6 +74,12 @@ export default function Home() {
   const wide = useWide();
   const [sel, setSel] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // Vue Liste (par défaut) ou Carte, retenue sur le téléphone.
+  const [vue, setVueState] = useState<'liste' | 'carte'>('liste');
+  useEffect(() => { try { if (localStorage.getItem(VUE_KEY) === 'carte') setVueState('carte'); } catch { /* navigation privée */ } }, []);
+  const setVue = (v: 'liste' | 'carte') => { setVueState(v); try { localStorage.setItem(VUE_KEY, v); } catch { /* */ } };
+  // Un message (mission prise par un autre, erreur) s'efface tout seul.
+  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg]);
   const [busy, setBusy] = useState(false);
   const { fix, error: geoError } = useGeo(courier?.status === 'valide' && courier.available);
   const lastPing = useRef(0);
@@ -124,7 +136,7 @@ export default function Home() {
       const r = await sb.rpc('fn_missions_carte', { p_lat: fix.lat, p_lng: fix.lng, p_radius_km: RAYON_KM });
       const etat = etatDe(r.error);
       setEtatMissions(etat);
-      if (etat === 'ok') { setMissions((r.data as Mission[] | null) ?? []); setMajMissions(Date.now()); }
+      if (etat === 'ok') { setMissions(((r.data as Mission[] | null) ?? []).slice().sort((a, b) => a.pickup_m - b.pickup_m)); setMajMissions(Date.now()); }
     } else if (!courier.available) { setMissions([]); setEtatMissions('chargement'); setMajMissions(null); }
   }, [sb, uid, courier?.status, courier?.available, fix]);
   useEffect(() => { void loadMissions(); const t = setInterval(loadMissions, 10_000); return () => clearInterval(t); }, [loadMissions]);
@@ -217,7 +229,77 @@ export default function Home() {
       <span className="shrink-0 text-[13px] font-extrabold">Reprendre →</span>
     </Link>
   );
+  const contenu = (
+    <>
+        {!enService && (
+          <>
+            <h1 className="font-display text-[20px] font-semibold">Vous êtes hors service</h1>
+            <p className="text-[13.5px] font-medium leading-relaxed text-night-muted">Passez en service pour voir les missions autour de vous. Votre position n’est partagée que pendant le service.</p>
+            <Link href="/?service=1" className={cta}>{Ico.bolt(20)}Passer en service</Link>
+          </>
+        )}
+
+        {enService && !open && (
+          <>
+            {vue === 'carte' && <div className="flex items-center justify-between gap-2"><h1 className="font-display text-[19px] font-semibold">Missions</h1>{!occupe && <ChoixVue vue={vue} onVue={setVue} />}</div>}
+            {!occupe && courier.cash_balance_gnf > 0 && <JaugeEspeces balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
+            {/* Une seule mission à la fois (§103.17) : occupé, on ne propose rien d'autre. */}
+            {occupe && vue === 'liste' && Current}
+            {occupe && <p className="rounded-2xl border border-night-line bg-night px-3.5 py-3 text-[13.5px] font-bold leading-relaxed">Terminez votre {current ? 'livraison' : 'retour'} en cours pour voir les autres missions.</p>}
+            {/* États de la liste (refonte §3.4) : position, chargement, réseau coupé, erreur, aucune mission — jamais confondus. */}
+            {!fix && (geoError
+              ? <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13.5px] font-bold leading-relaxed text-[#ffb4a8]">{TEXTES.position_refusee} Autorisez la localisation de Flotte dans les réglages du téléphone, puis revenez.</p>
+              : <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.position_recherche} Restez à l’air libre si possible.</p>)}
+            {fix && etatMissions === 'chargement' && <p className="text-[13.5px] font-medium text-night-muted">Recherche des missions autour de vous…</p>}
+            {fix && (etatMissions === 'hors_ligne' || etatMissions === 'erreur') && (
+              <div role="alert" className="flex items-center gap-3 rounded-2xl border border-[#5a4a24] bg-[#3a2f12] px-3.5 py-3">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-[13.5px] font-extrabold text-amber">{etatMissions === 'hors_ligne' ? TEXTES.hors_ligne : TEXTES.erreur_missions}</span>
+                  {majMissions !== null && <span className="text-[12px] font-semibold text-night-muted">Liste ci-dessous mise à jour {depuis(majMissions)}.</span>}
+                </span>
+                <button type="button" onClick={() => void loadMissions()} className="h-10 shrink-0 rounded-xl bg-amber px-3.5 text-[13px] font-extrabold text-ink">Réessayer</button>
+              </div>
+            )}
+            {fix && !occupe && etatMissions === 'ok' && missions.length === 0 && (
+              <div className="flex items-center gap-3">
+                <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[64px] w-[92px] shrink-0" />
+                <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.aucune_mission(RAYON_KM, alerte.on)}</p>
+              </div>
+            )}
+            {missions.map((m) => {
+              const on = vue === 'carte' && m.parcel_id === selected?.parcel_id;
+              const auDela = courier.cash_balance_gnf + m.cod_amount_gnf > courier.cash_limit_gnf;
+              return (
+                <button key={m.parcel_id} type="button" onClick={() => { setSel(m.parcel_id); setDetail(true); }} className={`flex shrink-0 flex-col gap-2.5 rounded-[20px] border bg-night p-4 text-left ${on ? 'border-[1.5px] border-lime' : 'border-night-line'} ${etatMissions === 'ok' && !auDela ? '' : 'opacity-60'}`}>
+                  <span className="flex items-baseline justify-between gap-2"><span className="font-display text-[22px] font-semibold text-lime">{formatGnf(courierGainGnf(m.fee_gnf, share))}</span><span className="text-[13px] font-extrabold text-night-muted">{Number(m.distance_km).toLocaleString('fr-FR')} km</span></span>
+                  <span className="flex items-center gap-2 text-[14px] font-bold"><StopBadge letter="R" size={22} /><span className="truncate">{m.from_name} · {where(m.from_quartier, m.from_commune)}</span></span>
+                  <span className="flex items-center gap-2 text-[14px] font-bold"><StopBadge letter="D" size={22} /><span className="truncate">{where(m.to_quartier, m.to_commune)}</span></span>
+                  <span className="text-[12.5px] font-bold text-night-muted">Retrait à {meters(m.pickup_m)} · ≈ {minutesApprox(m.pickup_m)} min</span>
+                  {m.cod_amount_gnf > 0 && <span className="text-[12.5px] font-extrabold text-[#f3dc8a]">Espèces à encaisser : {formatGnf(m.cod_amount_gnf)}</span>}
+                  {auDela && <span className="text-[12.5px] font-extrabold text-[#ffb4a8]">Au-delà de votre plafond d’espèces</span>}
+                  {m.delivery_date && <JourLivraison jour={m.delivery_date} heures={heures} />}
+                </button>
+              );
+            })}
+          </>
+        )}
+    </>
+  );
   const capsule = 'flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-night-line bg-night-card/95 pl-3.5 pr-1.5 shadow-[0_6px_18px_rgba(0,0,0,.35)]';
+
+  // Vue Liste (§3.1) : pas de carte tant qu'aucune mission n'est ouverte.
+  if (vue === 'liste' && !open) {
+    const n = missions.length;
+    return (
+      <main className={`mx-auto flex min-h-dvh max-w-md flex-col gap-3.5 px-5 pt-[max(18px,env(safe-area-inset-top))] ${BAS_BARRE}`}>
+        <EnTete titre="Missions" prenom={courier.full_name.split(/\s+/)[0]}
+          sous={<span className="text-[13px] font-bold text-night-muted">{!enService ? 'Hors service' : occupe ? (current ? 'Livraison en cours' : 'Retour en cours') : etatMissions === 'ok' ? `${n} disponible${n > 1 ? 's' : ''} · rayon ${RAYON_KM} km` : 'En service'}</span>} />
+        {enService && !occupe && <ChoixVue vue={vue} onVue={setVue} />}
+        {msg && <p role="status" className="rounded-2xl bg-night-card px-4 py-3 text-[13.5px] font-bold text-amber">{msg}</p>}
+        {contenu}
+      </main>
+    );
+  }
 
   return (
     <main className={`fixed inset-x-0 top-0 ${BAS_BARRE_FIXE} overflow-hidden bg-night`}>
@@ -253,54 +335,7 @@ export default function Home() {
         <SheetHead />
         {msg && <p role="status" className="rounded-2xl bg-night px-4 py-3 text-[13.5px] font-semibold">{msg}</p>}
 
-        {!enService && (
-          <>
-            <h1 className="font-display text-[20px] font-semibold">Vous êtes hors service</h1>
-            <p className="text-[13.5px] font-medium leading-relaxed text-night-muted">Passez en service pour voir les missions autour de vous. Votre position n’est partagée que pendant le service.</p>
-            <Link href="/?service=1" className={cta}>{Ico.bolt(20)}Passer en service</Link>
-          </>
-        )}
-
-        {enService && !open && (
-          <>
-            <div className="flex items-baseline justify-between"><h1 className="font-display text-[18px] font-semibold">Missions proches</h1>{missions.length > 1 && <span className="text-[12.5px] font-bold text-night-muted">{missions.length} disponibles</span>}</div>
-            {courier.cash_balance_gnf > 0 && <JaugeEspeces balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
-            {/* Une seule mission à la fois (§103.17) : occupé, on ne propose rien d'autre. */}
-            {occupe && <p className="rounded-2xl border border-night-line bg-night px-3.5 py-3 text-[13.5px] font-bold leading-relaxed">Terminez votre {current ? 'livraison' : 'retour'} en cours pour voir les autres missions.</p>}
-            {/* États de la liste (refonte §3.4) : position, chargement, réseau coupé, erreur, aucune mission — jamais confondus. */}
-            {!fix && (geoError
-              ? <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13.5px] font-bold leading-relaxed text-[#ffb4a8]">{TEXTES.position_refusee} Autorisez la localisation de Flotte dans les réglages du téléphone, puis revenez.</p>
-              : <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.position_recherche} Restez à l’air libre si possible.</p>)}
-            {fix && etatMissions === 'chargement' && <p className="text-[13.5px] font-medium text-night-muted">Recherche des missions autour de vous…</p>}
-            {fix && (etatMissions === 'hors_ligne' || etatMissions === 'erreur') && (
-              <div role="alert" className="flex items-center gap-3 rounded-2xl border border-[#5a4a24] bg-[#3a2f12] px-3.5 py-3">
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[13.5px] font-extrabold text-amber">{etatMissions === 'hors_ligne' ? TEXTES.hors_ligne : TEXTES.erreur_missions}</span>
-                  {majMissions !== null && <span className="text-[12px] font-semibold text-night-muted">Liste ci-dessous mise à jour {depuis(majMissions)}.</span>}
-                </span>
-                <button type="button" onClick={() => void loadMissions()} className="h-10 shrink-0 rounded-xl bg-amber px-3.5 text-[13px] font-extrabold text-ink">Réessayer</button>
-              </div>
-            )}
-            {fix && !occupe && etatMissions === 'ok' && missions.length === 0 && (
-              <div className="flex items-center gap-3">
-                <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[64px] w-[92px] shrink-0" />
-                <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.aucune_mission(RAYON_KM, alerte.on)}</p>
-              </div>
-            )}
-            {missions.map((m) => {
-              const on = m.parcel_id === selected?.parcel_id;
-              return (
-                <button key={m.parcel_id} type="button" onClick={() => { setSel(m.parcel_id); setDetail(true); }} className={`flex shrink-0 flex-col gap-2.5 rounded-[20px] border bg-night p-3.5 text-left ${on ? 'border-[1.5px] border-lime' : 'border-night-line'} ${etatMissions === 'ok' ? '' : 'opacity-60'}`}>
-                  <span className="flex items-baseline justify-between gap-2"><span className={`font-display text-[20px] font-semibold ${on ? 'text-lime' : ''}`}>{formatGnf(courierGainGnf(m.fee_gnf, share))}</span><span className="text-[12.5px] font-extrabold text-night-muted">{Number(m.distance_km).toLocaleString('fr-FR')} km · à {meters(m.pickup_m)}</span></span>
-                  <span className="flex items-center gap-2 text-[13.5px] font-bold"><StopBadge letter="R" size={20} /><span className="truncate">{m.from_name} · {where(m.from_quartier, m.from_commune)}</span></span>
-                  <span className="flex items-center gap-2 text-[13.5px] font-bold"><StopBadge letter="D" size={20} /><span className="truncate">{where(m.to_quartier, m.to_commune)}</span></span>
-                  {m.cod_amount_gnf > 0 && <span className="text-[12px] font-extrabold text-[#f3dc8a]">Espèces à encaisser : {formatGnf(m.cod_amount_gnf)}</span>}
-                  {m.delivery_date && <JourLivraison jour={m.delivery_date} heures={heures} />}
-                </button>
-              );
-            })}
-          </>
-        )}
+        {!open && contenu}
 
         {open && selected && (
           <>
@@ -322,7 +357,7 @@ export default function Home() {
             {selected.cod_amount_gnf > 0 && <p className={WARN}>{Ico.wallet(18)}Paiement à la livraison : encaisser {formatGnf(selected.cod_amount_gnf)}</p>}
             {trop && <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13px] font-bold leading-relaxed text-[#ffb4a8]">{courier.cash_balance_gnf > 0 ? `Vous avez déjà ${formatGnf(courier.cash_balance_gnf)} en main : avec cette mission vous dépasseriez votre plafond d’espèces (${formatGnf(courier.cash_limit_gnf)}). Reversez vos espèces ou demandez à l’équipe de relever le plafond.` : `Cette mission demande d’encaisser ${formatGnf(selected.cod_amount_gnf)}, plus que votre plafond d’espèces (${formatGnf(courier.cash_limit_gnf)}). Demandez à l’équipe Hailand de le relever.`}</p>}
             <button type="button" disabled={busy || trop} onClick={() => accept(selected.parcel_id)} className={cta}>{busy ? 'Acceptation…' : trop ? 'Au-delà de votre plafond d’espèces' : 'Accepter la mission'}</button>
-            <button type="button" onClick={() => setDetail(false)} className={`${GHOST} lg:flex hidden`}>Retour aux missions</button>
+            <button type="button" onClick={() => setDetail(false)} className="h-11 shrink-0 text-[14px] font-bold text-night-muted">Retour aux missions</button>
           </>
         )}
       </section>
@@ -338,4 +373,12 @@ function JourLivraison({ jour, heures }: { jour: string; heures: { debut: string
       {later ? 'À livrer ' : 'À livrer · '}{missionJourTexte(jour, heures)?.replace(/^./, (c) => (later ? c.toLowerCase() : c))}
     </span>
   );
+}
+
+/** Liste ou Carte (§3.1). */
+function ChoixVue({ vue, onVue }: { vue: 'liste' | 'carte'; onVue: (v: 'liste' | 'carte') => void }) {
+  const b = (v: 'liste' | 'carte', t: string) => (
+    <button type="button" role="radio" aria-checked={vue === v} onClick={() => onVue(v)} className={`h-10 flex-1 rounded-xl text-[13.5px] font-extrabold ${vue === v ? 'bg-lime text-ink' : 'text-night-muted'}`}>{t}</button>
+  );
+  return <div role="radiogroup" aria-label="Affichage des missions" className="flex w-full max-w-[220px] gap-1 rounded-2xl border border-night-line bg-night-card p-1">{b('liste', 'Liste')}{b('carte', 'Carte')}</div>;
 }
