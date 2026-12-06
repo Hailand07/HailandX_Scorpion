@@ -2518,7 +2518,7 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   8. Hors réseau (mode avion pendant une mission) : dernières informations gardées, message clair, reprise seule.
 - Résultats : **essai 1 ✅** (2026-12-06, position reçue par la base, en service) ; essais 2 à 8 après le lot L9 (§103.25).
 
-### 103.25 Lot L9 — Missions devient l'accueil, onglet Activité supprimé (2026-12-06) — ✅ codé, ⏳ écran à valider
+### 103.25 Lot L9 — Missions devient l'accueil, onglet Activité supprimé (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur
 Décision du fondateur après l'essai 1 sur vrai téléphone : le choix « Liste / Carte » est inutile, le panneau du bas cachait la carte,
 et Activité ressemblait à Gains (et répétait la barre du haut de Missions). Option A retenue. Remplace `FLOTTE_SPECIFICATIONS.md` §2 (Activité) et §3.1 (Liste / Carte).
 - **Barre du bas : 4 onglets** — Missions · Gains · Retours · Aide. Missions est l'accueil (`/`) ; `/missions` redirige vers `/`
