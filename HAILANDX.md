@@ -673,6 +673,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.21 : lot L5 — retours : écran « Colis à rapporter » avec carte et itinéraire vers la boutique, « Rendu à la boutique », cartes produits avec statut et trajet D → R, carte du trajet dans le retour de produit. |
 | 2026-12-06 | §103.22 : lot L6 — gains : périodes Aujourd'hui / Semaine / Mois lues dans `ledger_entries` (déplacements payés et retours compris, même chiffre sur Activité et Livraison terminée), blocs « Mon argent » / « Argent de Hailand » avec jauge du plafond, reversements (règle d'accès `ledger_read` élargie à `courier_cash`, appliquée avec accord). |
 | 2026-12-06 | §103.23 : lot L7 — SMS « Nouvelle mission » aux livreurs en service à moins de 20 km, 1 SMS / livreur / 10 min (migration appliquée avec accord). |
+| 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2489,3 +2490,27 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - ✅ Appliquée le 2026-12-06 avec l'accord du fondateur ; vérifié : contrainte `sms_outbox_kind_check` avec `mission`, 3 réglages, déclencheur
   `parcels_sms_mission`, fonction identique au dépôt (md5 67358e4e…), aucun droit public. `fn_sms_claim` n'a pas de filtre par sorte :
   ces SMS partent comme les autres. ⚠️ À vérifier en vrai (lot L8) : réception par un livreur réel.
+
+### 103.24 Lot L8 — aide, nettoyage, essais sur vrais téléphones (2026-12-06) — ✅ codé, ⏳ écran à valider, ⏳ essais réels à faire
+- **Onglet Aide** : en haut, « Un problème pendant une course ? » avec **Appeler** et **WhatsApp** (message prérempli « Bonjour
+  Hailand, je suis livreur Flotte et j'ai besoin d'aide. »), puis les questions groupées par moment : Trouver une mission (pas de
+  mission, SMS « nouvelle mission », une seule mission, plafond d'espèces), Pendant la livraison (colis pas prêt, adresse imprécise,
+  client absent, code, annulation après retrait), Argent (gain, espèces, retrait avec code secret), Téléphone (GPS, connexion).
+- Numéro : `NEXT_PUBLIC_SUPPORT_WHATSAPP` ajoutée au projet Vercel **hailandx-flotte** (production, preview, développement), même
+  numéro que HailandX (déjà public sur sa page Aide). Sans numéro, l'écran dit « Contactez votre responsable de l'équipe Hailand ».
+  ⚠️ À confirmer par le fondateur : ce numéro répond-il aussi aux **appels** (pas seulement WhatsApp) ?
+- **Nettoyage** : `Frame.tsx` › `PANEL_W`, `CARD`, `Stat` supprimés (plus utilisés depuis la refonte). Aucun autre composant ni
+  fichier `lib` inutilisé dans Flotte.
+- **Essais sur vrais téléphones** (⏳ avec le fondateur, deux téléphones : un vendeur, un livreur) :
+  1. Livreur : connexion, passer en service, la jauge et la position s'affichent (Activité).
+  2. Vendeur : « Colis prêt » → le livreur reçoit le **SMS « Nouvelle mission »** (une seule fois en 10 min) et voit la mission
+     (onglet Missions, liste et carte).
+  3. Livreur : accepter → une deuxième mission est refusée (« une seule mission ») ; itinéraire vers R ; scanner le QR chez le
+     vendeur → « Colis récupéré ».
+  4. Livreur : remise pas à pas (vérification, photo, code du client, « Espèces reçues ») → « Livraison terminée », gain affiché ;
+     même chiffre dans Activité et Gains.
+  5. Annulation après retrait (par le client) → « Colis à rapporter » dans Retours, carte vers la boutique, « Rendu à la boutique ».
+  6. Gains : périodes, « Argent de Hailand » ; un reversement enregistré par l'équipe dans la Console apparaît dans « Reversements
+     effectués ».
+  7. Aide : « Appeler » ouvre le téléphone, « WhatsApp » ouvre la conversation Hailand.
+  8. Hors réseau (mode avion pendant une mission) : dernières informations gardées, message clair, reprise seule.
