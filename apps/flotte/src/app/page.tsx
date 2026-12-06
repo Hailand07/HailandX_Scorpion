@@ -110,13 +110,16 @@ export default function Home() {
     if (!rt.error) setReturns((rt.data as Return[] | null) ?? []);
     const rp = await sb.rpc('fn_retours_disponibles');
     if (!rp.error) setRetoursProduits((rp.data as RetourProduit[] | null) ?? []);
+    // Lot L1 (§103.17) : une seule mission à la fois. Occupé (colis accepté ou en route, retour pris) : pas d'autres missions.
+    const occupeNow = ((m.data as unknown as Mine[] | null) ?? []).length > 0 || ((rp.data as RetourProduit[] | null) ?? []).some((x) => x.statut !== 'a_recuperer');
     const since = new Date(); since.setHours(0, 0, 0, 0);
     const d = await sb.from('parcels').select('delivery_fee_gnf,distance_km').eq('courier_id', uid!).eq('status', 'remis').gte('delivered_at', since.toISOString());
     if (!d.error) {
       const rows = (d.data as { delivery_fee_gnf: number; distance_km: number | null }[]) ?? [];
       setToday({ count: rows.length, fees: rows.reduce((n, r) => n + r.delivery_fee_gnf, 0), km: rows.reduce((n, r) => n + Number(r.distance_km ?? 0), 0) });
     }
-    if (courier.available && fix) {
+    if (courier.available && fix && occupeNow) { setMissions([]); setEtatMissions('ok'); setMajMissions(Date.now()); }
+    else if (courier.available && fix) {
       const r = await sb.rpc('fn_missions_carte', { p_lat: fix.lat, p_lng: fix.lng, p_radius_km: RAYON_KM });
       const etat = etatDe(r.error);
       setEtatMissions(etat);
@@ -233,6 +236,8 @@ export default function Home() {
   }
 
   const current = mine[0];
+  const retourPris = retoursProduits.find((x) => x.statut !== 'a_recuperer');
+  const occupe = !!current || !!retourPris;
   const enService = courier.available;
   // La mission ouverte doit rester celle choisie : si elle disparaît (prise par un autre livreur), on revient à la liste.
   const open = enService && detail && selected !== null && selected.parcel_id === sel;
@@ -262,7 +267,7 @@ export default function Home() {
           {!open && (enService ? (
             <div className={capsule}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-lime shadow-[0_0_0_4px_rgba(200,242,90,.2)]" aria-hidden="true" />
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{!fix ? (geoError ? 'Localisation refusée' : TEXTES.position_recherche) : etatMissions === 'hors_ligne' ? 'Connexion perdue' : etatMissions === 'erreur' ? 'Missions indisponibles' : etatMissions === 'chargement' ? 'Recherche des missions…' : `${missions.length === 0 ? 'Aucune mission proche' : `${missions.length} mission${missions.length > 1 ? 's' : ''} proche${missions.length > 1 ? 's' : ''}`} · ${formatGnf(courierGainGnf(today.fees, share))}`}</span></span>
+              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14px] font-extrabold leading-tight">En service</span><span className="truncate text-[11.5px] font-bold text-night-muted">{occupe ? (current ? 'Livraison en cours' : 'Retour en cours') : !fix ? (geoError ? 'Localisation refusée' : TEXTES.position_recherche) : etatMissions === 'hors_ligne' ? 'Connexion perdue' : etatMissions === 'erreur' ? 'Missions indisponibles' : etatMissions === 'chargement' ? 'Recherche des missions…' : `${missions.length === 0 ? 'Aucune mission proche' : `${missions.length} mission${missions.length > 1 ? 's' : ''} proche${missions.length > 1 ? 's' : ''}`} · ${formatGnf(courierGainGnf(today.fees, share))}`}</span></span>
               <button type="button" onClick={alerte.toggle} aria-pressed={alerte.on} aria-label={alerte.on ? 'Couper l’alerte des nouvelles missions' : 'Activer l’alerte des nouvelles missions'} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-night-line bg-night ${alerte.on ? 'text-lime' : 'text-night-muted'}`}>{alerte.on ? Ico.sound(17) : Ico.mute(17)}</button>
               <button type="button" onClick={toggle} className="h-9 shrink-0 rounded-xl border border-night-line bg-night px-3 text-[12.5px] font-extrabold">Pause</button>
             </div>
@@ -287,7 +292,7 @@ export default function Home() {
             <span className="flex items-center gap-2">
               <span className="flex-1 text-[13px] font-bold">{formatGnf(r.frais_gnf)}</span>
               {r.statut === 'a_recuperer'
-                ? <button type="button" onClick={async () => { const { error } = await sb!.rpc('fn_retour_accepter', { p_retour: r.id }); if (error) { setMsg(messageErreur(error)); await loadMissions(); } else window.location.assign(`/retour/${r.id}`); }} className="h-10 rounded-xl bg-[#ffe7b8] px-4 text-[13px] font-extrabold text-[#3a2a12]">Prendre</button>
+                ? occupe ? <span className="text-[12px] font-bold">Après votre livraison en cours</span> : <button type="button" onClick={async () => { const { error } = await sb!.rpc('fn_retour_accepter', { p_retour: r.id }); if (error) { setMsg(messageErreur(error)); await loadMissions(); } else window.location.assign(`/retour/${r.id}`); }} className="h-10 rounded-xl bg-[#ffe7b8] px-4 text-[13px] font-extrabold text-[#3a2a12]">Prendre</button>
                 : <a href={`/retour/${r.id}`} className="flex h-10 items-center rounded-xl bg-[#ffe7b8] px-4 text-[13px] font-extrabold text-[#3a2a12]">Ouvrir</a>}
             </span>
           </div>
@@ -323,6 +328,8 @@ export default function Home() {
           <>
             <div className="flex items-baseline justify-between"><h1 className="font-display text-[18px] font-semibold">Missions proches</h1>{missions.length > 1 && <span className="text-[12.5px] font-bold text-night-muted">{missions.length} disponibles</span>}</div>
             {courier.cash_balance_gnf > 0 && <Especes balance={courier.cash_balance_gnf} limit={courier.cash_limit_gnf} compact />}
+            {/* Une seule mission à la fois (§103.17) : occupé, on ne propose rien d'autre. */}
+            {occupe && <p className="rounded-2xl border border-night-line bg-night px-3.5 py-3 text-[13.5px] font-bold leading-relaxed">Terminez votre {current ? 'livraison' : 'retour'} en cours pour voir les autres missions.</p>}
             {/* États de la liste (refonte §3.4) : position, chargement, réseau coupé, erreur, aucune mission — jamais confondus. */}
             {!fix && (geoError
               ? <p role="alert" className="rounded-2xl border border-[#5a2a24] bg-[#3a1a1a] px-3.5 py-3 text-[13.5px] font-bold leading-relaxed text-[#ffb4a8]">{TEXTES.position_refusee} Autorisez la localisation de Flotte dans les réglages du téléphone, puis revenez.</p>
@@ -337,7 +344,7 @@ export default function Home() {
                 <button type="button" onClick={() => void loadMissions()} className="h-10 shrink-0 rounded-xl bg-amber px-3.5 text-[13px] font-extrabold text-ink">Réessayer</button>
               </div>
             )}
-            {fix && etatMissions === 'ok' && missions.length === 0 && (
+            {fix && !occupe && etatMissions === 'ok' && missions.length === 0 && (
               <div className="flex items-center gap-3">
                 <Animation src="/animations/livreur.json" loop viewBox="500 200 1060 740" className="h-[64px] w-[92px] shrink-0" />
                 <p className="text-[13.5px] font-medium text-night-muted">{TEXTES.aucune_mission(RAYON_KM, alerte.on)}</p>

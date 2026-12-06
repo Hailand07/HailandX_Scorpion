@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 191** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 192** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -451,7 +451,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-06 (révision 191).**
+**Dernière mise à jour de cette section : 2026-12-06 (révision 192).**
+
+- **Fait (2026-12-06) — refonte de Flotte, lots L0 et L1 (`HAILANDX.md` §103.16–§103.17)** : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains). L0 (code) : erreurs des missions et coupures de réseau enfin distinguées. L1 : **base partagée** — `private.mission_en_cours`, `fn_courier_accept` et `fn_retour_accepter` refusent une 2ᵉ mission (`UNE_SEULE_MISSION`) ; migration `2026-12-19_une_seule_mission.sql` ✅ appliquée et vérifiée. ⚠️ Un compte livreur d'essai a 9 colis en cours en production (nettoyage à décider). **Prochaine étape** : L2 (squelette et Activité), maquettes d'abord.
 
 - **Décidé (2026-12-06, fondateur) — `HAILANDX.md` §103** : **refonte UX/UI de Hailand Flotte selon le plan de ChatGPT, adopté tel quel** (« nous allons l'appliquer ») : Flotte organisée autour de l'activité du livreur (Activité · Missions · Gains · Retours · Aide), états clairs (jamais une liste vide pour une erreur), une seule mission active (à confirmer), notifications de nouvelle mission. 4 anomalies vérifiées dans le code (message vendeur « livreurs prévenus », erreur affichée « aucune mission », missions simultanées possibles, coupure réseau affichée « mission plus à vous »). **Rien n'est codé. Prochaine étape** : spécifications écran par écran, validées par le fondateur, puis P0 → P3.
 - **Fait (2026-12-06)** : production remise à jour (Flotte, Console, Vendeur sur la PR #136, HailandX sur la #138). ⚠️ Vercel annule le déploiement d'un commit qui ne touche que la documentation (« Ignored Build Step ») et « Redeploy » d'un ancien déploiement remet l'ancien code : déployer le dernier commit qui touche l'application.
@@ -1204,3 +1206,4 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 | 2026-11-26 | Révision 151 : §14 — créneau et zone de livraison en production ; accord du livreur partenaire rédigé — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-03 | Révision 190 : §22 — objectif final de HailandX (tous les vendeurs des réseaux sur une même plateforme, Amazon + Shopify) et règle décidée : client venu par le lien d'un vendeur → seulement ce vendeur ; client venu par l'application → tous les vendeurs — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-06 | Révision 191 : §14 — plan de refonte de Hailand Flotte (ChatGPT) adopté par le fondateur (`HAILANDX.md` §103) ; production remise à jour ; piège Vercel noté — impacte : HailandX / NavigationX / HailandMap. |
+| 2026-12-06 | Révision 192 : §14 — refonte de Flotte, lots L0 et L1 ; règle « une seule mission » dans la base partagée (`fn_courier_accept`, `fn_retour_accepter`) — impacte : HailandX / NavigationX / HailandMap. |

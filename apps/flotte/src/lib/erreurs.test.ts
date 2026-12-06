@@ -14,6 +14,7 @@ describe('erreurs de Flotte (lot L0)', () => {
     expect(messageErreur({ message: 'P0001: mission déjà prise ou indisponible' })).toBe(TEXTES.mission_prise);
     expect(messageErreur({ message: 'P0001: vous êtes indisponible' })).toBe('Vous êtes indisponible');
     expect(messageErreur({ message: '' })).toBe('Une erreur est survenue. Réessayez.');
+    expect(messageErreur({ message: 'UNE_SEULE_MISSION : terminez votre livraison en cours avant d\'en accepter une autre' })).toBe('Terminez votre livraison en cours avant d\'en accepter une autre');
   });
   it('dit depuis quand', () => {
     expect(depuis(null)).toBe('');
