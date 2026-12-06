@@ -669,6 +669,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.17 : 9 colis d'essai en cours annulés en production (accord du fondateur), sans indemnité livreur, sans SMS, sans retour à faire ; stock remis. |
 | 2026-12-06 | §103.18 : lot L2 validé par le fondateur — barre du bas (Activité · Missions · Gains · Retours · Aide), nouvel accueil Activité, passage en service vérifié, onglets Retours et Mon compte. |
 | 2026-12-06 | §103.19 : lot L3 — onglet Missions : vue Liste par défaut (cartes triées par distance au retrait) et vue Carte, fiche d'une mission, « Mission prise par un autre livreur », livreur occupé. |
+| 2026-12-06 | §103.20 : lot L4 — livraison en cours : fil Retrait → Livraison, « Récupérer le colis » / « Livrer le client », colis récupéré, remise étape par étape avec « Espèces reçues », « Un problème ? », rendre la mission avec confirmation, livraison terminée. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2422,3 +2423,20 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Livreur occupé** (§103.17) : seule la livraison en cours (« Reprendre ») et « Terminez votre livraison en cours pour voir les
   autres missions » ; ni choix Liste/Carte ni jauge. **Hors service** : « Vous êtes hors service » → passage en service sur Activité.
 - États de chargement / erreur / connexion perdue / aucune mission : ceux du lot L0, identiques dans les deux vues.
+
+### 103.20 Lot L4 — livraison en cours (2026-12-06) — ✅ codé ; ⏳ écrans à valider par le fondateur
+`apps/flotte/src/app/mission/[id]/page.tsx` (carte Hailand Nuit, guidage virage par virage et voix inchangés) :
+- **Fil des étapes** `Etapes` : ● Retrait ── ○ Livraison (retrait coché une fois le colis récupéré). Titres : **« Récupérer le colis »**
+  (colis `accepte`) / **« Livrer le client »** (`retire`).
+- **Colis récupéré** : après le scan du QR, écran de réussite 1,5 s (« Colis récupéré · le client est prévenu »), vibration, puis
+  l'aperçu de l'étape Livraison (« Démarrer la navigation ») au lieu de lancer le guidage d'office.
+- **Colis pas prêt** : phrase à l'arrivée chez la boutique (appeler, attendre). **Rendre la mission** : confirmation (« Elle sera
+  proposée à un autre livreur… » · Garder la mission / Oui, la rendre) au lieu d'un rendu en un toucher.
+- **Remise, une étape à la fois** (`Etape`) : ① le client vérifie → ② photo du produit → ③ code à 4 chiffres → ④ **« Espèces
+  reçues »** (nouveau, seulement si paiement à la livraison) ; les étapes suivantes restent grisées ; bouton **« Confirmer la
+  livraison »** (dit ce qui manque). Contour du navigateur retiré sur la case du code.
+- **« Un problème ? Client absent, colis refusé ou abîmé »** : un bouton discret qui ouvre le composant `Incident` existant.
+- **Carte indisponible** : « ouvrir dans Google Maps » en secours (seulement quand la carte ne se charge pas).
+- **Livraison terminée** : le gain de la course en grand (« + 17 600 GNF »), gagné aujourd'hui, espèces à reverser, relevé de
+  l'emplacement ; **« Voir les missions »** et « Retour à l'activité ».
+- Erreurs pendant la livraison (§4.4) : traitées au lot L0 (raison lue sur le colis) ; aucune fonction de base ajoutée.
