@@ -2442,7 +2442,7 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   l'emplacement ; **« Voir les missions »** et « Retour à l'activité ».
 - Erreurs pendant la livraison (§4.4) : traitées au lot L0 (raison lue sur le colis) ; aucune fonction de base ajoutée.
 
-### 103.21 Lot L5 — retours (2026-12-06) — ✅ codé, ⏳ écrans à valider par le fondateur
+### 103.21 Lot L5 — retours (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur
 - **Onglet Retours** : « Colis à rapporter » (le client a annulé après le retrait) ouvre un écran dédié (**« Rapporter → »**) ;
   chaque produit à récupérer montre son statut (À RÉCUPÉRER / PRIS PAR VOUS / EN ROUTE VERS LA BOUTIQUE), le produit et le
   trajet D chez le client (quartier) → R boutique (quartier).
@@ -2451,5 +2451,5 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   « Colis rendu à … + X GNF » avec « Voir les missions » / « Retour à l'activité ». Sans barre du bas ; hors ligne : nouvel essai
   toutes les 10 s ; sans carte : lien Google Maps.
 - **Retour de produit `/retour/[id]`** : petite carte du trajet vers l'arrêt en cours (chez le client, puis la boutique) avec
-  distance et durée (composant `CarteTrajet`) ; lien « ‹ Retours » et, à la fin, « Voir les retours ».
+  distance et durée (composant `CarteTrajet`, logo Mapbox réduit et discret) ; lien « ‹ Retours » et, à la fin, « Voir les retours ».
 - Aucune fonction de base ajoutée ni modifiée.

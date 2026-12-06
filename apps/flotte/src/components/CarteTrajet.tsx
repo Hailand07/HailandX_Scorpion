@@ -34,7 +34,7 @@ export function CarteTrajet({ me, cible, lettre, nom, vehicule }: { me: LngLat |
   const dist = me && cible ? haversine(me, cible) : null;
   return (
     <div className="flex flex-col gap-1.5">
-      {hasMap && <div className="relative h-[200px] overflow-hidden rounded-[20px] bg-night"><FlotteMap className="absolute inset-0" pins={pins} lines={lines} view={view} /></div>}
+      {hasMap && <div className="relative h-[200px] overflow-hidden rounded-[20px] bg-night [&_.mapboxgl-ctrl-bottom-left]:origin-bottom-left [&_.mapboxgl-ctrl-bottom-left]:scale-[0.6] [&_.mapboxgl-ctrl-bottom-left]:opacity-70"><FlotteMap className="absolute inset-0" pins={pins} lines={lines} view={view} /></div>}
       <span className="text-[13px] font-bold text-night-muted">{route ? `${meters(route.distance)} · ≈ ${minutes(route.duration)} jusqu’à ${nom ?? 'l’arrêt'}` : dist !== null ? `À ${meters(dist)} de ${nom ?? 'l’arrêt'}` : 'Recherche de votre position…'}</span>
     </div>
   );
