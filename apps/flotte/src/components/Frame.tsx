@@ -1,10 +1,6 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
-import { formatGnf } from '@hailandx/commerce';
+import { useEffect, useState } from 'react';
 import { AppMark } from '@hailandx/ui';
-import { Installer } from '@hailandx/kit';
-import { Ico } from './Icons';
 
 /**
  * Cadre commun des écrans de Flotte (maquettes v5 F1–F8 et P).
@@ -55,37 +51,4 @@ export function Stat({ label, value, accent = false }: { label: string; value: s
 /** Lettre d'arrêt : R (retrait, carré ambre) ou D (dépôt, rond vert), aux couleurs des bâtiments surlignés sur la carte. */
 export function StopBadge({ letter, size = 26 }: { letter: 'R' | 'D'; size?: number }) {
   return <span style={{ width: size, height: size }} className={`flex shrink-0 items-center justify-center text-[13px] font-extrabold text-ink ${letter === 'D' ? 'rounded-full bg-lime' : 'rounded-[8px] bg-[#ffb547]'}`}>{letter}</span>;
-}
-
-export interface MenuCourier { full_name: string; vehicle: string; cash_balance_gnf: number }
-const VEHICULE: Record<string, string> = { moto: 'Moto', velo: 'Vélo', voiture: 'Voiture', pied: 'À pied' };
-
-/** Menu du livreur (maquette F8) : livraisons et gains, aide, déconnexion. */
-export function Menu({ courier, onClose, onSignOut }: { courier: MenuCourier; onClose: () => void; onSignOut: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
-  const item = 'flex items-center gap-3.5 border-b border-night-line py-3.5 text-left';
-  const Line = ({ icon, label, sub }: { icon: ReactNode; label: string; sub?: string }) => (
-    <><span className="text-night-text">{icon}</span><span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-extrabold">{label}</span>{sub && <span className="truncate text-[12px] font-semibold text-night-muted">{sub}</span>}</span><span className="text-night-muted">{Ico.chevron(18)}</span></>
-  );
-  return (
-    <div className="fixed inset-0 z-50">
-      <button type="button" aria-label="Fermer le menu" onClick={onClose} className="absolute inset-0 bg-[#070b16]/60" />
-      <nav aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col border-r border-night-line bg-night-card px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-[max(22px,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-3 pb-4">
-          <AppMark app="flotte" size={44} />
-          <span className="flex min-w-0 flex-1 flex-col"><span className="truncate font-display text-[17px] font-semibold">{courier.full_name}</span><span className="text-[12.5px] font-bold text-night-muted">Livreur Hailand · {VEHICULE[courier.vehicle] ?? courier.vehicle}</span></span>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-xl text-night-muted">{Ico.close(20)}</button>
-        </div>
-        <Link href="/livraisons" className={item} onClick={onClose}><Line icon={Ico.route(20)} label="Mes livraisons" sub="Historique, gains et retraits" /></Link>
-        <Link href="/livraisons#especes" className={item} onClick={onClose}><Line icon={Ico.wallet(20)} label="Espèces à reverser" sub={formatGnf(courier.cash_balance_gnf)} /></Link>
-        <Link href="/aide" className={item} onClick={onClose}><Line icon={Ico.help(20)} label="Aide" sub="Client absent, colis refusé, problème de code…" /></Link>
-        <Installer nom="Hailand Flotte" tone="nuit" render={(ouvrir) => <button type="button" onClick={ouvrir} className={item}><Line icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>} label="Installer l’application" sub="Une icône sur votre écran d’accueil" /></button>} />
-        <button type="button" onClick={onSignOut} className="flex items-center gap-3.5 py-3.5 text-left text-[15px] font-extrabold text-[#ffb4a8]">{Ico.logout(20)}Se déconnecter</button>
-        <span className="mt-auto text-[12px] font-semibold leading-relaxed text-night-muted">Nom ou moyen de transport à corriger : demandez à l’équipe Hailand.</span>
-      </nav>
-    </div>
-  );
 }
