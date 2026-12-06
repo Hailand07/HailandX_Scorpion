@@ -82,15 +82,17 @@ describe('A8 : nouvelle commande avec article, montant et quartier', () => {
   });
 });
 
-describe('A4 : le plafond compte les missions en cours', () => {
-  it('deux missions de 414 500 (articles et frais) dépassent un plafond de 800 000 même sans espèces en main', async () => {
+// Depuis le lot L1 (HAILANDX.md §103.17), un livreur n'a plus qu'une mission à la fois : la deuxième est refusée avant même le
+// calcul du plafond (qui garde la somme des missions en cours, toujours nulle désormais).
+describe('A4 : le plafond compte les missions en cours (puis : une seule mission, §103.17)', () => {
+  it('deux missions de 414 500 (articles et frais) : la deuxième est refusée', async () => {
     expect((await one<{ cash_limit_gnf: number }>('select cash_limit_gnf from couriers where user_id = $1', [U.livreur])).cash_limit_gnf).toBe(15000000);
     await db.exec(`update couriers set cash_limit_gnf = 800000 where user_id = '${U.livreur}'`);
     const a = await order(); const b = await order();
     await as(db, U.vendeur, () => db.query('select fn_parcel_ready($1)', [a.id]));
     await as(db, U.vendeur, () => db.query('select fn_parcel_ready($1)', [b.id]));
     await as(db, U.livreur, () => db.query('select fn_courier_accept($1)', [a.id]));
-    expect(await as(db, U.livreur, () => refused(db.query('select fn_courier_accept($1)', [b.id])))).toMatch(/missions en cours/);
+    expect(await as(db, U.livreur, () => refused(db.query('select fn_courier_accept($1)', [b.id])))).toMatch(/UNE_SEULE_MISSION/);
     await db.exec(`update couriers set cash_limit_gnf = 15000000 where user_id = '${U.livreur}'`);
     await db.exec(`update parcels set status = 'annule', courier_id = null where id in ('${a.id}', '${b.id}')`);
   });

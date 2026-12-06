@@ -665,6 +665,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103 : plan de refonte UX/UI de Hailand Flotte (audit ChatGPT) adopté par le fondateur, noté en entier ; anomalies vérifiées dans le code ; rien n'est codé. |
 | 2026-12-06 | §103.15 : spécifications écran par écran de la refonte de Flotte rédigées (`FLOTTE_SPECIFICATIONS.md`), à valider par le fondateur. |
 | 2026-12-06 | §103.16 : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains) ; lot L0 fait (erreurs des missions, erreurs pendant la livraison, message vendeur). |
+| 2026-12-06 | §103.17 : lot L1 — une seule mission active par livreur ; migration `2026-12-19_une_seule_mission.sql` appliquée en production (accord du fondateur), vérifiée ; Flotte n'affiche plus d'autres missions à un livreur occupé. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2367,3 +2368,18 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   premier chargement sans réseau : « Connexion perdue » + Réessayer (au lieu d'un chargement sans fin) ; retrait enregistré puis
   coupure : passage quand même à l'étape livraison.
 - Vendeur : « Colis prêt : la mission est proposée aux livreurs proches » (au lieu de « les livreurs proches sont prévenus »).
+
+### 103.17 Lot L1 — une seule mission active (2026-12-06) — ✅ codé ; ✅ migration appliquée en production
+- **Base** (`supabase/migrations/2026-12-19_une_seule_mission.sql`, ✅ appliquée le 2026-12-06 avec l'accord du fondateur ; fonctions
+  identiques au dépôt et droits inchangés, vérifiés) : aide privée `private.mission_en_cours(livreur)` (« colis » si un colis
+  `accepte`/`retire`, « retour » si un retour de produit `accepte`/`en_route`) ; `fn_courier_accept` et `fn_retour_accepter` refusent
+  avec `UNE_SEULE_MISSION` (« Terminez votre livraison en cours avant d'en accepter une autre ») et verrouillent la ligne du livreur
+  (deux acceptations simultanées du même livreur ne passent pas). `fn_missions_carte` inchangée.
+- **Tests** : `supabase/tests/uneSeuleMission.test.ts` (6) ; `corrections.test.ts` A4 adapté (la 2ᵉ mission est refusée par la règle) ;
+  toute la suite : 308/308.
+- **Flotte** : livreur occupé → pas d'appel à `fn_missions_carte` (moins de données), message « Terminez votre livraison (ou retour)
+  en cours pour voir les autres missions », capsule « Livraison en cours » ; retours de produits libres : « Après votre livraison en
+  cours » au lieu de « Prendre ».
+- ⚠️ **Constaté en production le 2026-12-06** : un compte livreur a **9 colis en cours** (`accepte`/`retire`, données d'essai) ; il ne
+  pourra plus accepter de mission tant qu'ils ne sont pas remis ou annulés. Aucune donnée modifiée : nettoyage à décider par le fondateur.
+- **Test réel vendeur → livreur** (P0 du plan) : reste à faire sur de vrais téléphones.
