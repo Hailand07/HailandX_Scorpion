@@ -149,7 +149,8 @@ describe('reversements et lecture', () => {
 
   it('chacun ne lit que ses mouvements ; aucune écriture directe', async () => {
     expect((await as(db, U.vendeur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['shop']);
-    expect((await as(db, U.livreur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['courier']);
+    // Lot L6 (§103.22) : le livreur lit aussi ses espèces (« courier_cash ») pour voir ses reversements.
+    expect((await as(db, U.livreur, () => q('select distinct account from ledger_entries order by 1'))).map((r) => r.account)).toEqual(['courier', 'courier_cash']);
     expect((await as(db, U.acheteur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['buyer']);
     expect((await as(db, U.vendeur2, () => q('select 1 from ledger_entries')))).toHaveLength(0);
     expect((await as(db, U.admin, () => q('select distinct account from ledger_entries order by 1'))).map((r) => r.account)).toEqual(['buyer', 'courier', 'courier_cash', 'escrow', 'platform', 'shop']);

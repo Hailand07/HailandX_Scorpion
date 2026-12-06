@@ -671,6 +671,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.19 : lot L3 — onglet Missions : vue Liste par défaut (cartes triées par distance au retrait) et vue Carte, fiche d'une mission, « Mission prise par un autre livreur », livreur occupé. |
 | 2026-12-06 | §103.20 : lot L4 — livraison en cours : fil Retrait → Livraison, « Récupérer le colis » / « Livrer le client », colis récupéré, remise étape par étape avec « Espèces reçues », « Un problème ? », rendre la mission avec confirmation, livraison terminée. |
 | 2026-12-06 | §103.21 : lot L5 — retours : écran « Colis à rapporter » avec carte et itinéraire vers la boutique, « Rendu à la boutique », cartes produits avec statut et trajet D → R, carte du trajet dans le retour de produit. |
+| 2026-12-06 | §103.22 : lot L6 — gains : périodes Aujourd'hui / Semaine / Mois lues dans `ledger_entries` (déplacements payés et retours compris, même chiffre sur Activité et Livraison terminée), blocs « Mon argent » / « Argent de Hailand » avec jauge du plafond, reversements (migration préparée, en attente d'accord). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2453,3 +2454,21 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Retour de produit `/retour/[id]`** : petite carte du trajet vers l'arrêt en cours (chez le client, puis la boutique) avec
   distance et durée (composant `CarteTrajet`, logo Mapbox réduit et discret) ; lien « ‹ Retours » et, à la fin, « Voir les retours ».
 - Aucune fonction de base ajoutée ni modifiée.
+
+### 103.22 Lot L6 — gains (2026-12-06) — ✅ codé, ⏳ écrans à valider par le fondateur
+- **Périodes** : Aujourd'hui · Semaine (depuis lundi) · Mois (depuis le 1er), choix gardé sur le téléphone. Grand montant citron
+  puis « 3 livraisons · 17 km · 1 déplacement payé · 1 retour ».
+- **Source unique des gains** ✅ : `ledger_entries`, compte `courier`, sortes `gain_livreur` et `gain_retour` (déjà lisibles par le
+  livreur, règle `ledger_read`). Montants déjà à la part du livreur ; le **déplacement payé d'une annulation tardive** (§45) y est un
+  `gain_livreur` sur un colis annulé : il compte dans les gains (décision §103) et s'affiche « Déplacement payé · boutique ·
+  commande annulée ». Plus de limite à 60 livraisons / 7 jours. Activité (« Gagné aujourd'hui ») et « Livraison terminée » lisent
+  la même source : les trois écrans donnent le même chiffre. `lib/gains.ts` + tests.
+- **Deux blocs titrés** : « Mon argent » (gains à recevoir, retrait, moyen de versement — `CourierPayout` inchangé) et « Argent de
+  Hailand » (espèces à reverser, plafond avec jauge citron / ambre dès 80 % / rouge, phrase « Ces espèces appartiennent à Hailand :
+  votre part est déjà déduite. »).
+- **Reversements effectués** : lus dans `ledger_entries` (compte `courier_cash`, sorte `especes_reversees`). ⚠️ La règle d'accès
+  actuelle ne laisse pas le livreur lire `courier_cash` : la liste reste cachée tant que la migration
+  `2026-12-20_reversements_livreur.sql` (ajoute `courier_cash` aux comptes lisibles par leur propriétaire, lecture seule) n'est pas
+  appliquée — 🗄️ **accord du fondateur requis**. Testée sur le banc (`reversementsLivreur.test.ts`, `paiement.test.ts` adapté).
+- Historique groupé par jour (« Dimanche 6 décembre »), vide : « Votre première livraison apparaîtra ici. » / « Aucun gain sur cette
+  période. » ; erreur : dernières valeurs gardées + « Réessayer ».
