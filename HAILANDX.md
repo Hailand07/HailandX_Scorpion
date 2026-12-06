@@ -2409,7 +2409,7 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Mon compte** (`app/compte/page.tsx`, nouveau) : nom, véhicule, numéro masqué, alertes, installer, se déconnecter ; l'ancien `Menu`
   de `Frame.tsx` est supprimé. `JaugeEspeces` devient un composant commun.
 
-### 103.19 Lot L3 — écran Missions (2026-12-06) — ✅ codé ; ⏳ écrans à valider par le fondateur
+### 103.19 Lot L3 — écran Missions (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur
 `apps/flotte/src/app/missions/page.tsx` :
 - **Vue Liste par défaut** (pas de carte chargée : moins de données, lisible d'une main), **vue Carte** au choix (Liste / Carte, retenu
   sur le téléphone). En-tête « Missions » + « N disponibles · rayon 20 km » (ou Hors service / Livraison en cours).
