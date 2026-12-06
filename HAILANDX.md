@@ -676,6 +676,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
 | 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
+| 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2533,3 +2534,18 @@ et Activité ressemblait à Gains (et répétait la barre du haut de Missions). 
   mission). Gain du jour dans la capsule lu dans `ledger_entries` (même source que Gains).
 - L'argent est dans **Gains** seulement ; la jauge des espèces n'apparaît sur l'accueil qu'à partir de 80 % du plafond.
 - Écrans d'entrée (pas livreur, dossier en validation, suspendu) : sur l'accueil, comme avant. Aucune modification de la base.
+
+### 103.26 Laboratoire « Conakry vivante » — design de la carte (2026-12-06) — 💡 démonstration, ⏳ avis du fondateur
+Demande du fondateur : une carte « stylée » et une ville « vivante ». Page de démonstration **`/labo-carte`** dans Flotte, reliée à
+aucun écran ni à la base (rien n'est lu ni écrit), pour juger sur un vrai téléphone avant d'appliquer quoi que ce soit.
+- Style Hailand écrit dans le dépôt (`apps/flotte/src/lib/carteVivante.ts`, sur Mapbox Streets v8) avec **4 ambiances** (aube,
+  jour, crépuscule, nuit) qui se fondent : sol, mer, routes, bâtiments, ciel et brume, lumière du soleil et ombres. « Heure
+  réelle » suit l'heure de Conakry ; « 24 h en 1 min » fait défiler une journée.
+- **Bâtiments en 3D** : Mapbox donne 3 m à presque tous les bâtiments de Conakry ; on leur donne une hauteur fixe tirée de leur
+  identifiant (surtout 1 à 2 niveaux). La nuit, environ un bâtiment sur trois est « allumé ».
+- **Ville vivante** : circulation animée sur les grands axes, 9 motos **simulées** sur de vraies routes (itinéraires Mapbox) avec
+  traînée citron, commandes qui s'allument chez des boutiques (ambre) et livraisons qui éclatent chez le client (citron), pluie,
+  survol lent de la caméra. Les compteurs (motos, commandes, livrées) sont simulés et l'écran le dit.
+- ⚠️ À vérifier sur un téléphone d'entrée de gamme : fluidité (3D, ombres, pluie) et données consommées.
+- 💡 Ensuite : choisir l'ambiance, puis l'appliquer à Flotte et au suivi du client (`@hailandx/ui`), avec nos propres bâtiments du
+  cadastre en 3D.
