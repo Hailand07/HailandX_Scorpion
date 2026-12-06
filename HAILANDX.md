@@ -662,6 +662,9 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §100 : étape Livraison — trois choix toujours visibles « Mon adresse · Ma position · Un quartier » et une phrase qui dit où le colis arrive ; la position actuelle est proposée à tous les clients. |
 | 2026-12-03 | §101 : aperçu WhatsApp d'un lien de produit — un produit tout neuf n'était pas encore dans le cache : « Produit introuvable » sans photo ; lecture directe en secours, image d'aperçu toujours à jour, description du vendeur et phrase sur HailandX. |
 | 2026-12-03 | §102 : objectif final et règle « qui voit quels vendeurs » (lien du vendeur → ce vendeur seul ; application → tous) — détail dans `ECOSYSTEME_HAILAND.md` §22. |
+| 2026-12-06 | §103 : plan de refonte UX/UI de Hailand Flotte (audit ChatGPT) adopté par le fondateur, noté en entier ; anomalies vérifiées dans le code ; rien n'est codé. |
+| 2026-12-06 | §103.15 : spécifications écran par écran de la refonte de Flotte rédigées (`FLOTTE_SPECIFICATIONS.md`), à valider par le fondateur. |
+| 2026-12-06 | §103.16 : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains) ; lot L0 fait (erreurs des missions, erreurs pendant la livraison, message vendeur). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2115,3 +2118,252 @@ Détail complet : `ECOSYSTEME_HAILAND.md` §22. En bref :
     (déjà le cas aujourd'hui : §49) ;
   - client arrivé **par l'application** (accueil, recherche, catégories) → il voit **tous les vendeurs**.
 - Aujourd'hui : mode « lien seulement » (décision du fondateur pour le début). L'ouverture de la place de marché se fera plus tard.
+
+## 103. Refonte UX/UI de Hailand Flotte — plan adopté (2026-12-06) — 📄 plan ; ⏳ rien n'est codé ; prochaine étape : spécifications écran par écran
+
+**Origine.** Audit et plan rédigés par ChatGPT à la demande du fondateur (lecture du dépôt, branche `claude/busy-cerf-cd22ke`, et de la base
+en lecture seule ; aucune modification). Le fondateur a décidé le 2026-12-06 : **« nous allons l'appliquer »** — Flotte doit être bien
+faite et complète. Ce paragraphe reprend le plan **en entier**, sans rien retirer. Les vérifications faites par Claude dans le code le
+même jour sont marquées **[vérifié Claude]** ; les chiffres lus par ChatGPT dans la base et non revérifiés sont marqués ⚠️.
+Légende : ✅ constaté · 📄 décidé / documenté · ⚠️ à vérifier · 💡 proposé.
+
+### 103.1 Diagnostic général
+Il ne s'agit pas « d'embellir » Flotte mais de **revoir son organisation**. L'application a déjà beaucoup de bonnes fonctions
+(géolocalisation, carte Mapbox, navigation vocale, QR, preuve de livraison, espèces, retours), mais elles sont **regroupées dans une même
+expérience** où plusieurs préoccupations se superposent. Trois problèmes prioritaires :
+1. **La découverte des missions manque de fiabilité apparente** : une erreur technique peut être présentée comme une absence de mission.
+2. **La notification des nouvelles missions est insuffisamment explicite** : surtout une actualisation périodique, pas d'alerte serveur
+   garantie au livreur.
+3. **L'interface est trop centrée sur la carte** : activité, missions, retours, argent et navigation dans le même écran.
+**Recommandation : organiser Flotte autour de l'activité du livreur, avec une interface qui s'adapte à sa situation.**
+Idée centrale : **« La carte est un outil. La mission est son travail. »**
+
+### 103.2 Identité visuelle à préserver ✅ (tokens `packages/ui/src/tokens.css` [vérifié Claude])
+| Élément | Valeur |
+|---|---|
+| Police des titres et chiffres | Sora |
+| Police des textes | Manrope |
+| Fond clair | `#F6F4EF` |
+| Encre | `#12141C` |
+| Bleu Hailand | `#3346F0` |
+| Citron | `#C8F25A` |
+| Fond sombre | `#0F1424` |
+| Cartes sombres | `#151A2E` |
+| Bordures sombres | `#2A3150` |
+| Texte sombre | `#F3F4F8` |
+- **Vendeur** : clair, commercial, rassurant. **Flotte** : sombre, contrasté, lisible en extérieur, adapté à la mobilité.
+- **Citron** = actions importantes et états positifs ; **ambre** = le retrait ; couleurs d'alerte **réservées aux vrais problèmes**.
+- Éviter de multiplier couleurs, cartes et effets décoratifs : l'identité doit être reconnaissable sans fatiguer.
+
+### 103.3 Parcours actuel : de la commande du vendeur à la mission du livreur
+1. **Vendeur prépare** : bouton « Colis prêt — appeler un livreur » → `fn_parcel_ready(p_parcel)` : vérifie les droits du vendeur, le
+   paiement, que l'appel de confirmation Hailand n'est pas en attente ; passe le colis en `mission_proposee` ; événements `prepare` et
+   `propose`. Le vendeur voit « Colis prêt : les livreurs proches sont prévenus. Montrez ce QR au livreur. » et peut afficher le QR.
+2. **Flotte cherche** : `fn_missions_carte(p_lat, p_lng, p_radius_km)` — colis `mission_proposee`, livreur validé et disponible, dans le
+   rayon. Rayon demandé **20 km**, plafonné aussi à 20 km par la fonction ✅ [vérifié Claude : `RAYON_KM = 20`, `least(p_radius_km, 20)`].
+   Renvoie : vendeur, quartier et point de retrait, quartier et point de livraison, frais, espèces à encaisser.
+3. **Le livreur accepte** : `fn_courier_accept(p_parcel)` — compte validé, disponible, plafond d'espèces ; attribue le colis (`accepte`).
+   La mise à jour exige que le colis soit encore `mission_proposee` : **deux livreurs ne peuvent pas prendre la même mission** ✅.
+4. **La livraison** : page `/mission/[id]` — navigation vers le vendeur, scan du QR, confirmation du retrait, navigation vers le client,
+   photo de preuve, code de remise, confirmation de la livraison.
+**État de la base lu par ChatGPT** ⚠️ (non revérifié, données d'essai) : 17 colis en attente du vendeur, 8 missions proposées, 6 acceptées,
+3 retirées ; les 8 missions proposées ont leurs points de retrait et de livraison. Conclusion : la transmission existe et les missions sont
+bien dans la file ; **leur apparition réelle sur le téléphone d'un livreur n'est pas confirmée**.
+
+### 103.4 Anomalies démontrées (toutes vérifiées par Claude dans le code le 2026-12-06)
+1. **Message vendeur trop affirmatif** ✅ — « les livreurs proches sont prévenus » (`apps/vendeur/src/app/commandes/[id]/page.tsx`) alors que
+   `fn_parcel_ready` ne prévient aucun livreur ; le déclencheur `notify_parcel_events()` gère acceptation, retrait, remise, annulation,
+   litige, **mais rien pour `mission_proposee`** ; pas de publication Realtime active sur colis / événements / notifications (⚠️ lu par
+   ChatGPT). Le fonctionnement réel : le livreur passe en service → Flotte relit les missions **toutes les 10 s** → un son (et une
+   vibration) si les alertes sont activées et l'application ouverte. **Pas une notification instantanée garantie.** Aligner le message
+   sur la réalité, ou faire évoluer le mécanisme.
+2. **Erreur présentée comme absence de mission** ✅ — `apps/flotte/src/app/page.tsx` : `setMissions((r.data as Mission[] | null) ?? [])`,
+   `r.error` n'est jamais lu. Aucune mission, coupure réseau, erreur de fonction, réponse inaccessible → **tout s'affiche « aucune
+   mission »**. Distinguer **chargement / aucune mission / erreur**.
+3. **Missions simultanées** ✅ — `fn_courier_accept` vérifie la disponibilité mais **pas l'absence d'une autre livraison active** ; l'accueil
+   ne montre qu'une mission courante (`mine[0]`). Décision : **une seule mission active par livreur** pour commencer (plus simple à
+   exploiter, contrôler, expliquer) — sinon il faudrait une vraie gestion de tournée.
+4. **Chargement d'une mission mal distingué** ✅ — `apps/flotte/src/app/mission/[id]/page.tsx` : `fn_mission_detail` sans données → « Cette
+   mission n'est plus à vous (annulée, remise ou reprise) ». Une coupure réseau produit le même écran. Distinguer **terminée / annulée /
+   réattribuée / erreur de chargement**. ⚠️ Avis Claude : **le plus grave des quatre** (en pleine livraison, réseau faible → le livreur
+   croit avoir perdu sa mission).
+
+### 103.5 Nouvelle architecture (écrans)
+**Écran 1 — Activité (accueil).** Le livreur comprend sa situation d'un coup d'œil.
+- *Hors service* : nom, statut « Hors service », gains du jour, nombre de livraisons, distance parcourue, espèces à reverser, bouton
+  principal **« Passer en service »**. La carte n'occupe plus tout l'écran quand elle n'est pas utile.
+- *Passage en service* (au toucher) : 1) permission de localisation ; 2) compte validé ; 3) position exploitable ; 4) statut disponible ;
+  5) alertes autorisées. Localisation refusée → explication claire de ce qui manque.
+- *En service* : tableau de situation — « En service », nombre de missions disponibles, mission active s'il y en a une, gains du jour,
+  bouton **« Mettre en pause »**. Carte en aperçu possible, pas obligatoire.
+
+**Écran 2 — Missions** (la « boîte de réception professionnelle »). Chaque mission est une carte :
+| Information | Exemple |
+|---|---|
+| Gain estimé | 15 000 GNF |
+| Retrait | Boutique X |
+| Quartier de retrait | Lambanyi |
+| Livraison | Client |
+| Quartier de livraison | Ratoma |
+| Distance jusqu'au retrait | 1,4 km |
+| Distance totale | 5,8 km |
+| Paiement à la livraison | 0 GNF |
+Le montant affiché est **le gain réel du livreur** (après sa part). Toucher une mission → fiche détaillée : itinéraire, distance, gain,
+espèces à encaisser, l'essentiel du retrait et du dépôt ; deux actions **« Accepter la mission »** / **« Retour aux missions »**. Après
+acceptation, la livraison s'ouvre directement. **Mapbox est gardé** mais en fonction secondaire (aperçu des missions, distances,
+navigation pendant la livraison) ; **une mission doit rester consultable même si la carte ne marche pas**.
+
+**Écran 3 — Livraison en cours** (le cœur de Flotte). On garde le travail fait (navigation, itinéraires, repères R/D), en **deux étapes** :
+- *A. Retrait* — « Récupérer le colis » : nom de la boutique, adresse, distance, **« Appeler la boutique »**, **« Démarrer la
+  navigation »** ; à proximité « Vous êtes arrivé » ; puis **« Scanner le QR du colis »**. QR validé → statut `retire`, l'acheteur est
+  informé, la mission passe à la livraison.
+- *B. Livraison* — « Livrer le client » : quartier, adresse Hailand, repères du bâtiment, numéro de téléphone, itinéraire, montant à
+  encaisser s'il y en a ; à proximité « Vous êtes arrivé » ; le livreur fait vérifier le produit, prend la photo de preuve, saisit le
+  code de remise, confirme. **Livraison terminée.**
+On garde tous les contrôles de sécurité : QR, photo, code, vérification de proximité.
+
+**Écran 4 — Gains.** « Mes gains » : aujourd'hui, cette semaine, ce mois ; puis nombre de livraisons, gains réalisés, historique des
+missions, espèces encaissées, espèces à reverser, plafond d'espèces, reversements effectués. Règle : **gains du livreur ≠ espèces
+encaissées** (les gains sont sa rémunération ; les espèces sont l'argent de Hailand à reverser) — distinction essentielle.
+
+**Écran 5 — Aide.** Accessible à tout moment : client absent, vendeur sans colis prêt, QR impossible à scanner, code incorrect, GPS
+indisponible, carte indisponible, colis refusé, annulation, problème de paiement. L'aide actuelle (`/aide`) est une bonne base.
+
+### 103.6 Les retours : une rubrique à part
+Aujourd'hui les retours apparaissent sur l'accueil. Deux opérations différentes :
+| Type | Opération |
+|---|---|
+| Retour de colis | rapporter à la boutique un colis déjà retiré puis annulé |
+| Retour de produit | récupérer un produit chez un client et le ramener à la boutique (§95) |
+Rubrique **Retours** avec deux catégories : **Colis à rapporter** et **Produits à récupérer**. Chaque retour : motif, point de départ,
+destination, montant, statut, action principale. Les retours n'encombrent plus les missions ordinaires.
+
+### 103.7 Navigation finale
+| Rubrique | Fonction |
+|---|---|
+| Activité | statut, résumé de la journée |
+| Missions | missions disponibles et livraison active |
+| Gains | rémunération, espèces, reversements |
+| Retours | colis et produits à rapporter |
+| Aide | assistance |
+Sur mobile : **barre inférieure** simple. **Pendant une livraison, la barre disparaît** (mode mission, sans distraction). Un menu
+secondaire garde les réglages du compte et la déconnexion.
+
+### 103.8 États de l'application (à définir précisément)
+| État | Comportement |
+|---|---|
+| Compte non validé | écran d'attente ou de suspension |
+| Hors service | activité et gains |
+| Activation en cours | vérification GPS et disponibilité |
+| En service sans GPS | message de permission ou de position indisponible |
+| En service sans mission | état vide normal |
+| En service avec missions | liste des missions |
+| Mission acceptée | parcours de retrait |
+| Colis retiré | parcours de livraison |
+| Livraison terminée | confirmation et gains |
+| Erreur réseau | message explicite + « Réessayer » |
+| Carte indisponible | adresses et actions restent accessibles |
+**Règle :** une liste vide n'est **jamais** la réponse à tous les problèmes. Messages distincts : « Aucune mission disponible »,
+« Recherche de votre position », « Localisation refusée », « Connexion perdue », « Impossible de récupérer les missions ».
+
+### 103.9 Notifications et géolocalisation
+**Notifications (cible)** : 1) une commande devient disponible ; 2) le serveur identifie les livreurs éligibles ; 3) ils reçoivent une
+notification ; 4) Flotte actualise aussitôt sa liste ; 5) le livreur peut accepter ; 6) si un autre l'a prise avant, message clair
+« mission plus disponible ». L'actualisation toutes les 10 s reste en **secours** ; le son local est gardé mais **n'est plus le seul moyen**.
+💡 Piste Claude : SMS « Nouvelle mission près de vous » par la passerelle SMS existante (`sms_outbox`, téléphone Android du fondateur).
+**Géolocalisation** : afficher localisation activée ou non, dernière position reçue, précision GPS, état de la connexion, disponibilité.
+Tester : téléphone en intérieur, GPS imprécis, réseau perdu, application en arrière-plan, retour après interruption. La position n'est
+partagée que lorsque c'est nécessaire au service ou à une mission active (règles de confidentialité à définir).
+
+### 103.10 Fonctions existantes : décision
+| Fonction | Décision |
+|---|---|
+| Mapbox et carte Hailand Nuit | conserver |
+| Navigation virage par virage | conserver |
+| Navigation vocale | conserver |
+| QR au retrait | conserver |
+| Photo de preuve | conserver |
+| Code de remise | conserver |
+| Vérification de proximité | conserver |
+| Gestion des espèces | réorganiser |
+| Historique | conserver |
+| Retours de colis | isoler |
+| Retours de produits | isoler |
+| Alertes sonores | améliorer |
+| Géolocalisation | améliorer la visibilité des états |
+| Menu actuel | remplacer par une navigation structurée |
+
+### 103.11 Ordre de mise en œuvre
+| Priorité | Travail | Objectif |
+|---|---|---|
+| P0 | Corriger la gestion des erreurs de récupération des missions | ne plus confondre erreur et absence de mission |
+| P0 | Tester le parcours vendeur → livreur | valider la transmission réelle |
+| P0 | Définir la règle des missions simultanées | éviter les incohérences |
+| P1 | Concevoir la nouvelle navigation | simplifier l'organisation |
+| P1 | Refaire l'accueil Activité | vision claire du statut |
+| P1 | Refaire l'écran Missions | simplifier découverte et acceptation |
+| P1 | Réorganiser la livraison active | étapes évidentes |
+| P2 | Isoler les retours | éviter les mélanges |
+| P2 | Refaire les gains | clarifier l'argent |
+| P3 | Améliorer les notifications | moins dépendre de l'actualisation |
+| P3 | Tests complets et déploiement progressif | sécuriser la mise en production |
+Avant de coder : **spécifications UX/UI détaillées** (chaque écran, composant, état, interaction), validées par le fondateur.
+
+### 103.12 Scénarios de test indispensables (sur vrais comptes d'essai et vrais téléphones)
+| Test | Résultat attendu |
+|---|---|
+| Vendeur prépare un colis | statut `mission_proposee` |
+| Livreur validé, disponible et proche | la mission apparaît |
+| Livreur hors service | la mission ne lui est pas proposée |
+| Livreur sans GPS | l'application explique le problème |
+| Erreur Supabase | message d'erreur, pas un faux état vide |
+| Deux livreurs acceptent la même mission | un seul l'obtient |
+| Livreur accepte | la mission s'ouvre |
+| QR valide | colis `retire` |
+| Code incorrect | remise refusée |
+| Code et preuve valides | colis `remis` |
+| Client annule après retrait | retour à la boutique clairement proposé |
+| Carte indisponible | parcours utilisable avec les adresses |
+
+### 103.13 Limites de l'audit (dites par ChatGPT)
+- **Confirmé** : fonctions de préparation, recherche, acceptation ; transitions de statuts ; conditions de géolocalisation ; volumes par
+  statut ; points géographiques des 8 missions ; défaut d'erreur dans la récupération des missions ; pas de notification aux livreurs
+  dans le déclencheur examiné.
+- **Non confirmé par un test réel** : apparition d'une mission sur le téléphone d'un livreur précis ; délai réel ; comportement en
+  arrière-plan ; réception des SMS ou notifications ; fluidité de la navigation selon les appareils.
+- Code lu sur la branche `claude/busy-cerf-cd22ke`, pas comparé à la production. ✅ Constat Claude du 2026-12-06 : la production était
+  bien en retard (Flotte et Console sur la PR #135) ; remis à jour le jour même.
+
+### 103.14 Points à trancher par le fondateur avant les spécifications
+- Une seule mission active par livreur (recommandé par ChatGPT et Claude) : ✅ / ❌ — règle à garantir aussi dans la base (migration, accord requis).
+- Moyen de notification des nouvelles missions (SMS par la passerelle, notification du navigateur, les deux).
+- Contenu exact des gains affichés (part du livreur sur les frais) et règles de confidentialité de la position.
+
+### 103.15 Spécifications écran par écran — 💡 rédigées le 2026-12-06, à valider
+Document complet : [`FLOTTE_SPECIFICATIONS.md`](./FLOTTE_SPECIFICATIONS.md) — principes, composants communs, navigation (adresses),
+écrans Activité (hors service, passage en service vérifié pas à pas, en service), Missions (liste, carte d'une mission, fiche, 7 états),
+Livraison en cours (étape A retrait, étape B livraison avec remise ①–④, « Un problème ? », livraison terminée, erreurs §4.4), Gains
+(« Mon argent » / « Argent de Hailand »), Retours (colis à rapporter, produits à récupérer), Aide, Compte ; décisions à prendre (une
+seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; transitions ; changements techniques (code seul / base) ;
+17 scénarios de test ; **9 lots** de mise en œuvre (L0 fiabilité → L8 nettoyage), chacun : maquettes → validation → code → tests → PR.
+
+### 103.16 Décisions du fondateur et lot L0 (2026-12-06) — ✅ décisions ; ✅ L0 codé
+**Décisions** (les trois recommandations de `FLOTTE_SPECIFICATIONS.md` §8, acceptées) :
+1. **Une seule mission active par livreur** ; un retour de produit pris compte comme mission en cours (lot L1, base).
+2. **Nouvelle mission prévenue par SMS** aux livreurs en service à moins de 20 km, au plus 1 SMS par livreur toutes les 10 min ;
+   notification du téléphone plus tard (lot L7, base).
+3. **Gains = frais × part du livreur** ; le déplacement payé d'une annulation tardive compte dans les gains du jour (lot L6).
+
+**Lot L0 — fiabilité (code seul, sans base)** :
+- `apps/flotte/src/lib/erreurs.ts` (+ tests) : réseau coupé / erreur du serveur / réussite distingués ; textes exacts des états ;
+  messages de la base traduits (« Mission prise par un autre livreur »).
+- Accueil (`apps/flotte/src/app/page.tsx`) : `r.error` enfin lu ; états « Recherche de votre position », « Localisation refusée »,
+  « Recherche des missions… », « Connexion perdue » / « Impossible de récupérer les missions » + **Réessayer** (la dernière liste reste
+  visible, grisée, avec son heure), « Aucune mission… vous serez prévenu (son et vibration) » ; une lecture ratée n'efface plus la
+  mission en cours, les retours ni les gains ; rechargement immédiat au retour du réseau ou de l'application à l'écran.
+- Livraison (`apps/flotte/src/app/mission/[id]/page.tsx`) : **un réseau coupé ne fait plus jamais perdre la mission** (bandeau
+  « Connexion perdue : la mission reste affichée… », nouvel essai toutes les 10 s) ; quand la mission n'est vraiment plus là, la
+  raison exacte : livraison déjà terminée / le client a annulé (+ rapporter le colis s'il est retiré) / confiée à un autre livreur ;
+  premier chargement sans réseau : « Connexion perdue » + Réessayer (au lieu d'un chargement sans fin) ; retrait enregistré puis
+  coupure : passage quand même à l'étape livraison.
+- Vendeur : « Colis prêt : la mission est proposée aux livreurs proches » (au lieu de « les livreurs proches sont prévenus »).
