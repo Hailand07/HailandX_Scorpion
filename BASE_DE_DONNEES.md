@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 64** (2026-12-06) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 65** (2026-12-06) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -562,3 +562,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-03 | 62 | `2026-12-18_anti_fraude.sql` (⏳ à appliquer, accord du fondateur requis) : tables `retours` et `clients_especes`, statut de litige `retour`, réglages `especes_*` et `retour_frais_gnf`, fonctions des retours, de l'historique du client et du paiement à la livraison, déclencheur `orders_verifier_especes` ; `fn_resolve_dispute` et `fn_proof_writable` reprises (HailandX §95). Aucune donnée modifiée. |
 | 2026-12-03 | 63 | `2026-12-18_anti_fraude.sql` **appliquée en production** (accord du fondateur) : `retours` et `clients_especes` protégées, 15 fonctions et le déclencheur `orders_verifier_especes` en place, 5 réglages ajoutés ; fonctions identiques au dépôt. |
 | 2026-12-06 | 64 | `2026-12-20_reversements_livreur.sql` **appliquée en production** (accord du fondateur) : la règle de lecture `ledger_entries` laisse le livreur lire ses lignes `courier_cash` (HailandX §103.22). `2026-12-21_sms_nouvelle_mission.sql` (⏳ à appliquer, accord du fondateur requis) : sorte de SMS `mission`, 3 réglages `sms_mission_*`, déclencheur `parcels_sms_mission` (HailandX §103.23). Aucune donnée modifiée. |
+| 2026-12-06 | 65 | `2026-12-21_sms_nouvelle_mission.sql` **appliquée en production** (accord du fondateur) : sorte de SMS `mission`, réglages `sms_mission_actif` = 1, `sms_mission_rayon_km` = 20, `sms_mission_pause_min` = 10, déclencheur `parcels_sms_mission` en place (HailandX §103.23). |
