@@ -2424,7 +2424,7 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   autres missions » ; ni choix Liste/Carte ni jauge. **Hors service** : « Vous êtes hors service » → passage en service sur Activité.
 - États de chargement / erreur / connexion perdue / aucune mission : ceux du lot L0, identiques dans les deux vues.
 
-### 103.20 Lot L4 — livraison en cours (2026-12-06) — ✅ codé ; ⏳ écrans à valider par le fondateur
+### 103.20 Lot L4 — livraison en cours (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur
 `apps/flotte/src/app/mission/[id]/page.tsx` (carte Hailand Nuit, guidage virage par virage et voix inchangés) :
 - **Fil des étapes** `Etapes` : ● Retrait ── ○ Livraison (retrait coché une fois le colis récupéré). Titres : **« Récupérer le colis »**
   (colis `accepte`) / **« Livrer le client »** (`retire`).
