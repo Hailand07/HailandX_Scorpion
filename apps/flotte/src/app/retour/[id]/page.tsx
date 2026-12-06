@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import { formatGnf } from '@hailandx/commerce';
 import { shrinkImage } from '@hailandx/kit';
 import { browserClient } from '@/lib/supabase';
+import { useGeo } from '@/lib/useGeo';
+import { CarteTrajet } from '@/components/CarteTrajet';
 
 /**
  * Mission « Retour » (HAILANDX.md §95) : l'équipe a donné raison au client ; le livreur récupère le produit chez lui (vérification et
@@ -25,6 +27,8 @@ export default function RetourPage() {
   const [nonRendu, setNonRendu] = useState(false);
   const [note, setNote] = useState('');
   const fichier = useRef<HTMLInputElement>(null);
+  // Lot L5 : carte du trajet vers l'arrêt en cours (chez le client, puis la boutique).
+  const { fix } = useGeo(true);
   const load = useCallback(async () => {
     if (!sb) return;
     const { data } = await sb.rpc('fn_retour_detail', { p_retour: id });
@@ -59,7 +63,7 @@ export default function RetourPage() {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-night px-5 pt-6 text-night-text">
         <p className="rounded-[18px] bg-night-card px-4 py-3.5 text-[15px] font-semibold">{msg ?? 'Ce retour n’est plus à faire.'}</p>
-        <Link href="/" className="flex h-[54px] items-center justify-center rounded-[18px] bg-lime text-[16px] font-extrabold text-ink">Retour aux missions</Link>
+        <Link href="/retours" className="flex h-[54px] items-center justify-center rounded-[18px] bg-lime text-[16px] font-extrabold text-ink">Voir les retours</Link>
       </main>
     );
   }
@@ -83,9 +87,10 @@ export default function RetourPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-night px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-night-text">
       <div className="flex items-center justify-between">
-        <Link href="/" className="text-[15px] font-bold text-night-muted">‹ Missions</Link>
+        <Link href="/retours" className="text-[15px] font-bold text-night-muted">‹ Retours</Link>
         <span className="rounded-full bg-[#3a2a12] px-3 py-1 text-[12.5px] font-extrabold text-amber">Retour</span>
       </div>
+      {(() => { const a = chezClient ? d.client : d.boutique; return <CarteTrajet me={fix ? [fix.lng, fix.lat] : null} cible={a.lat !== null && a.lng !== null ? [a.lng, a.lat] : null} lettre={chezClient ? 'D' : 'R'} nom={chezClient ? 'chez le client' : d.boutique.name ?? 'la boutique'} />; })()}
       <section className="flex flex-col gap-4 rounded-[24px] bg-night-card p-5">
         {arret(1, 'Chez le client', d.client, chezClient)}
         {arret(2, 'À la boutique', { ...d.boutique }, !chezClient)}

@@ -9,6 +9,8 @@ import { etatDe, messageErreur, TEXTES, type EtatChargement } from '@/lib/erreur
 import { publierBadges } from '@/lib/badges';
 import { EnTete } from '@/components/BarreBas';
 import { BAS_BARRE } from '@/lib/barre';
+import { StopBadge } from '@/components/Frame';
+import Link from 'next/link';
 
 interface ColisARapporter { parcel_id: string; shop_name: string; shop_lat: number | null; shop_lng: number | null; courier_gnf: number }
 interface RetourProduit { id: string; statut: 'a_recuperer' | 'accepte' | 'en_route'; frais_gnf: number; produit: string | null; boutique: string; quartier_client: string | null; quartier_boutique: string | null }
@@ -67,14 +69,14 @@ export default function Retours() {
             <h2 className={titre}>COLIS À RAPPORTER · {colis.length}</h2>
             {colis.length === 0 && <p className="text-[13.5px] font-medium text-night-muted">Aucun colis à rapporter.</p>}
             {colis.map((r) => (
-              <div key={r.parcel_id} className="flex flex-col gap-2.5 rounded-[20px] bg-[#3a1a1a] p-4 text-[#ffd9d2]">
-                <span className="text-[12px] font-extrabold tracking-[0.04em]">LE CLIENT A ANNULÉ</span>
-                <span className="text-[15px] font-extrabold">Rapportez le colis à {r.shop_name}{r.courier_gnf > 0 ? ` · ${formatGnf(r.courier_gnf)} vous sont dus` : ''}</span>
-                <span className="flex gap-2">
-                  {r.shop_lat !== null && r.shop_lng !== null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${r.shop_lat},${r.shop_lng}`} target="_blank" rel="noreferrer" className="flex h-11 flex-1 items-center justify-center rounded-xl border border-[#ffd9d2]/40 text-[13.5px] font-extrabold">Itinéraire</a>}
-                  <button type="button" onClick={async () => { const { error } = await sb!.rpc('fn_parcel_returned', { p_parcel: r.parcel_id }); setMsg(error ? messageErreur(error) : 'Merci : la boutique est prévenue.'); await load(); }} className="h-11 flex-1 rounded-xl bg-[#ffd9d2] text-[13.5px] font-extrabold text-[#3a1a1a]">Rendu à la boutique</button>
+              <Link key={r.parcel_id} href={`/retour-colis/${r.parcel_id}`} className="flex flex-col gap-2.5 rounded-[20px] bg-[#3a1a1a] p-4 text-[#ffd9d2]">
+                <span className="text-[12px] font-extrabold tracking-[0.04em]">LE CLIENT A ANNULÉ APRÈS LE RETRAIT</span>
+                <span className="flex items-center gap-2.5 text-[15px] font-extrabold"><StopBadge letter="R" size={24} />Rapporter le colis à {r.shop_name}</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold">{r.courier_gnf > 0 ? `Déplacement payé : ${formatGnf(r.courier_gnf)}` : 'À rapporter'}</span>
+                  <span className="flex h-11 items-center rounded-xl bg-[#ffd9d2] px-4 text-[13.5px] font-extrabold text-[#3a1a1a]">Rapporter →</span>
                 </span>
-              </div>
+              </Link>
             ))}
           </section>
           <section aria-label="Produits à récupérer" className="flex flex-col gap-2.5">
@@ -82,8 +84,12 @@ export default function Retours() {
             {produits.length === 0 && <p className="text-[13.5px] font-medium text-night-muted">Aucun produit à récupérer. Quand un produit doit revenir à une boutique, il apparaît ici.</p>}
             {produits.map((r) => (
               <div key={r.id} className="flex flex-col gap-2.5 rounded-[20px] bg-[#3a2a12] p-4 text-[#ffe7b8]">
-                <span className="text-[12px] font-extrabold tracking-[0.04em]">REMBOURSEMENT APRÈS RETOUR{r.statut === 'a_recuperer' ? '' : ' · EN COURS'}</span>
-                <span className="text-[15px] font-extrabold">{r.produit ?? 'Produit'} · de {r.quartier_client ?? 'chez le client'} à {r.boutique}{r.quartier_boutique ? ` (${r.quartier_boutique})` : ''}</span>
+                <span className="text-[12px] font-extrabold tracking-[0.04em]">REMBOURSEMENT APRÈS RETOUR · {r.statut === 'a_recuperer' ? 'À RÉCUPÉRER' : r.statut === 'accepte' ? 'PRIS PAR VOUS' : 'EN ROUTE VERS LA BOUTIQUE'}</span>
+                <span className="text-[15px] font-extrabold">{r.produit ?? 'Produit'}</span>
+                <span className="flex flex-col gap-1.5 text-[13.5px] font-bold">
+                  <span className="flex items-center gap-2"><StopBadge letter="D" size={22} />Chez le client · {r.quartier_client ?? 'quartier non renseigné'}</span>
+                  <span className="flex items-center gap-2"><StopBadge letter="R" size={22} />{r.boutique}{r.quartier_boutique ? ` · ${r.quartier_boutique}` : ''}</span>
+                </span>
                 <span className="flex items-center gap-2">
                   <span className="flex-1 font-display text-[16px] font-semibold">{formatGnf(r.frais_gnf)}</span>
                   {r.statut === 'a_recuperer'

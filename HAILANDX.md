@@ -670,6 +670,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.18 : lot L2 validé par le fondateur — barre du bas (Activité · Missions · Gains · Retours · Aide), nouvel accueil Activité, passage en service vérifié, onglets Retours et Mon compte. |
 | 2026-12-06 | §103.19 : lot L3 — onglet Missions : vue Liste par défaut (cartes triées par distance au retrait) et vue Carte, fiche d'une mission, « Mission prise par un autre livreur », livreur occupé. |
 | 2026-12-06 | §103.20 : lot L4 — livraison en cours : fil Retrait → Livraison, « Récupérer le colis » / « Livrer le client », colis récupéré, remise étape par étape avec « Espèces reçues », « Un problème ? », rendre la mission avec confirmation, livraison terminée. |
+| 2026-12-06 | §103.21 : lot L5 — retours : écran « Colis à rapporter » avec carte et itinéraire vers la boutique, « Rendu à la boutique », cartes produits avec statut et trajet D → R, carte du trajet dans le retour de produit. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2440,3 +2441,15 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Livraison terminée** : le gain de la course en grand (« + 17 600 GNF »), gagné aujourd'hui, espèces à reverser, relevé de
   l'emplacement ; **« Voir les missions »** et « Retour à l'activité ».
 - Erreurs pendant la livraison (§4.4) : traitées au lot L0 (raison lue sur le colis) ; aucune fonction de base ajoutée.
+
+### 103.21 Lot L5 — retours (2026-12-06) — ✅ codé, ⏳ écrans à valider par le fondateur
+- **Onglet Retours** : « Colis à rapporter » (le client a annulé après le retrait) ouvre un écran dédié (**« Rapporter → »**) ;
+  chaque produit à récupérer montre son statut (À RÉCUPÉRER / PRIS PAR VOUS / EN ROUTE VERS LA BOUTIQUE), le produit et le
+  trajet D chez le client (quartier) → R boutique (quartier).
+- **Nouvel écran `/retour-colis/[id]`** : carte Hailand Nuit (position du livreur, boutique R, itinéraire ambre par les routes),
+  distance et durée, déplacement payé, bouton **« Rendu à la boutique »** (`fn_parcel_returned`, inchangée) puis écran
+  « Colis rendu à … + X GNF » avec « Voir les missions » / « Retour à l'activité ». Sans barre du bas ; hors ligne : nouvel essai
+  toutes les 10 s ; sans carte : lien Google Maps.
+- **Retour de produit `/retour/[id]`** : petite carte du trajet vers l'arrêt en cours (chez le client, puis la boutique) avec
+  distance et durée (composant `CarteTrajet`) ; lien « ‹ Retours » et, à la fin, « Voir les retours ».
+- Aucune fonction de base ajoutée ni modifiée.
