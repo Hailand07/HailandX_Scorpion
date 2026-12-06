@@ -4,4 +4,4 @@
  */
 export const BAS_BARRE = 'pb-[calc(76px+env(safe-area-inset-bottom))]';
 export const BAS_BARRE_FIXE = 'bottom-[calc(64px+env(safe-area-inset-bottom))]';
-export const AVEC_BARRE = ['/', '/missions', '/gains', '/retours', '/aide', '/compte'];
+export const AVEC_BARRE = ['/', '/gains', '/retours', '/aide', '/compte'];

@@ -11,7 +11,7 @@ const SECTIONS: { titre: string; questions: [string, string][] }[] = [
   {
     titre: 'TROUVER UNE MISSION',
     questions: [
-      ['Je ne reçois pas de mission', 'Passez « en service » dans Activité et gardez la localisation autorisée. Les missions apparaissent dans l’onglet Missions, jusqu’à 20 km autour de vous. Hailand vous envoie aussi un SMS « nouvelle mission » quand un colis est prêt près de vous (au plus un SMS toutes les 10 minutes).'],
+      ['Je ne reçois pas de mission', 'Dans l’onglet Missions, touchez « Passer en service » et gardez la localisation autorisée. Les missions apparaissent sur la carte, jusqu’à 20 km autour de vous. Hailand vous envoie aussi un SMS « nouvelle mission » quand un colis est prêt près de vous (au plus un SMS toutes les 10 minutes).'],
       ['Pourquoi je ne peux pas prendre une deuxième mission ?', 'Une seule mission à la fois : terminez la livraison ou le retour en cours, puis les autres missions réapparaissent.'],
       ['Une mission payable à la livraison est refusée', 'Vous avez atteint votre plafond d’espèces. Reversez vos espèces à l’équipe Hailand (onglet Gains, « Argent de Hailand »), puis reprenez des missions.'],
     ],

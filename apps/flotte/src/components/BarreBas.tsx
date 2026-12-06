@@ -7,12 +7,11 @@ import { AVEC_BARRE } from '@/lib/barre';
 import { Ico } from './Icons';
 
 /**
- * Barre du bas de Flotte (refonte, lot L2 — `FLOTTE_SPECIFICATIONS.md` §0.2–0.3) : Activité · Missions · Gains · Retours · Aide.
- * Affichée seulement sur ces cinq écrans (et « Mon compte ») : jamais pendant une livraison, un retour ou la connexion.
+ * Barre du bas de Flotte (refonte, lot L2 ; lot L9 §103.25 : l'onglet Activité est supprimé, Missions est l'accueil) :
+ * Missions · Gains · Retours · Aide. Affichée seulement sur ces quatre écrans (et « Mon compte ») : jamais pendant une livraison, un retour ou la connexion.
  */
 const ONGLETS: { href: string; label: string; icon: (s?: number) => ReactNode; badge?: 'missions' | 'retours' }[] = [
-  { href: '/', label: 'Activité', icon: Ico.activite },
-  { href: '/missions', label: 'Missions', icon: Ico.missions, badge: 'missions' },
+  { href: '/', label: 'Missions', icon: Ico.missions, badge: 'missions' },
   { href: '/gains', label: 'Gains', icon: Ico.wallet },
   { href: '/retours', label: 'Retours', icon: Ico.retours, badge: 'retours' },
   { href: '/aide', label: 'Aide', icon: Ico.help },
