@@ -670,6 +670,11 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.18 : lot L2 validé par le fondateur — barre du bas (Activité · Missions · Gains · Retours · Aide), nouvel accueil Activité, passage en service vérifié, onglets Retours et Mon compte. |
 | 2026-12-06 | §103.19 : lot L3 — onglet Missions : vue Liste par défaut (cartes triées par distance au retrait) et vue Carte, fiche d'une mission, « Mission prise par un autre livreur », livreur occupé. |
 | 2026-12-06 | §103.20 : lot L4 — livraison en cours : fil Retrait → Livraison, « Récupérer le colis » / « Livrer le client », colis récupéré, remise étape par étape avec « Espèces reçues », « Un problème ? », rendre la mission avec confirmation, livraison terminée. |
+| 2026-12-06 | §103.21 : lot L5 — retours : écran « Colis à rapporter » avec carte et itinéraire vers la boutique, « Rendu à la boutique », cartes produits avec statut et trajet D → R, carte du trajet dans le retour de produit. |
+| 2026-12-06 | §103.22 : lot L6 — gains : périodes Aujourd'hui / Semaine / Mois lues dans `ledger_entries` (déplacements payés et retours compris, même chiffre sur Activité et Livraison terminée), blocs « Mon argent » / « Argent de Hailand » avec jauge du plafond, reversements (règle d'accès `ledger_read` élargie à `courier_cash`, appliquée avec accord). |
+| 2026-12-06 | §103.23 : lot L7 — SMS « Nouvelle mission » aux livreurs en service à moins de 20 km, 1 SMS / livreur / 10 min (migration appliquée avec accord). |
+| 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
+| 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2440,3 +2445,73 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Livraison terminée** : le gain de la course en grand (« + 17 600 GNF »), gagné aujourd'hui, espèces à reverser, relevé de
   l'emplacement ; **« Voir les missions »** et « Retour à l'activité ».
 - Erreurs pendant la livraison (§4.4) : traitées au lot L0 (raison lue sur le colis) ; aucune fonction de base ajoutée.
+
+### 103.21 Lot L5 — retours (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur
+- **Onglet Retours** : « Colis à rapporter » (le client a annulé après le retrait) ouvre un écran dédié (**« Rapporter → »**) ;
+  chaque produit à récupérer montre son statut (À RÉCUPÉRER / PRIS PAR VOUS / EN ROUTE VERS LA BOUTIQUE), le produit et le
+  trajet D chez le client (quartier) → R boutique (quartier).
+- **Nouvel écran `/retour-colis/[id]`** : carte Hailand Nuit (position du livreur, boutique R, itinéraire ambre par les routes),
+  distance et durée, déplacement payé, bouton **« Rendu à la boutique »** (`fn_parcel_returned`, inchangée) puis écran
+  « Colis rendu à … + X GNF » avec « Voir les missions » / « Retour à l'activité ». Sans barre du bas ; hors ligne : nouvel essai
+  toutes les 10 s ; sans carte : lien Google Maps.
+- **Retour de produit `/retour/[id]`** : petite carte du trajet vers l'arrêt en cours (chez le client, puis la boutique) avec
+  distance et durée (composant `CarteTrajet`, logo Mapbox réduit et discret) ; lien « ‹ Retours » et, à la fin, « Voir les retours ».
+- Aucune fonction de base ajoutée ni modifiée.
+
+### 103.22 Lot L6 — gains (2026-12-06) — ✅ codé, ✅ écrans validés par le fondateur, ✅ migration appliquée
+- **Périodes** : Aujourd'hui · Semaine (depuis lundi) · Mois (depuis le 1er), choix gardé sur le téléphone. Grand montant citron
+  puis « 3 livraisons · 17 km · 1 déplacement payé · 1 retour ».
+- **Source unique des gains** ✅ : `ledger_entries`, compte `courier`, sortes `gain_livreur` et `gain_retour` (déjà lisibles par le
+  livreur, règle `ledger_read`). Montants déjà à la part du livreur ; le **déplacement payé d'une annulation tardive** (§45) y est un
+  `gain_livreur` sur un colis annulé : il compte dans les gains (décision §103) et s'affiche « Déplacement payé · boutique ·
+  commande annulée ». Plus de limite à 60 livraisons / 7 jours. Activité (« Gagné aujourd'hui ») et « Livraison terminée » lisent
+  la même source : les trois écrans donnent le même chiffre. `lib/gains.ts` + tests.
+- **Deux blocs titrés** : « Mon argent » (gains à recevoir, retrait, moyen de versement — `CourierPayout` inchangé) et « Argent de
+  Hailand » (espèces à reverser, plafond avec jauge citron / ambre dès 80 % / rouge, phrase « Ces espèces appartiennent à Hailand :
+  votre part est déjà déduite. »).
+- **Reversements effectués** : lus dans `ledger_entries` (compte `courier_cash`, sorte `especes_reversees`). Migration
+  `2026-12-20_reversements_livreur.sql` (ajoute `courier_cash` aux comptes lisibles par leur propriétaire, lecture seule) :
+  ✅ **appliquée en production avec l'accord du fondateur le 2026-12-06**, politique `ledger_read` vérifiée après application.
+  Testée sur le banc (`reversementsLivreur.test.ts`, `paiement.test.ts` adapté).
+- Historique groupé par jour (« Dimanche 6 décembre »), vide : « Votre première livraison apparaîtra ici. » / « Aucun gain sur cette
+  période. » ; erreur : dernières valeurs gardées + « Réessayer ».
+
+### 103.23 Lot L7 — SMS « Nouvelle mission » (2026-12-06) — ✅ codé, testé sur le banc, ✅ migration appliquée en production (accord du fondateur)
+- **Décision du fondateur (§103)** : SMS aux livreurs **en service à moins de 20 km**, **au plus 1 SMS par livreur toutes les 10 min**.
+- Migration `2026-12-21_sms_nouvelle_mission.sql` (ajouts seulement) : sorte de SMS `mission` ; réglages `sms_mission_actif` (1),
+  `sms_mission_rayon_km` (20), `sms_mission_pause_min` (10) ; fonction `private.sms_nouvelle_mission()` et déclencheur
+  `parcels_sms_mission` quand un colis passe en `mission_proposee` (préparé par la boutique, ou mission rendue par un livreur).
+- **Destinataires** : livreur validé, en service, position envoyée il y a moins de 15 min, à moins de 20 km de la boutique, sans
+  livraison ni retour en cours (§103.17), plafond d'espèces non dépassé par ce colis ; pas déjà prévenu depuis 10 min, ni déjà
+  prévenu pour ce colis ; 30 livreurs au plus (les plus proches).
+- **Texte** (un seul SMS, 144 caractères dans l'essai) : « Hailand : nouvelle mission a 2,2 km, 11 600 GNF pour vous (Kadi Wax,
+  Coleah Domino). Ouvrez Flotte : https://hailandx-flotte.vercel.app/missions » — le gain affiché est la part du livreur.
+- Comme tous les SMS : une erreur n'empêche jamais la préparation du colis ; le réglage `sms_mission_actif` = 0 coupe tout.
+- Banc : `smsNouvelleMission.test.ts` (6 scénarios), `paiement.test.ts` (liste des réglages) adapté. `BASE_DE_DONNEES.md` rév. 65.
+- ✅ Appliquée le 2026-12-06 avec l'accord du fondateur ; vérifié : contrainte `sms_outbox_kind_check` avec `mission`, 3 réglages, déclencheur
+  `parcels_sms_mission`, fonction identique au dépôt (md5 67358e4e…), aucun droit public. `fn_sms_claim` n'a pas de filtre par sorte :
+  ces SMS partent comme les autres. ⚠️ À vérifier en vrai (lot L8) : réception par un livreur réel.
+
+### 103.24 Lot L8 — aide, nettoyage, essais sur vrais téléphones (2026-12-06) — ✅ codé, ✅ écran validé par le fondateur, ⏳ essais réels à faire
+- **Onglet Aide** : en haut, « Un problème pendant une course ? » avec **Appeler** et **WhatsApp** (message prérempli « Bonjour
+  Hailand, je suis livreur Flotte et j'ai besoin d'aide. »), puis les questions groupées par moment : Trouver une mission (pas de
+  mission, SMS « nouvelle mission », une seule mission, plafond d'espèces), Pendant la livraison (colis pas prêt, adresse imprécise,
+  client absent, code, annulation après retrait), Argent (gain, espèces, retrait avec code secret), Téléphone (GPS, connexion).
+- Numéro : `NEXT_PUBLIC_SUPPORT_WHATSAPP` ajoutée au projet Vercel **hailandx-flotte** (production, preview, développement), même
+  numéro que HailandX (déjà public sur sa page Aide). Sans numéro, l'écran dit « Contactez votre responsable de l'équipe Hailand ».
+  ✅ Confirmé par le fondateur : ce numéro répond aux appels **et** à WhatsApp.
+- **Nettoyage** : `Frame.tsx` › `PANEL_W`, `CARD`, `Stat` supprimés (plus utilisés depuis la refonte). Aucun autre composant ni
+  fichier `lib` inutilisé dans Flotte.
+- **Essais sur vrais téléphones** (⏳ avec le fondateur, deux téléphones : un vendeur, un livreur) :
+  1. Livreur : connexion, passer en service, la jauge et la position s'affichent (Activité).
+  2. Vendeur : « Colis prêt » → le livreur reçoit le **SMS « Nouvelle mission »** (une seule fois en 10 min) et voit la mission
+     (onglet Missions, liste et carte).
+  3. Livreur : accepter → une deuxième mission est refusée (« une seule mission ») ; itinéraire vers R ; scanner le QR chez le
+     vendeur → « Colis récupéré ».
+  4. Livreur : remise pas à pas (vérification, photo, code du client, « Espèces reçues ») → « Livraison terminée », gain affiché ;
+     même chiffre dans Activité et Gains.
+  5. Annulation après retrait (par le client) → « Colis à rapporter » dans Retours, carte vers la boutique, « Rendu à la boutique ».
+  6. Gains : périodes, « Argent de Hailand » ; un reversement enregistré par l'équipe dans la Console apparaît dans « Reversements
+     effectués ».
+  7. Aide : « Appeler » ouvre le téléphone, « WhatsApp » ouvre la conversation Hailand.
+  8. Hors réseau (mode avion pendant une mission) : dernières informations gardées, message clair, reprise seule.

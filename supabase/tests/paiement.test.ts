@@ -149,7 +149,8 @@ describe('reversements et lecture', () => {
 
   it('chacun ne lit que ses mouvements ; aucune écriture directe', async () => {
     expect((await as(db, U.vendeur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['shop']);
-    expect((await as(db, U.livreur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['courier']);
+    // Lot L6 (§103.22) : le livreur lit aussi ses espèces (« courier_cash ») pour voir ses reversements.
+    expect((await as(db, U.livreur, () => q('select distinct account from ledger_entries order by 1'))).map((r) => r.account)).toEqual(['courier', 'courier_cash']);
     expect((await as(db, U.acheteur, () => q('select distinct account from ledger_entries'))).map((r) => r.account)).toEqual(['buyer']);
     expect((await as(db, U.vendeur2, () => q('select 1 from ledger_entries')))).toHaveLength(0);
     expect((await as(db, U.admin, () => q('select distinct account from ledger_entries order by 1'))).map((r) => r.account)).toEqual(['buyer', 'courier', 'courier_cash', 'escrow', 'platform', 'shop']);
@@ -159,7 +160,7 @@ describe('reversements et lecture', () => {
   });
 
   it('les réglages (taux) se lisent connecté ; ni un vendeur ni un simple opérateur ne les modifient (voir console.test.ts)', async () => {
-    expect((await as(db, U.acheteur, () => q<{ key: string }>('select key from settings order by key'))).map((r) => r.key)).toEqual(['absent_attente_min', 'alerte_bloque_min', 'alerte_confirmation_min', 'alertes_resume', 'cancel_fee_accepte_bps', 'cancel_fee_retire_bps', 'commission_bps', 'confirmation_appel', 'courier_share_bps', 'delivery_base_gnf', 'delivery_min_gnf', 'delivery_per_km_gnf', 'especes_fenetre_jours', 'especes_premiere_max_gnf', 'especes_seuil_incidents', 'especes_seuil_litiges', 'garantie_heures_defaut', 'livraison_communes', 'livraison_debut', 'livraison_fin', 'livraison_heure_limite', 'livraison_jours', 'payment_mode', 'retour_frais_gnf']);
+    expect((await as(db, U.acheteur, () => q<{ key: string }>('select key from settings order by key'))).map((r) => r.key)).toEqual(['absent_attente_min', 'alerte_bloque_min', 'alerte_confirmation_min', 'alertes_resume', 'cancel_fee_accepte_bps', 'cancel_fee_retire_bps', 'commission_bps', 'confirmation_appel', 'courier_share_bps', 'delivery_base_gnf', 'delivery_min_gnf', 'delivery_per_km_gnf', 'especes_fenetre_jours', 'especes_premiere_max_gnf', 'especes_seuil_incidents', 'especes_seuil_litiges', 'garantie_heures_defaut', 'livraison_communes', 'livraison_debut', 'livraison_fin', 'livraison_heure_limite', 'livraison_jours', 'payment_mode', 'retour_frais_gnf', 'sms_mission_actif', 'sms_mission_pause_min', 'sms_mission_rayon_km']);
     await as(db, U.vendeur, () => db.query(`update settings set value = '0' where key = 'commission_bps'`));
     expect((await one<{ value: string }>(`select value from settings where key = 'commission_bps'`)).value).toBe('800');
     expect(await as(db, U.admin, () => refused(db.query(`update settings set value = '1000' where key = 'commission_bps'`)))).toMatch(/réservé au fondateur/);

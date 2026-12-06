@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { courierGainGnf, formatGnf } from '@hailandx/commerce';
+import { formatGnf } from '@hailandx/commerce';
 import { BandeauInstaller, telMasque } from '@hailandx/kit';
 import { AppMark, Chargement } from '@hailandx/ui';
-import { useCourierShare } from '../lib/useCourierShare';
+import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
 import { browserClient, signOutFlotte } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
@@ -51,7 +51,6 @@ export default function Activite() {
   const session = useSession();
   const sb = browserClient();
   const uid = session?.user.id;
-  const share = useCourierShare();
   const alerte = useMissionAlert();
   const [courier, setCourier] = useState<Courier | null | undefined>(undefined);
   const [mine, setMine] = useState<Mine[]>([]);
@@ -87,15 +86,16 @@ export default function Activite() {
       sb.from('parcels').select('id,status,shops(name)').eq('courier_id', uid).in('status', ['accepte', 'retire']),
       sb.rpc('fn_my_returns'),
       sb.rpc('fn_retours_disponibles'),
-      sb.from('parcels').select('delivery_fee_gnf,distance_km').eq('courier_id', uid).eq('status', 'remis').gte('delivered_at', since.toISOString()),
+      // Lot L6 : même source que l'onglet Gains (`ledger_entries`), déplacements payés et retours compris.
+      sb.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcels(status,distance_km,shops(name))').eq('account', 'courier').eq('account_id', uid).in('kind', [...SORTES_GAIN]).gte('created_at', since.toISOString()),
     ]);
     // Une lecture ratée ne remplace rien (lot L0) : les dernières valeurs restent affichées.
     if (!m.error) setMine((m.data as unknown as Mine[]) ?? []);
     if (!rt.error) setARapporter(((rt.data as unknown[] | null) ?? []).length);
     if (!rp.error) setRetours((rp.data as RetourProduit[] | null) ?? []);
     if (!d.error) {
-      const rows = (d.data as { delivery_fee_gnf: number; distance_km: number | null }[]) ?? [];
-      setToday({ count: rows.length, fees: rows.reduce((n, r) => n + r.delivery_fee_gnf, 0), km: rows.reduce((n, r) => n + Number(r.distance_km ?? 0), 0) });
+      const r = resumer((d.data as unknown as LigneGain[] | null) ?? [], since);
+      setToday({ count: r.livraisons, fees: r.total, km: r.km });
     }
     const occupe = ((m.data as unknown[] | null) ?? []).length > 0 || ((rp.data as RetourProduit[] | null) ?? []).some((x) => x.statut !== 'a_recuperer');
     const err = m.error ?? rt.error ?? rp.error ?? d.error;
@@ -204,7 +204,7 @@ export default function Activite() {
   const prenom = courier.full_name.split(/\s+/)[0] ?? '';
   const current = mine[0];
   const retourPris = retours.find((x) => x.statut !== 'a_recuperer');
-  const gain = formatGnf(courierGainGnf(today.fees, share));
+  const gain = formatGnf(today.fees);
   const plusProche = missions.length ? Math.min(...missions.map((x) => x.pickup_m)) : null;
 
   // Bandeau d'état (§0.2) : service, position (précision, âge), réseau.

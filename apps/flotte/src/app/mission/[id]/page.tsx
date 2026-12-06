@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { QrScanner, Chargement } from '@hailandx/ui';
 import { MAX_HANDOVER_ATTEMPTS, courierGainGnf, formatGnf, formatGnPhone, missionJourTexte, missionPlusTard } from '@hailandx/commerce';
 import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare';
+import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
 import { browserClient } from '@/lib/supabase';
 import { mediaUrl, relancerSms } from '@hailandx/kit';
 import { useSession } from '@/lib/useSession';
@@ -252,9 +253,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
         releve = r.error ? errText(r.error) : 'ok';
       }
       const since = new Date(); since.setHours(0, 0, 0, 0);
-      const t = await sb!.from('parcels').select('delivery_fee_gnf').eq('courier_id', session!.user.id).eq('status', 'remis').gte('delivered_at', since.toISOString());
-      const rows = (t.data as { delivery_fee_gnf: number }[] | null) ?? [];
-      setDay({ count: rows.length, fees: rows.reduce((n, r) => n + r.delivery_fee_gnf, 0) });
+      // Lot L6 : même source que l'onglet Gains (montants déjà à la part du livreur, déplacements payés et retours compris).
+      const t = await sb!.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcels(status,distance_km,shops(name))').eq('account', 'courier').eq('account_id', session!.user.id).in('kind', [...SORTES_GAIN]).gte('created_at', since.toISOString());
+      if (!t.error) { const r = resumer((t.data as unknown as LigneGain[] | null) ?? [], since); setDay({ count: r.livraisons, fees: r.total }); }
       return setDone({ cod: info?.cod_amount_gnf ?? 0, releve });
     }
     setCode(''); await load();
@@ -329,7 +330,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
           <p className="pt-1 text-[14px] font-semibold text-night-muted">Remise confirmée par le code et la photo.</p>
         </div>
         <div className="flex w-full flex-col gap-2.5 rounded-[22px] border border-night-line bg-night-card p-4 text-left">
-          {day && <span className={row}><span className="text-night-muted">Gagné aujourd’hui</span><span className="font-display font-semibold">{formatGnf(courierGainGnf(day.fees, share))} · {day.count} livraison{day.count > 1 ? 's' : ''}</span></span>}
+          {day && <span className={row}><span className="text-night-muted">Gagné aujourd’hui</span><span className="font-display font-semibold">{formatGnf(day.fees)} · {day.count} livraison{day.count > 1 ? 's' : ''}</span></span>}
           {done.cod > 0 && <span className={row}><span className="text-night-muted">Espèces encaissées (à reverser)</span><span className="font-display font-semibold">{formatGnf(done.cod)}</span></span>}
           {done.releve && <><span className="h-px bg-night-line" /><span className={row}><span className="text-night-muted">Emplacement du client</span><span className={done.releve === 'ok' ? 'text-lime' : 'text-[#ffb4a8]'}>{done.releve === 'ok' ? 'Relevé · à vérifier' : 'Non relevé'}</span></span>{done.releve !== 'ok' && <span className="text-[12.5px] font-semibold text-night-muted">{done.releve}</span>}</>}
         </div>
