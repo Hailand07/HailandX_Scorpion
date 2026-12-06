@@ -674,6 +674,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.22 : lot L6 — gains : périodes Aujourd'hui / Semaine / Mois lues dans `ledger_entries` (déplacements payés et retours compris, même chiffre sur Activité et Livraison terminée), blocs « Mon argent » / « Argent de Hailand » avec jauge du plafond, reversements (règle d'accès `ledger_read` élargie à `courier_cash`, appliquée avec accord). |
 | 2026-12-06 | §103.23 : lot L7 — SMS « Nouvelle mission » aux livreurs en service à moins de 20 km, 1 SMS / livreur / 10 min (migration appliquée avec accord). |
 | 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
+| 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2491,14 +2492,14 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
   `parcels_sms_mission`, fonction identique au dépôt (md5 67358e4e…), aucun droit public. `fn_sms_claim` n'a pas de filtre par sorte :
   ces SMS partent comme les autres. ⚠️ À vérifier en vrai (lot L8) : réception par un livreur réel.
 
-### 103.24 Lot L8 — aide, nettoyage, essais sur vrais téléphones (2026-12-06) — ✅ codé, ⏳ écran à valider, ⏳ essais réels à faire
+### 103.24 Lot L8 — aide, nettoyage, essais sur vrais téléphones (2026-12-06) — ✅ codé, ✅ écran validé par le fondateur, ⏳ essais réels à faire
 - **Onglet Aide** : en haut, « Un problème pendant une course ? » avec **Appeler** et **WhatsApp** (message prérempli « Bonjour
   Hailand, je suis livreur Flotte et j'ai besoin d'aide. »), puis les questions groupées par moment : Trouver une mission (pas de
   mission, SMS « nouvelle mission », une seule mission, plafond d'espèces), Pendant la livraison (colis pas prêt, adresse imprécise,
   client absent, code, annulation après retrait), Argent (gain, espèces, retrait avec code secret), Téléphone (GPS, connexion).
 - Numéro : `NEXT_PUBLIC_SUPPORT_WHATSAPP` ajoutée au projet Vercel **hailandx-flotte** (production, preview, développement), même
   numéro que HailandX (déjà public sur sa page Aide). Sans numéro, l'écran dit « Contactez votre responsable de l'équipe Hailand ».
-  ⚠️ À confirmer par le fondateur : ce numéro répond-il aussi aux **appels** (pas seulement WhatsApp) ?
+  ✅ Confirmé par le fondateur : ce numéro répond aux appels **et** à WhatsApp.
 - **Nettoyage** : `Frame.tsx` › `PANEL_W`, `CARD`, `Stat` supprimés (plus utilisés depuis la refonte). Aucun autre composant ni
   fichier `lib` inutilisé dans Flotte.
 - **Essais sur vrais téléphones** (⏳ avec le fondateur, deux téléphones : un vendeur, un livreur) :
