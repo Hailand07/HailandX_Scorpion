@@ -117,18 +117,6 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
     return () => { cancelled = true; map.current?.remove(); map.current = null; marksNow.clear(); };
   }, []);
 
-  // Circulation (§103.27) : les tirets des grands axes avancent, environ 8 images par seconde (peu coûteux pour la batterie).
-  useEffect(() => {
-    const mp = map.current; if (!mp || !ready) return;
-    const PAS = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0], [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
-    let i = 0;
-    const t = setInterval(() => {
-      if (document.visibilityState !== 'visible' || !mp.getLayer('axes-flux')) return;
-      i = (i + 1) % PAS.length; mp.setPaintProperty('axes-flux', 'line-dasharray', PAS[i]!);
-    }, 120);
-    return () => clearInterval(t);
-  }, [ready]);
-
   // Repères : créés, déplacés ou repeints selon leur identifiant.
   useEffect(() => {
     const mp = map.current, m = mb.current; if (!mp || !m || !ready) return;

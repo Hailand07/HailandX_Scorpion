@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-06 | §103.26 et §103.27 abandonnés : le fondateur garde la carte Hailand Nuit actuelle ; laboratoire et modifications du style retirés de la branche (jamais en production). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2536,7 +2537,7 @@ et Activité ressemblait à Gains (et répétait la barre du haut de Missions). 
 - L'argent est dans **Gains** seulement ; la jauge des espèces n'apparaît sur l'accueil qu'à partir de 80 % du plafond.
 - Écrans d'entrée (pas livreur, dossier en validation, suspendu) : sur l'accueil, comme avant. Aucune modification de la base.
 
-### 103.26 Laboratoire « Conakry vivante » — design de la carte (2026-12-06) — 💡 démonstration, ⏳ avis du fondateur
+### 103.26 Laboratoire « Conakry vivante » — design de la carte (2026-12-06) — ❌ abandonné par le fondateur (« pas convaincu »), code retiré
 Demande du fondateur : une carte « stylée » et une ville « vivante ». Page de démonstration **`/labo-carte`** dans Flotte, reliée à
 aucun écran ni à la base (rien n'est lu ni écrit), pour juger sur un vrai téléphone avant d'appliquer quoi que ce soit.
 - Style Hailand écrit dans le dépôt (`apps/flotte/src/lib/carteVivante.ts`, sur Mapbox Streets v8) avec **4 ambiances** (aube,
@@ -2551,7 +2552,7 @@ aucun écran ni à la base (rien n'est lu ni écrit), pour juger sur un vrai té
 - 💡 Ensuite : choisir l'ambiance, puis l'appliquer à Flotte et au suivi du client (`@hailandx/ui`), avec nos propres bâtiments du
   cadastre en 3D.
 
-### 103.27 Carte « Hailand Nuit » plus vivante (2026-12-06) — ✅ codé, ⏳ à valider par le fondateur (non appliqué en production)
+### 103.27 Carte « Hailand Nuit » plus vivante (2026-12-06) — ❌ abandonné : décision du fondateur « on ne change plus rien », la carte Hailand Nuit reste telle quelle ; code retiré, jamais appliqué en production
 Retour du fondateur sur le labo (§103.26) : « pas convaincu » ; garder l'ambiance sombre actuelle de Flotte et lui donner de la vie.
 Modifications du style `packages/ui/src/carteNuit.ts` (Flotte et suivi du client HailandX) :
 - **Ciel** quand la carte s'incline (navigation) : dégradé bleu nuit vers l'horizon, quelques étoiles (`fog`).
