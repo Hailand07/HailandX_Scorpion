@@ -15,6 +15,7 @@ import { FlotteMap, hasMap, type Area, type Line, type Pin, type View } from '@/
 import { NUIT } from '@/lib/hailandNuit';
 import { Ico, TurnIcon } from '@/components/Icons';
 import { Incident } from '@/components/Incident';
+import { estReseau, TEXTES } from '@/lib/erreurs';
 import { FLOAT_BTN, MAP_AREA, SHEET, SheetHead, StopBadge, WARN, useWide } from '@/components/Frame';
 
 interface Stop {
@@ -35,7 +36,8 @@ const isAppel = (s: Stop) => s.located_by === 'appel';
 const NOMS = ['Domicile', 'Travail', 'Autre'] as const;
 const place = (s: Stop) => [s.quartier, s.commune && `commune de ${s.commune}`].filter(Boolean).join(' · ') || 'Quartier non renseigné';
 const details = (s: Stop) => [s.floor && `étage ${s.floor}`, s.door && `porte ${s.door}`, s.landmark].filter(Boolean).join(' · ');
-const errText = (e: { message: string }) => e.message.replace(/^[^:]{0,60}:\s*/, '');
+/** Message d'erreur clair : un réseau coupé est dit comme tel (lot L0), sinon le message de la base sans son préfixe. */
+const errText = (e: { message: string }) => (estReseau(e) ? TEXTES.hors_ligne : e.message.replace(/^[^:]{0,60}:\s*/, ''));
 
 /**
  * Mission en cours, carte plein écran dès l'acceptation :
@@ -50,7 +52,10 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const voice = useVoice();
   const [info, setInfo] = useState<Detail | null>(null);
   const [vehicle, setVehicle] = useState<string | null>(null);
-  const [gone, setGone] = useState(false);
+  // Lot L0 (refonte §4.4) : « plus à vous » seulement quand c'est vrai, et en disant pourquoi ; un réseau coupé garde la mission.
+  const [gone, setGone] = useState<null | 'annule' | 'remis' | 'autre'>(null);
+  const [horsLigne, setHorsLigne] = useState(false);
+  const infoRef = useRef<Detail | null>(null);
   const [mode, setMode] = useState<Mode>('apercu');
   const [overview, setOverview] = useState<Route | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
@@ -86,11 +91,26 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const load = useCallback(async () => {
     if (!sb || done) return null;
     const r = await sb.rpc('fn_mission_detail', { p_parcel: id });
+    // Réseau coupé ou erreur du serveur : on garde la mission affichée et on réessaie (jamais « mission perdue »).
+    if (r.error) { setHorsLigne(true); return infoRef.current; }
     const d = r.data as Detail | null;
-    if (!d) { setGone(true); return null; }
-    setInfo(d);
-    return d;
+    if (d) { setHorsLigne(false); infoRef.current = d; setInfo(d); return d; }
+    // Plus de détail pour ce livreur : on cherche pourquoi (le livreur lit encore le colis s'il lui était confié).
+    const q = await sb.from('parcels').select('status').eq('id', id).maybeSingle();
+    if (q.error) { setHorsLigne(true); return infoRef.current; }
+    setHorsLigne(false);
+    const st = (q.data as { status: string } | null)?.status;
+    setGone(st === 'remis' ? 'remis' : st === 'annule' ? 'annule' : 'autre');
+    return null;
   }, [sb, id, done]);
+  // Hors ligne : nouvel essai toutes les 10 s, et tout de suite au retour du réseau.
+  useEffect(() => {
+    if (!horsLigne) return;
+    const t = setInterval(() => void load(), 10_000);
+    const now = () => void load();
+    window.addEventListener('online', now);
+    return () => { clearInterval(t); window.removeEventListener('online', now); };
+  }, [horsLigne, load]);
   useEffect(() => { if (session) void load(); }, [session, load]);
   useEffect(() => {
     const uid = session?.user.id; if (!sb || !uid) return;
@@ -178,7 +198,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     relancerSms(true); // SMS « colis en route » avec le code de remise (§72)
-    const d = await load();
+    let d = await load();
+    // Retrait enregistré mais réseau coupé juste après : on passe quand même à l'étape suivante.
+    if (d && d.status !== 'retire') { d = { ...d, status: 'retire' }; infoRef.current = d; setInfo(d); }
     setMsg({ tone: 'ok', text: 'Colis retiré, l’acheteur est prévenu. Guidage vers le dépôt.' });
     setRoute(null); setOverview(null); lastAlong.current = 0; setFollow(true); setMode('guidage');
     voice.say(`Colis retiré. En route vers le dépôt${d?.dropoff.quartier ? ` à ${d.dropoff.quartier}` : ''}.`, true);
@@ -305,7 +327,26 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
       </main>
     );
   }
-  if (gone) return <main className="mx-auto flex max-w-md flex-col gap-4 px-5 pt-6"><p className="text-[14px] font-medium text-night-muted">Cette mission n’est plus à vous (annulée, remise ou reprise).</p><Link href="/" className={cta}>Retour</Link></main>;
+  if (gone) {
+    // Lot L0 : la raison exacte, et quoi faire ensuite.
+    const texte = gone === 'remis' ? TEXTES.mission_remise : gone === 'annule' ? TEXTES.mission_annulee : TEXTES.mission_autre;
+    const suite = gone === 'annule' && infoRef.current?.status === 'retire' ? 'Le colis est déjà avec vous : rapportez-le à la boutique, il apparaît sur votre accueil.' : null;
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6">
+        <h1 className="font-display text-[24px] font-semibold leading-tight">{texte}</h1>
+        {suite && <p className="text-[14.5px] font-semibold leading-relaxed text-amber">{suite}</p>}
+        <Link href="/" className={cta}>Retour à l’accueil</Link>
+      </main>
+    );
+  }
+  // Premier chargement impossible (réseau) : on le dit et on réessaie, au lieu d'un chargement sans fin.
+  if (!info && horsLigne) return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6">
+      <h1 className="font-display text-[22px] font-semibold leading-tight">Connexion perdue</h1>
+      <p className="text-[14.5px] font-semibold leading-relaxed text-night-muted">La mission s’affichera dès le retour du réseau. Nouvel essai toutes les 10 secondes.</p>
+      <button type="button" onClick={() => void load()} className={cta}>Réessayer</button>
+    </main>
+  );
   if (!info || !target || !targetAt) return <main className="mx-auto max-w-md px-5 pt-6"><Chargement texte="Chargement de la mission" /></main>;
 
   const left = Math.max(0, MAX_HANDOVER_ATTEMPTS - info.handover_failures);
@@ -321,6 +362,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   return (
     <main className="fixed inset-0 overflow-hidden bg-night">
       <div className={MAP_AREA}><FlotteMap className="absolute inset-0" pins={pins} lines={lines} areas={areas} view={view} onUserMove={() => setFollow(false)} /></div>
+      {horsLigne && <p role="status" className="absolute inset-x-0 top-[calc(max(14px,env(safe-area-inset-top))+60px)] z-40 mx-auto w-[min(94%,440px)] rounded-2xl border border-[#5a4a24] bg-[#3a2f12] px-4 py-2.5 text-center text-[13px] font-bold text-amber shadow-[0_8px_22px_rgba(0,0,0,.45)]">{TEXTES.mission_hors_ligne}</p>}
       {!hasMap && <div className="absolute inset-x-0 top-24 z-10 mx-auto max-w-md px-4 lg:left-[420px]"><p className="rounded-2xl bg-night-card px-4 py-3 text-[13px] font-semibold text-night-muted">Carte indisponible : suivez les adresses ci-dessous et appelez en cas de doute.</p></div>}
 
       {/* ── Aperçu de la mission ─────────────────────────────────────────────────────── */}

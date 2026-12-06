@@ -56,7 +56,7 @@ function Order({ id }: { id: string }) {
     const { error } = await sb!.rpc('fn_parcel_ready', { p_parcel: id });
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
-    setMsg({ tone: 'ok', text: 'Colis prêt : les livreurs proches sont prévenus. Montrez ce QR au livreur.' });
+    setMsg({ tone: 'ok', text: 'Colis prêt : la mission est proposée aux livreurs proches. Montrez ce QR au livreur.' });
     await load(); await showQr();
   }
 

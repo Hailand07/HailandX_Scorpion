@@ -664,6 +664,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-03 | §102 : objectif final et règle « qui voit quels vendeurs » (lien du vendeur → ce vendeur seul ; application → tous) — détail dans `ECOSYSTEME_HAILAND.md` §22. |
 | 2026-12-06 | §103 : plan de refonte UX/UI de Hailand Flotte (audit ChatGPT) adopté par le fondateur, noté en entier ; anomalies vérifiées dans le code ; rien n'est codé. |
 | 2026-12-06 | §103.15 : spécifications écran par écran de la refonte de Flotte rédigées (`FLOTTE_SPECIFICATIONS.md`), à valider par le fondateur. |
+| 2026-12-06 | §103.16 : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains) ; lot L0 fait (erreurs des missions, erreurs pendant la livraison, message vendeur). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2345,3 +2346,24 @@ Livraison en cours (étape A retrait, étape B livraison avec remise ①–④, 
 (« Mon argent » / « Argent de Hailand »), Retours (colis à rapporter, produits à récupérer), Aide, Compte ; décisions à prendre (une
 seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; transitions ; changements techniques (code seul / base) ;
 17 scénarios de test ; **9 lots** de mise en œuvre (L0 fiabilité → L8 nettoyage), chacun : maquettes → validation → code → tests → PR.
+
+### 103.16 Décisions du fondateur et lot L0 (2026-12-06) — ✅ décisions ; ✅ L0 codé
+**Décisions** (les trois recommandations de `FLOTTE_SPECIFICATIONS.md` §8, acceptées) :
+1. **Une seule mission active par livreur** ; un retour de produit pris compte comme mission en cours (lot L1, base).
+2. **Nouvelle mission prévenue par SMS** aux livreurs en service à moins de 20 km, au plus 1 SMS par livreur toutes les 10 min ;
+   notification du téléphone plus tard (lot L7, base).
+3. **Gains = frais × part du livreur** ; le déplacement payé d'une annulation tardive compte dans les gains du jour (lot L6).
+
+**Lot L0 — fiabilité (code seul, sans base)** :
+- `apps/flotte/src/lib/erreurs.ts` (+ tests) : réseau coupé / erreur du serveur / réussite distingués ; textes exacts des états ;
+  messages de la base traduits (« Mission prise par un autre livreur »).
+- Accueil (`apps/flotte/src/app/page.tsx`) : `r.error` enfin lu ; états « Recherche de votre position », « Localisation refusée »,
+  « Recherche des missions… », « Connexion perdue » / « Impossible de récupérer les missions » + **Réessayer** (la dernière liste reste
+  visible, grisée, avec son heure), « Aucune mission… vous serez prévenu (son et vibration) » ; une lecture ratée n'efface plus la
+  mission en cours, les retours ni les gains ; rechargement immédiat au retour du réseau ou de l'application à l'écran.
+- Livraison (`apps/flotte/src/app/mission/[id]/page.tsx`) : **un réseau coupé ne fait plus jamais perdre la mission** (bandeau
+  « Connexion perdue : la mission reste affichée… », nouvel essai toutes les 10 s) ; quand la mission n'est vraiment plus là, la
+  raison exacte : livraison déjà terminée / le client a annulé (+ rapporter le colis s'il est retiré) / confiée à un autre livreur ;
+  premier chargement sans réseau : « Connexion perdue » + Réessayer (au lieu d'un chargement sans fin) ; retrait enregistré puis
+  coupure : passage quand même à l'étape livraison.
+- Vendeur : « Colis prêt : la mission est proposée aux livreurs proches » (au lieu de « les livreurs proches sont prévenus »).
