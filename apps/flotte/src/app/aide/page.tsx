@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { MAX_HANDOVER_ATTEMPTS } from '@hailandx/commerce';
 import { Ico } from '@/components/Icons';
+import { BAS_BARRE } from '@/lib/barre';
 
 export const metadata = { title: 'Aide' };
 
@@ -13,13 +14,13 @@ const QUESTIONS: [string, string][] = [
   ['La carte ou le GPS ne marche pas', 'Autorisez la localisation pour Hailand Flotte dans les réglages du téléphone, et gardez l’application ouverte pendant la course. Sans carte, les adresses et les boutons d’appel restent affichés.'],
 ];
 
-/** Menu → « Aide » : réponses courtes aux situations fréquentes du livreur. */
+/** Onglet « Aide » (lot L2 ; contenu complété au lot L8) : réponses courtes aux situations fréquentes du livreur. */
 export default function Aide() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-16 pt-[max(18px,env(safe-area-inset-top))]">
-      <header className="flex items-center gap-3">
-        <Link href="/" aria-label="Retour" className="flex h-12 w-12 items-center justify-center rounded-2xl border border-night-line bg-night-card">{Ico.back()}</Link>
-        <h1 className="font-display text-[22px] font-semibold">Aide</h1>
+    <main className={`mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pt-[max(18px,env(safe-area-inset-top))] ${BAS_BARRE}`}>
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-[24px] font-semibold tracking-[-0.02em]">Aide</h1>
+        <Link href="/compte" className="flex h-11 items-center rounded-2xl border border-night-line bg-night-card px-3.5 text-[13.5px] font-extrabold">Mon compte</Link>
       </header>
       {QUESTIONS.map(([q, r]) => (
         <details key={q} className="group rounded-[18px] border border-night-line bg-night-card px-4 py-3.5">

@@ -666,6 +666,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.15 : spécifications écran par écran de la refonte de Flotte rédigées (`FLOTTE_SPECIFICATIONS.md`), à valider par le fondateur. |
 | 2026-12-06 | §103.16 : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains) ; lot L0 fait (erreurs des missions, erreurs pendant la livraison, message vendeur). |
 | 2026-12-06 | §103.17 : lot L1 — une seule mission active par livreur ; migration `2026-12-19_une_seule_mission.sql` appliquée en production (accord du fondateur), vérifiée ; Flotte n'affiche plus d'autres missions à un livreur occupé. |
+| 2026-12-06 | §103.17 : 9 colis d'essai en cours annulés en production (accord du fondateur), sans indemnité livreur, sans SMS, sans retour à faire ; stock remis. |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2380,6 +2381,10 @@ seule mission, SMS « Nouvelle mission », gains) ; textes exacts des états ; t
 - **Flotte** : livreur occupé → pas d'appel à `fn_missions_carte` (moins de données), message « Terminez votre livraison (ou retour)
   en cours pour voir les autres missions », capsule « Livraison en cours » ; retours de produits libres : « Après votre livraison en
   cours » au lieu de « Prendre ».
-- ⚠️ **Constaté en production le 2026-12-06** : un compte livreur a **9 colis en cours** (`accepte`/`retire`, données d'essai) ; il ne
-  pourra plus accepter de mission tant qu'ils ne sont pas remis ou annulés. Aucune donnée modifiée : nettoyage à décider par le fondateur.
+- ✅ **Nettoyage fait le 2026-12-06 (accord du fondateur)** : un compte livreur avait **9 colis d'essai en cours** (`accepte`/`retire`, créés
+  du 2026-10-21 au 2026-11-29). Annulés **directement** (statut `annule`, `cancelled_by` vide, motif « Colis d'essai annulé (nettoyage
+  avant la refonte de Flotte, accord du fondateur le 2026-12-06) », événement `annule`, stock remis) et **pas** par `fn_parcel_cancel`,
+  qui aurait payé une indemnité au livreur (argent fictif retirable), envoyé un SMS « annulé » aux acheteurs et créé 3 « colis à
+  rapporter ». Effet automatique vérifié : la seule commande payée en ligne (21 500 GNF, Orange Money) est passée « remboursée »
+  (écritures `remboursement_escrow` / `remboursement`, comme une annulation normale). Aucun SMS mis en file. Plus aucun colis en cours.
 - **Test réel vendeur → livreur** (P0 du plan) : reste à faire sur de vrais téléphones.
