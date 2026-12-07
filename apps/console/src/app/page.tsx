@@ -4,12 +4,20 @@ import Link from 'next/link';
 import { formatGnf } from '@hailandx/commerce';
 import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 import { journalText, roleText, type JournalEntry } from '@/lib/format';
+import { aujourdhui, type Chiffres } from '@/lib/chiffres';
 
 /** Vue d'ensemble : chiffres du jour, ce qui attend l'équipe, dernières actions. */
 export default function OverviewPage() {
   const { sb, overview: o } = useConsole();
   const [log, setLog] = useState<JournalEntry[]>([]);
   useEffect(() => { void sb.rpc('fn_console_journal', { p_limit: 6 }).then(({ data }) => setLog((data as JournalEntry[]) ?? [])); }, [sb, o]);
+  // Lot C2 : chiffres d'argent du jour lus dans le grand livre (avant : colis créés × taux, une estimation).
+  const [jour, setJour] = useState<Chiffres | null>(null);
+  const [jourErreur, setJourErreur] = useState(false);
+  useEffect(() => {
+    const { debut, fin } = aujourdhui();
+    void sb.rpc('fn_console_chiffres', { p_debut: debut, p_fin: fin }).then(({ data, error }) => { setJourErreur(Boolean(error)); if (!error) setJour(data as Chiffres); });
+  }, [sb, o]);
 
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const todo = o ? [
@@ -23,9 +31,11 @@ export default function OverviewPage() {
   return (
     <>
       <PageHead title="Vue d’ensemble" sub={`${today[0]!.toUpperCase()}${today.slice(1)} · Conakry`} />
-      <section aria-label="Chiffres du jour" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {jourErreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres d’argent du jour n’ont pas pu être lus : les montants affichés ne sont pas à jour.</p>}
+      <section aria-label="Chiffres du jour" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         <Kpi label="Commandes aujourd’hui" value={o ? String(o.orders_today) : '…'} sub={o ? `${o.shops_open} boutique${o.shops_open > 1 ? 's' : ''} ouverte${o.shops_open > 1 ? 's' : ''}` : ''} />
-        <Kpi label="Ventes du jour" value={o ? formatGnf(o.sales_today) : '…'} sub={o ? `Commission : ${formatGnf(o.commission_today)}` : ''} />
+        <Kpi label="Commandé aujourd’hui" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `Remis au client : ${formatGnf(jour.remis_gnf)} (${jour.colis_remis} colis)` : ''} />
+        <Kpi label="Gagné par Hailand aujourd’hui" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub={jour ? `Commission ${formatGnf(jour.commission_gnf, false)} · livraison ${formatGnf(jour.marge_livraison_gnf, false)} · frais ${formatGnf(jour.frais_paiement_gnf, false)}` : 'Commission + livraison − frais de paiement'} />
         <Kpi label="Livreurs en service" value={o ? `${o.couriers_online} / ${o.couriers_valid}` : '…'} sub={o?.couriers_pending ? `${o.couriers_pending} dossier${o.couriers_pending > 1 ? 's' : ''} à valider` : 'Vus dans le dernier quart d’heure'} />
         <Kpi label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub="Prêts depuis plus de 45 min" alert={Boolean(o?.parcels_stuck)} />
       </section>

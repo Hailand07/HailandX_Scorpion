@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatGnf, payoutMethodLabel } from '@hailandx/commerce';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
 import { phoneText } from '@/lib/format';
+import { totaux, type Solde } from '@/lib/chiffres';
 
 interface Due { kind: 'boutique' | 'livreur'; target_id: string; name: string; phone: string | null; balance_gnf: number; payable_gnf: number; method: string | null; account_number: string | null; holder_name: string | null; usable_from: string | null }
 interface Withdraw { id: string; kind: 'boutique' | 'livreur'; target_id: string; name: string; amount_gnf: number; payable_gnf: number; method: string; account_number: string; holder_name: string; created_at: string }
 interface Refund { buyer_id: string; amount_gnf: number; buyer_phone: string | null }
-interface Totals { platform: number; escrow: number; courier: number; cash: number }
 
 /**
  * Argent : demandes de retrait des vendeurs (§62 : à envoyer depuis le compte Chap Chap Pay de Hailand, puis « Envoyé »), versements de la semaine aux boutiques et aux livreurs (§48 : disponible 48 h après la remise, sur le moyen de
@@ -21,27 +21,25 @@ export default function MoneyPage() {
   const [refunds, setRefunds] = useState<Refund[] | null>(null);
   const [withdraws, setWithdraws] = useState<Withdraw[] | null>(null);
   const [reason, setReason] = useState('');
-  const [totals, setTotals] = useState<Totals | null>(null);
+  const [totals, setTotals] = useState<ReturnType<typeof totaux> | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [led, payouts, due, wd] = await Promise.all([
-      sb.from('ledger_entries').select('account,account_id,amount_gnf').limit(20000),
+      // Lot C2 : soldes calculés par la base (avant : 20 000 lignes au plus, additionnées dans le navigateur).
+      sb.rpc('fn_console_soldes'),
       sb.rpc('fn_payouts_due'),
       sb.rpc('fn_refunds_due'),
       sb.rpc('fn_withdraw_requests'),
     ]);
-    setWithdraws((wd.data as Withdraw[]) ?? []);
-    const t: Totals = { platform: 0, escrow: 0, courier: 0, cash: 0 };
-    for (const r of (led.data as { account: string; account_id: string | null; amount_gnf: number }[]) ?? []) {
-      if (r.account === 'platform') t.platform += r.amount_gnf;
-      if (r.account === 'escrow') t.escrow += r.amount_gnf;
-      if (r.account === 'courier') t.courier += r.amount_gnf;
-      if (r.account === 'courier_cash') t.cash += r.amount_gnf;
-    }
-    setOwed((payouts.data as Due[]) ?? []);
-    setRefunds((due.data as Refund[]) ?? []);
-    setTotals(t);
+    // Lot C2 : une lecture ratée est signalée et garde les derniers chiffres (jamais affichée comme « rien à verser »).
+    const ratees = [[led, 'soldes'], [payouts, 'versements'], [due, 'remboursements'], [wd, 'demandes de retrait']].filter(([r]) => (r as { error: unknown }).error).map(([, n]) => n);
+    setErreur(ratees.length ? `Lecture impossible : ${ratees.join(', ')}. Les montants concernés ne sont pas à jour.` : null);
+    if (!wd.error) setWithdraws((wd.data as Withdraw[]) ?? []);
+    if (!payouts.error) setOwed((payouts.data as Due[]) ?? []);
+    if (!due.error) setRefunds((due.data as Refund[]) ?? []);
+    if (!led.error) setTotals(totaux((led.data as Solde[]) ?? []));
   }, [sb]);
   useEffect(() => { void load(); }, [load]);
   const after = async () => { setConfirm(null); setRef(''); setReason(''); await load(); };
@@ -55,12 +53,13 @@ export default function MoneyPage() {
     <>
       <PageHead title="Argent" sub="Grand livre Hailand" />
       <section aria-label="Soldes" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <Tile label="Commission Hailand (cumul)" value={totals ? formatGnf(totals.platform) : '…'} />
-        <Tile label="En séquestre" value={totals ? formatGnf(totals.escrow) : '…'} sub="Payé, pas encore livré" />
-        <Tile label="Espèces chez les livreurs" value={totals ? formatGnf(totals.cash) : '…'} sub="Encaissées, pas encore reversées" />
+        <Tile label="Gagné par Hailand (cumul)" value={totals ? formatGnf(totals.net) : '…'} sub={totals ? `Commission ${formatGnf(totals.commission, false)} · livraison ${formatGnf(totals.margeLivraison, false)} · frais de paiement ${formatGnf(totals.fraisPaiement, false)}${totals.autres ? ` · autres ${formatGnf(totals.autres, false)}` : ''}` : ''} />
+        <Tile label="En séquestre" value={totals ? formatGnf(totals.sequestre) : '…'} sub="Payé, pas encore livré" />
+        <Tile label="Espèces chez les livreurs" value={totals ? formatGnf(totals.especesLivreurs) : '…'} sub="Encaissées, pas encore reversées" />
         <Tile label="À verser (boutiques, livreurs)" value={owed ? formatGnf(owedTotal) : '…'} sub={owed ? `dont ${formatGnf(readyTotal)} disponibles` : ''} />
         <Tile label="À rembourser" value={refunds ? formatGnf(refundTotal) : '…'} sub={refunds ? `${refunds.length} acheteur${refunds.length > 1 ? 's' : ''}` : ''} />
       </section>
+      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">{erreur} <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
       <Flash msg={msg} />
       {/* §62 : les vendeurs retirent quand ils veulent (dès 10 000 GNF). L'équipe envoie l'argent, puis marque « Envoyé ». */}
       <Panel title={`Demandes de retrait${withdraws && withdraws.length ? ` · ${withdraws.length}` : ''}`} className="overflow-hidden">
