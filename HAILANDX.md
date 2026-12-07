@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.10 : rapport C1 (audit du grand livre, lecture seule) — répartition équilibrée et écritures inverses ✅ ; commission et part de livraison mélangées dès l'écriture, frais de paiement jamais enregistrés (≈ 26 % du gain de Hailand sur une commande en ligne), Vue d'ensemble estimée ❌ ; trésorerie, dépenses, rapprochement, dû aux clients manquants. |
 | 2026-12-07 | §104.9 : décisions de la Phase 0 (commission provisoire puis par catégorie, livreur 90 %, zone et frais de paiement à étudier, réserve 3 mois, rôle « finance » au fondateur et à l'associé) ; `ECONOMIE_HAILAND.md` révision 2. |
 | 2026-12-07 | §104 : plan de travail validé — Économie (`ECONOMIE_HAILAND.md`, Phase 0), Console « centre de commandement » (C1–C12 : chiffres justes, dépenses, trésorerie, 6 pôles, dossier de chaque acteur, carte en direct, historique des trajets), HailandX Vendeur (V1–V7), trajets et dernier kilomètre (T1, DK1–DK3), sécurité (S1) ; ordre de travail et décisions du fondateur (trajets gardés pour toujours, domiciles visibles par les opérateurs). |
 | 2026-12-07 | §103.28 : nettoyage de toute l'activité de test (commandes, colis, paiements, écritures, notifications, litiges, avis) avec copie de secours `sauvegarde_20261206`, stock rendu, portefeuilles et espèces à zéro (accord du fondateur). |
@@ -2668,4 +2669,37 @@ secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule tran
 ### 104.9 Décisions de la Phase 0 (fondateur, 2026-12-07)
 Commission 8 % **provisoire**, puis **taux par catégorie** ; abonnement plus tard · part du livreur **90 % gardée** (modifiable à tout moment) · tarification par zone et frais de paiement **à étudier réellement** · réserve de sécurité : **3 mois de charges fixes** (6 avant l'expansion), choix laissé à Claude · **rôle « finance » : le fondateur et son associé** (compte administrateur existant), validation croisée des versements (C8). Détail : `ECONOMIE_HAILAND.md` révision 2.
 
-**Prochaine étape** : C1 (audit du grand livre et des frais de paiement, lecture seule), qui nourrit aussi les études de commission par catégorie et de frais de paiement.
+### 104.10 Rapport C1 — audit économique du grand livre (2026-12-07, lecture seule) — ✅ fait
+Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund_if_cancelled`, `payer_retour`, `fn_payment_confirm`, `fn_place_order`, `fn_payout_record`, `fn_shop_payout`, `fn_refund_paid`, `fn_courier_cash_settle`, `hailandpay_after_ledger`, `wallet_move`, `private.provider_fee_gnf`), index `ledger_once`, et la copie des 124 écritures de test (`sauvegarde_20261206`). Rien n'a été modifié.
+
+**Ce qui est juste ✅**
+1. À la remise, la répartition est **équilibrée** : la libération du séquestre égale exactement vendeur + livreur + Hailand (sur les 11 colis remis : 7 031 560 + 302 000 + 686 940 = 8 020 500 GNF).
+2. Les écritures principales ne peuvent pas être passées deux fois (index unique `ledger_once`).
+3. Annulations, remboursements et litiges passent par des **écritures inverses** ; rien n'est effacé par l'application.
+4. Le séquestre suit l'argent payé en ligne et les espèces jusqu'à la remise ; l'argent du vendeur n'est disponible que 48 h après.
+
+**Ce qui est faux ou trompeur ❌**
+1. **Commission et part de livraison mélangées dès l'écriture** (pas seulement à l'affichage) : `parcel_money_after` écrit une seule ligne `platform / commission` = commission sur les articles + frais de livraison − gain du livreur.
+2. **Les frais de paiement ne sont jamais enregistrés sur une commande payée.** Ils ne sont calculés qu'en cas d'annulation (`private.provider_fee_gnf` : Chap Chap Pay **2 % + 200 GNF**, carte 2,5 % ; Djomy : frais réels s'ils sont transmis). Ordre de grandeur : commande de 212 000 GNF payée en ligne → ≈ 4 440 GNF de frais, soit **≈ 26 % des 17 200 GNF que Hailand gagne** sur cette commande. Les revenus de Hailand paraissent donc d'environ un quart plus élevés qu'en réalité pour les paiements en ligne. `payments.provider_fee_gnf` est vide partout (aucun vrai paiement Djomy encore).
+3. `frais_paiement_annulation` est rangé en **revenu** de Hailand, alors que cet argent repart chez le prestataire : il faut l'écrire face à la dépense correspondante.
+4. Les chiffres de la Vue d'ensemble de la Console sont **estimés** (colis créés × taux) au lieu d'être lus dans le grand livre.
+
+**Ce qui manque ⏳**
+1. **Aucun compte de trésorerie réelle** (caisse, Orange Money, banque) : le grand livre dit qui doit quoi à qui, pas où se trouve réellement l'argent → C3.
+2. **Aucune dépense ni investissement** → C3.
+3. **Aucun rapprochement** avec les relevés des prestataires → C3.
+4. Espèces des livreurs suivies **deux fois** (colonne `couriers.cash_balance_gnf` et compte `courier_cash`, commencé par un solde d'ouverture) : deux sources à garder identiques ; ⚠️ à vérifier par un essai réel.
+5. **Sommes dues aux clients** (remboursements accordés mais pas encore versés) : existent au compte `buyer` mais ne sont affichées nulle part comme une dette (au nettoyage : 6,64 M GNF dus, essais) → C4.
+6. Argent de test : `portefeuille_recharge_test` crée de l'argent sans contrepartie (5,4 M pendant les essais) ; ⚠️ vérifier qu'il est impossible hors du mode test.
+
+**Constat à confirmer par le fondateur** : quand un litige est tranché pour le client après la remise, la boutique rend les frais de livraison en entier alors que le livreur et Hailand gardent leur part (règle H4 du 2026-10-24).
+
+**Conséquences sur les lots**
+- **C2** (🔒 accord nécessaire) : écrire séparément `commission` et `marge_livraison` ; enregistrer les **frais de paiement** à la confirmation de chaque paiement en ligne (sorte `frais_paiement`, en charge de Hailand) ; Vue d'ensemble lue dans le grand livre ; « dû aux clients » affiché.
+- **C3** : comptes de trésorerie, dépenses, rapprochement ; une seule source pour les espèces des livreurs.
+
+**Pour les deux études demandées par le fondateur**
+- **Frais de paiement** : ils représentent environ un quart du gain de Hailand sur une commande en ligne. Options à comparer dans l'étude : Hailand les absorbe ; « frais de service » payés par le client ; intégrés au taux de commission. Il faut les **tarifs réels** de Chap Chap Pay et Djomy (Orange Money, MTN, carte) et les premiers vrais paiements.
+- **Commission par catégorie** : la base connaît les 31 catégories et, avec les vraies commandes, le volume vendu par catégorie ; **elle ne connaît pas la marge des vendeurs**. Il faudra la demander aux premiers vendeurs (petit questionnaire) et la comparer aux prix du marché.
+
+**Prochaine étape** : V1 + C2 (étape 2 du plan) — C2 demande l'accord du fondateur pour modifier les fonctions d'argent de la base.
