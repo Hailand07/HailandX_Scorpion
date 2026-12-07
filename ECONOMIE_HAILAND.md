@@ -1,7 +1,7 @@
 # ÉCONOMIE HAILAND — Référentiel économique officiel
 
 > Document **identique dans les trois dépôts** (`Hailand07/HailandX_Scorpion`, `Hailand07/Lynx`, `Hailand07/HailandMap_EMC`). Quand on le modifie dans l'un, on augmente la révision et on le recopie dans les deux autres.
-> **Révision : 1** · **Créé le :** 2026-12-07 · Plan de travail associé : `HAILANDX.md` §104 · Résumé écosystème : `ECOSYSTEME_HAILAND.md` §23.
+> **Révision : 2** · **Créé le :** 2026-12-07 · Plan de travail associé : `HAILANDX.md` §104 · Résumé écosystème : `ECOSYSTEME_HAILAND.md` §23.
 > Légende : ✅ constaté (base ou code) · 📄 principe adopté par le fondateur (audit ChatGPT du 2026-12-06, plan validé le 2026-12-07) · ⚠️ à vérifier · 💡 proposé · 🟡 **décision du fondateur attendue**.
 
 Ce document est la **Phase 0** du plan : le socle économique de Hailand, posé **avant** de développer la Console économique. Il dit comment l'argent circule, ce qui revient à qui, et ce qui reste à décider. Les chapitres E1 à E12 reprennent la liste du « référentiel économique » proposée par ChatGPT (§XVII de son audit).
@@ -69,21 +69,21 @@ Ce document est la **Phase 0** du plan : le socle économique de Hailand, posé 
 
 - ✅ Aujourd'hui : **8 %** des articles, prélevés à la remise du colis ; aucune commission sur une commande annulée.
 - 📄 Règle : ne jamais fixer une commission « au hasard » (on perd de l'argent ou on décourage les vendeurs).
-- 🟡 **À décider** : 8 % est-il provisoire ou définitif ? Taux différent par catégorie de produits ? Commission réduite avec un abonnement (plan d'affaires) — à quel moment ?
+- ✅ **Décidé (fondateur, 2026-12-07)** : 8 % est **provisoire** ; on passera à un **taux par catégorie de produits** (taux à étudier avec les marges réelles de chaque catégorie) ; **abonnement plus tard**.
 
 ## E5. Tarification des livraisons
 
 - ✅ Aujourd'hui : **4 500 GNF + 1 500 GNF/km**, minimum **6 000 GNF**, un frais par boutique, affiché avant la commande ; zone de livraison et créneau réglables (Console → Paramètres).
 - 📄 Ne pas fixer les prix en regardant seulement les concurrents : partir des coûts (distance, durée, circulation, carburant ou électricité, rémunération du livreur, disponibilité des livreurs, difficulté d'accès, coût des échecs).
 - 📄💡 Aller vers une **tarification par zone** (deux trajets de 2 km n'ont pas le même coût), en gardant des prix compréhensibles pour le client. **HailandMap et le dernier kilomètre (lots T1, DK1 à DK3)** fourniront les vraies durées et difficultés d'accès.
-- 🟡 **À décider** : passage à la tarification par zone, et sur quelles zones.
+- ⏳ **Décidé (fondateur, 2026-12-07)** : la tarification par zone est **à étudier réellement** avant toute décision (durées, accès, échecs, coûts réels relevés par les trajets T1 / DK1 et les dépenses C3).
 
 ## E6. Rémunération des livreurs
 
 - ✅ Aujourd'hui : le livreur reçoit **90 %** des frais de livraison ; il garde son gain sur les espèces encaissées ; indemnité en cas d'annulation tardive ; plafond d'espèces 15 M GNF.
 - 📄 Pour chaque livreur, suivre : missions proposées, acceptées, terminées, échouées ; rémunération ; distance ; temps moyen par livraison ; incidents ; espèces encaissées et reversées (lot C6).
 - 📄 **Coût réel de la Flotte** même quand le fondateur livre lui-même : véhicule, énergie (carburant ou électricité), entretien, réparations, assurance et formalités, **usure et remplacement du véhicule**, et **la valeur de son propre travail**. Sans cela, on croit les livraisons plus rentables qu'elles ne le sont.
-- 🟡 **À décider** : garder 90 % (Hailand gagne surtout sur la commission) ou revoir le partage.
+- ✅ **Décidé (fondateur, 2026-12-07)** : on **garde 90 %** ; le fondateur peut le changer quand il veut (Console → Paramètres).
 
 ## E7. Gestion de l'argent des vendeurs (et des livreurs)
 
@@ -122,7 +122,7 @@ Indicateurs complémentaires par pôle : Commerce (C5), Flotte et logistique (C6
 - 📄 **Rapprochement quotidien** : commandes enregistrées · paiements reçus · sommes réellement versées par le prestataire · sommes dues · versements faits · remboursements. Tout écart est expliqué (exemple : 10 M encaissés en base, 9,7 M reversés → retrouver les 300 000).
 - 📄 Besoin en fonds de roulement : les dates d'entrée et de sortie d'argent ne coïncident pas ; une entreprise rentable peut manquer d'argent.
 - ✅ Existe déjà : règle de partage des gains du plan d'affaires (réserve, 50 % investisseurs, 40 % croissance, 10 % fondateur).
-- 🟡 **À décider** : montant cible de la réserve (combien de mois de charges fixes).
+- ✅ **Décidé (choix laissé à Claude par le fondateur, 2026-12-07)** : **réserve cible = 3 mois de charges fixes** en phase 1 (≈ 2,55 M GNF avec les ≈ 850 000 GNF/mois du plan d'affaires ; recalculée chaque mois à partir du registre des dépenses, lot C3), portée à **6 mois** avant la phase 3 (expansion). Alimentée **en premier** par le résultat de Hailand du mois, avant le partage des gains ; jamais avec l'argent des vendeurs ou des livreurs. Raison : charges fixes encore faibles, mais aucune autre protection contre un remboursement important, un retard de prestataire ou un mois creux.
 
 ## E12. Contrôle interne, juridique et fiscal
 
@@ -130,7 +130,7 @@ Indicateurs complémentaires par pôle : Commerce (C5), Flotte et logistique (C6
 - 📄 Droits limités : un livreur ne modifie pas les commissions ; un vendeur ne modifie pas ses versements ; un administrateur technique n'a pas automatiquement tous les pouvoirs financiers (**rôle « finance »** dans la Console, lot C8).
 - 📄 Obligations à organiser tôt : immatriculation (RCCM), contrats vendeurs, conditions des livreurs, CGU, conditions de vente, règles de remboursement et d'annulation, facturation, comptabilité, déclarations fiscales, paiements et données personnelles.
 - ⚠️ **À faire valider par un professionnel en Guinée** : le régime fiscal et comptable, et surtout **la garde de l'argent des clients et des vendeurs** (séquestre, reversements) et les conditions des prestataires de paiement. Hailand ne doit pas improviser sur ce point.
-- 🟡 **À décider** : qui reçoit le rôle « finance » ; validation à deux personnes dès maintenant ou plus tard.
+- ✅ **Décidé (fondateur, 2026-12-07)** : le **rôle « finance »** est attribué **au fondateur et à son associé** (compte administrateur existant depuis le 2026-10-08, reconnu par son numéro). Ils peuvent donc se contrôler l'un l'autre : un versement préparé par l'un est approuvé par l'autre (lot C8).
 
 ---
 
@@ -166,19 +166,22 @@ La diversification ne commence que lorsque l'activité principale a des fondatio
 - Indicateurs vendeur : ventes, commandes annulées, délai de préparation, taux de rupture, commission générée.
 - Au lancement : **un petit réseau de vendeurs sérieux** (respect des commandes, préparation rapide, stock tenu, bonne communication, conditions respectées).
 
-## Décisions du fondateur attendues (Phase 0) 🟡
+## Décisions du fondateur (Phase 0)
 
-| # | Décision | Chapitre |
-|---|---|---|
-| 1 | Commission 8 % : provisoire ou définitive ; par catégorie ; abonnement | E4 |
-| 2 | Part du livreur 90 % : garder ou revoir | E6 |
-| 3 | Tarification par zone : oui / non, quelles zones | E5 |
-| 4 | Qui paie les frais de paiement (Hailand, client, vendeur) | E3, E8 |
-| 5 | Montant cible de la réserve | E11 |
-| 6 | Rôle « finance » dans la Console, validation à deux | E12 |
+| # | Décision | Réponse (2026-12-07) | Chapitre |
+|---|---|---|---|
+| 1 | Commission | ✅ 8 % **provisoire** ; **taux par catégorie** à venir ; abonnement plus tard | E4 |
+| 2 | Part du livreur | ✅ **90 % gardé**, modifiable à tout moment par le fondateur | E6 |
+| 3 | Tarification par zone | ⏳ **à étudier réellement** (données de trajets et de dépenses) | E5 |
+| 4 | Frais de paiement : qui les paie | ⏳ **à étudier** (frais réels Chap Chap Pay / Djomy, lot C1) | E3, E8 |
+| 5 | Réserve de sécurité | ✅ 3 mois de charges fixes (phase 1), 6 mois avant l'expansion — choix de Claude | E11 |
+| 6 | Rôle « finance » | ✅ le fondateur et son associé ; validation croisée des versements | E12 |
+
+**Études à mener** (dans C1, C3, C6) : taux de commission par catégorie, tarification par zone, prise en charge des frais de paiement.
 
 ## Journal
 
 | Date | Révision | Changement |
 |---|---|---|
 | 2026-12-07 | 1 | Création : référentiel économique en 12 chapitres (audit ChatGPT adopté par le fondateur), état réel des réglages lu dans la base, décisions attendues. |
+| 2026-12-07 | 2 | Décisions du fondateur : commission provisoire puis par catégorie, abonnement plus tard ; part du livreur 90 % gardée ; tarification par zone et frais de paiement à étudier ; réserve de 3 mois de charges fixes (6 avant l'expansion) ; rôle « finance » au fondateur et à son associé. |

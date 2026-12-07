@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.9 : décisions de la Phase 0 (commission provisoire puis par catégorie, livreur 90 %, zone et frais de paiement à étudier, réserve 3 mois, rôle « finance » au fondateur et à l'associé) ; `ECONOMIE_HAILAND.md` révision 2. |
 | 2026-12-07 | §104 : plan de travail validé — Économie (`ECONOMIE_HAILAND.md`, Phase 0), Console « centre de commandement » (C1–C12 : chiffres justes, dépenses, trésorerie, 6 pôles, dossier de chaque acteur, carte en direct, historique des trajets), HailandX Vendeur (V1–V7), trajets et dernier kilomètre (T1, DK1–DK3), sécurité (S1) ; ordre de travail et décisions du fondateur (trajets gardés pour toujours, domiciles visibles par les opérateurs). |
 | 2026-12-07 | §103.28 : nettoyage de toute l'activité de test (commandes, colis, paiements, écritures, notifications, litiges, avis) avec copie de secours `sauvegarde_20261206`, stock rendu, portefeuilles et espèces à zéro (accord du fondateur). |
 | 2026-12-06 | §103.26 et §103.27 abandonnés : le fondateur garde la carte Hailand Nuit actuelle ; laboratoire et modifications du style retirés de la branche (jamais en production). |
@@ -2664,4 +2665,7 @@ secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule tran
 | 5 | **C4 → C12** (6 pôles, dossiers, carte en direct, historique des trajets) + **DK2, DK3** |
 | 6 | **S1**, puis **V6 / V7** et tests de la Console |
 
-**Prochaine étape** : Phase 0 (décisions du fondateur sur `ECONOMIE_HAILAND.md`) et C1 (audit du grand livre, lecture seule).
+### 104.9 Décisions de la Phase 0 (fondateur, 2026-12-07)
+Commission 8 % **provisoire**, puis **taux par catégorie** ; abonnement plus tard · part du livreur **90 % gardée** (modifiable à tout moment) · tarification par zone et frais de paiement **à étudier réellement** · réserve de sécurité : **3 mois de charges fixes** (6 avant l'expansion), choix laissé à Claude · **rôle « finance » : le fondateur et son associé** (compte administrateur existant), validation croisée des versements (C8). Détail : `ECONOMIE_HAILAND.md` révision 2.
+
+**Prochaine étape** : C1 (audit du grand livre et des frais de paiement, lecture seule), qui nourrit aussi les études de commission par catégorie et de frais de paiement.
