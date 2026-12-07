@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 71** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 72** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -598,3 +598,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-07 | 69 | `2026-12-25_produit_en_une_operation.sql` **appliquée en production** (accord du fondateur) : fonctions `fn_produit_publier` et `fn_produit_modifier` (HailandX Vendeur publie ou modifie un produit — `catalog_products`, `offers`, `offer_variants` — en une seule opération, avec les droits du vendeur). Aucune table ni colonne changée. |
 | 2026-12-07 | 70 | `2026-12-26_vendeur_prevenu.sql` **appliquée en production** (accord du fondateur) : le déclencheur `notify_parcel_events` ajoute deux notifications à la boutique (livreur qui arrive, colis retiré). Aucune table ni colonne changée. |
 | 2026-12-07 | 71 | `2026-12-27_direction.sql` **appliquée en production** (accord du fondateur) : fonctions de lecture `fn_console_direction` (les 5 questions et les indicateurs d'une période) et `fn_console_detail` (opérations derrière un chiffre), équipe seulement. Aucune table changée. |
+| 2026-12-07 | 72 | `2026-12-28_poles.sql` **appliquée en production** (accord du fondateur) : fonctions de lecture `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (pôles de la Console), équipe seulement. Aucune table changée. |

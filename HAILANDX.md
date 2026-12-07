@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.20 : lots C5–C7 (Console) — pôles Commerce (boutiques, produits, catégories), Flotte et logistique (livreurs, rentabilité par quartier), Croissance (CAC, LTV, sources) ; `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (migration appliquée). |
 | 2026-12-07 | §104.19 : lot C4 (Console) — page Direction : les 5 questions, les 12 indicateurs, 5 périodes comparées à la précédente, détail de chaque chiffre, alertes ; `fn_console_direction`, `fn_console_detail` (migration appliquée). |
 | 2026-12-07 | §104.18 : lot V5 (Vendeur) — boutique prévenue quand un livreur accepte (« Un livreur arrive ») et retire le colis (migration appliquée) ; même règle d'actualisation sur tous les écrans (retour sur l'écran, réseau, 15 s, rien écran caché) ; pastille limitée aux colis réellement à préparer. Chantier Vendeur V1–V5 fait. |
 | 2026-12-07 | §104.17 : lot V4 (Vendeur) — « Où j'en suis » dans l'ouverture (ce qui bloque, à faire, côté Hailand), onglet Boutique en 4 groupes avec Argent, relevé de l'argent sur 7/30/90 jours avec la règle des 48 h, qualité de service dans les statistiques. |
@@ -2787,4 +2788,12 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Base** : `fn_console_direction(début, fin)` (tous les calculs dans la base, définitions en tête de la migration), `fn_console_detail(quoi, début, fin)` ; équipe seulement. `BASE_DE_DONNEES.md` révision 71.
 - Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/direction.test.ts`) ; capture avec données simulées.
 
-**Prochaine étape** : C5 (pôle Commerce).
+### 104.20 Lots C5, C6, C7 — pôles Commerce, Flotte et logistique, Croissance (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-28_poles.sql` appliquée en production (accord du fondateur)
+- **Période commune** à Direction, Commerce, Logistique et Croissance (`components/Periode.tsx` : Aujourd'hui / semaine / mois / année / au choix, comparaison à la période précédente).
+- **Commerce** (`/commerce`) : volume des ventes, colis, commandes, commission, boutiques inscrites / ouvertes / actives, litiges ; 10 produits les plus vendus ; ventes par catégorie ; **chaque boutique** : ventes, colis, annulations (dont par la boutique), délai moyen de préparation, litiges, produits actifs, ruptures, commission.
+- **Flotte et logistique** (`/logistique`) : missions proposées / acceptées / remises / échouées, incidents par type, livraison facturée, part des livreurs, marge de livraison, dépenses de transport (charges + usure), distance, durée moyenne ; **chaque livreur** (missions, gains, distance, durée, espèces encaissées / reversées / en main) ; **rentabilité par quartier** (livraisons, frais moyens, distance, durée, marge).
+- **Croissance** (`/croissance`) : nouveaux clients, clients actifs et récurrents, commandes par client, coût du marketing, **CAC**, **LTV** (marge Hailand par client depuis le début), campagnes (dépenses marketing), commandes et liens partagés par source (application, WhatsApp, TikTok, Facebook, autre).
+- **Base** : `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (début, fin) — lecture seule, équipe seulement. `BASE_DE_DONNEES.md` révision 72.
+- Vérifié : `npm run lint`, **625 tests** ✅ (dont `supabase/tests/poles.test.ts`).
+
+**Prochaine étape** : C9 (prévisions).

@@ -25,6 +25,9 @@ export function useConsole(): Ctx {
 const NAV: { href: string; label: string; icon: keyof typeof ICONS; badge?: (o: Overview) => number }[] = [
   { href: '/', label: 'Vue d’ensemble', icon: 'home' },
   { href: '/direction', label: 'Direction', icon: 'chart' },
+  { href: '/commerce', label: 'Commerce', icon: 'tag' },
+  { href: '/logistique', label: 'Flotte et logistique', icon: 'truck' },
+  { href: '/croissance', label: 'Croissance', icon: 'mega' },
   { href: '/notifications', label: 'Notifications', icon: 'bell' },
   { href: '/confirmations', label: 'Commandes à confirmer', icon: 'phone' },
   { href: '/sms', label: 'SMS', icon: 'send' },

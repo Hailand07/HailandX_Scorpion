@@ -3,13 +3,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatGnf } from '@hailandx/commerce';
 import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
-import { alertes, periode, variation, type Choix, type Direction } from '@/lib/direction';
+import { alertes, variation, type Direction } from '@/lib/direction';
+import { usePeriode } from '@/components/Periode';
 
 type Quoi = 'revenus' | 'depenses' | 'commandes' | 'livraisons' | 'clients';
 interface Ligne { at: string; libelle: string; montant_gnf: number; ref: string }
 const TITRE_DETAIL: Record<Quoi, string> = { revenus: 'Ce que Hailand a généré (grand livre)', depenses: 'Dépenses et investissements', commandes: 'Commandes de la période', livraisons: 'Livraisons de la période (part du livreur)', clients: 'Clients actifs' };
 const KIND: Record<string, string> = { commission: 'Commission', marge_livraison: 'Marge de livraison', frais_paiement: 'Frais de paiement', frais_paiement_ajustement: 'Frais de paiement (ajustement)', frais_paiement_annulation: 'Frais retenus à l’acheteur', annulation_commission: 'Commission annulée', remboursement_partiel_commission: 'Commission remboursée', indemnite_livreur: 'Indemnité livreur', frais_retour: 'Frais de retour' };
-const champ = 'h-10 rounded-[12px] border border-line bg-card px-3 text-[13.5px] font-semibold outline-none focus:border-blue';
 
 /**
  * Direction (lot C4, `HAILANDX.md` §104.4) : les 5 questions — combien Hailand a généré, dépensé, doit, possède, gagne-t-elle ou
@@ -18,9 +18,7 @@ const champ = 'h-10 rounded-[12px] border border-line bg-card px-3 text-[13.5px]
  */
 export default function DirectionPage() {
   const { sb } = useConsole();
-  const [choix, setChoix] = useState<Choix>('mois');
-  const [du, setDu] = useState(''); const [au, setAu] = useState('');
-  const p = periode(choix, new Date(), du || undefined, au || undefined);
+  const { p, selecteur } = usePeriode('mois');
   const [d, setD] = useState<Direction | null>(null);
   const [avant, setAvant] = useState<Direction | null>(null);
   const [ecarts, setEcarts] = useState(0);
@@ -55,12 +53,7 @@ export default function DirectionPage() {
   return (
     <>
       <PageHead title="Direction" sub={`${p.libelle} · comparé à ${p.comparaison}`} />
-      <div role="tablist" aria-label="Période" className="flex flex-wrap items-center gap-2">
-        {([['jour', 'Aujourd’hui'], ['semaine', 'Cette semaine'], ['mois', 'Ce mois'], ['annee', 'Cette année'], ['perso', 'Période…']] as const).map(([id, l]) => (
-          <button key={id} type="button" role="tab" aria-selected={choix === id} onClick={() => setChoix(id)} className={`h-10 rounded-full px-4 text-[13.5px] font-extrabold ${choix === id ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{l}</button>
-        ))}
-        {choix === 'perso' && <><input type="date" value={du} onChange={(e) => setDu(e.target.value)} aria-label="Du" className={champ} /><input type="date" value={au} onChange={(e) => setAu(e.target.value)} aria-label="Au" className={champ} /></>}
-      </div>
+      {selecteur}
       {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres n’ont pas pu être lus. <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
 
       <section aria-label="Les 5 questions" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
