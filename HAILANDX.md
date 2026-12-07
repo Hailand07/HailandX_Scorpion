@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §103.28 : nettoyage de toute l'activité de test (commandes, colis, paiements, écritures, notifications, litiges, avis) avec copie de secours `sauvegarde_20261206`, stock rendu, portefeuilles et espèces à zéro (accord du fondateur). |
 | 2026-12-06 | §103.26 et §103.27 abandonnés : le fondateur garde la carte Hailand Nuit actuelle ; laboratoire et modifications du style retirés de la branche (jamais en production). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
@@ -2562,3 +2563,18 @@ Modifications du style `packages/ui/src/carteNuit.ts` (Flotte et suivi du client
 - **Routes** : lueur bleue sous les grands axes, **circulation animée** (tirets qui avancent, ~8 images/s, arrêtée quand l'écran
   est caché) dans Flotte (`FlotteMap.tsx`) ; immobile sur HailandX.
 - **Rivage** : un liseré bleu dessine la côte.
+
+### 103.28 Nettoyage de l'activité de test (2026-12-07) — ✅ fait (accord du fondateur)
+Demande : « nettoyer toute l'activité actuelle dans les boutiques et sur Flotte, reprendre les tests proprement ». Choix : copie de
+secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule transaction sur la base de production :
+- **Copie de secours** : schéma `sauvegarde_20261206` (accès retiré à `anon` / `authenticated`), copie de orders, order_items,
+  parcels, delivery_events, payments, ledger_entries, sms_outbox, notifications, disputes, dispute_messages, retours, reviews,
+  review_reports, promo_uses, payout_requests, wallets, wallet_movements, shop_scores, couriers, offer_variants.
+- **Stock rendu** : quantités des articles des colis non annulés ajoutées à `offer_variants.stock` (667 → 715). Limite : une
+  annulation du vendeur sans remise en stock n'est pas compensée.
+- **Effacé** : 66 commandes, 68 colis, 240 événements de livraison, 20 paiements, 124 écritures, 229 SMS, 880 notifications,
+  5 litiges, 7 avis, 3 usages de codes promo, 1 demande de retrait, 30 mouvements de portefeuille.
+- **Remis à zéro** : soldes des portefeuilles, espèces du livreur (1 877 000 GNF), notes des boutiques (`fn_refresh_shop_score`).
+- **Gardé** : boutiques, produits, offres, comptes, livreur, adresses, `deliveries`, `console_journal`, `product_questions`,
+  `share_links`. Les photos du stockage (preuves, litiges) restent mais ne sont plus référencées.
+- Contrôle après coup ✅ : 0 commande, 0 colis, 0 paiement, 0 écriture, soldes et espèces à 0, copie de 66 commandes présente.
