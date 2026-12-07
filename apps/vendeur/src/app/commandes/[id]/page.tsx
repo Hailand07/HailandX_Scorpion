@@ -7,7 +7,7 @@ import QRCode from 'qrcode';
 import { CANCEL_REASONS, formatGnf, type ParcelStatus, sellerNet } from '@hailandx/commerce';
 import { BackHeader, browserClient, DisputeThread, errText, etatDe, LitigePreuves, Icon, mediaUrl, Notice, ProofPhoto, Screen } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
-import { orderCode, payLabel, statusPill } from '@/lib/orders';
+import { orderCode, payLabel, statusPill, suivi } from '@/lib/orders';
 import { Chargement } from '@hailandx/ui';
 
 interface Detail {
@@ -18,8 +18,6 @@ interface Detail {
   events: { kind: string; at: string }[];
 }
 
-/** Étapes affichées au vendeur, dans l'ordre ; chacune est cochée quand l'événement correspondant existe. */
-const STEPS: [string, string][] = [['cree', 'Commandée'], ['prepare', 'Colis prêt — QR affiché'], ['accepte', 'Livreur Hailand en route vers vous'], ['retire', 'Retiré par le livreur'], ['remis', 'Remis au client contre son code']];
 const time = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const SOURCE: Record<string, string> = { application: 'HailandX', tiktok: 'TikTok', whatsapp: 'WhatsApp', facebook: 'Facebook', autre: 'un lien partagé' };
 
@@ -143,15 +141,17 @@ function Order({ id }: { id: string }) {
       <section aria-label="Suivi" className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-card p-4">
         <h2 className="text-[14px] font-extrabold">Suivi</h2>
         <ol className="flex flex-col gap-2.5">
-          {STEPS.map(([kind, label]) => {
-            const at = done.get(kind);
-            return (
-              <li key={kind} className={`flex items-center gap-2.5 text-[13px] ${at ? 'font-extrabold' : 'font-semibold text-muted'}`}>
-                <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full border-2 ${at ? 'border-ok bg-ok' : 'border-line bg-card'}`} />
-                <span className="flex-1">{label}</span>{at && <span className="text-[12px] font-bold text-muted">{time(at)}</span>}
+          {/* Lot V2 (§104.5) : le suivi en 8 étapes, de la commande reçue à la remise ; l'étape en cours est mise en avant. */}
+          {(() => {
+            const etapes = d.status === 'annule' ? [] : suivi({ status: d.status, payment_method: d.payment_method, payment_status: d.payment_status, confirmation: aConfirmer ? 'a_confirmer' : null, events: d.events });
+            const courante = etapes.findIndex((e) => !e.fait);
+            return etapes.map((e, i) => (
+              <li key={e.cle} className={`flex items-start gap-2.5 text-[13px] ${e.fait ? 'font-extrabold' : i === courante ? 'font-extrabold text-blue-ink' : 'font-semibold text-muted'}`}>
+                <span aria-hidden="true" className={`mt-[3px] h-3 w-3 shrink-0 rounded-full border-2 ${e.fait ? 'border-ok bg-ok' : i === courante ? 'border-blue bg-card' : 'border-line bg-card'}`} />
+                <span className="flex flex-1 flex-col">{e.texte}{e.note && <span className="text-[12px] font-semibold text-muted">{e.note}</span>}</span>{e.at && <span className="text-[12px] font-bold text-muted">{time(e.at)}</span>}
               </li>
-            );
-          })}
+            ));
+          })()}
           {done.get('annule') && <li className="flex items-center gap-2.5 text-[13px] font-extrabold text-danger"><span aria-hidden="true" className="h-3 w-3 rounded-full bg-danger" /><span className="flex-1">Annulée</span><span className="text-[12px] font-bold">{time(done.get('annule')!)}</span></li>}
         </ol>
       </section>

@@ -48,7 +48,8 @@ export type SellerTab = 'preparer' | 'route' | 'terminees' | 'problemes';
 
 /** Onglet d'un colis côté vendeur : tant que le livreur ne l'a pas retiré, il est « à préparer » (le vendeur le détient encore). */
 export function sellerTab(status: ParcelStatus): SellerTab {
-  if (status === 'retire') return 'route';
+  // Lot V2 (HAILANDX.md §104.5) : « En livraison » = préparé, mission proposée, livreur en route, colis retiré.
+  if (status === 'retire' || status === 'prepare' || status === 'mission_proposee' || status === 'accepte') return 'route';
   if (status === 'remis' || status === 'annule') return 'terminees';
   if (status === 'litige') return 'problemes';
   return 'preparer';

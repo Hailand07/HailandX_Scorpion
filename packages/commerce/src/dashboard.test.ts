@@ -28,10 +28,10 @@ describe('ventes du vendeur', () => {
 });
 
 describe('colis du vendeur', () => {
-  it('reste « à préparer » tant que le livreur ne l’a pas retiré', () => {
+  it('« à préparer » tant que le colis n’est pas prêt, puis « en livraison » (lot V2)', () => {
     expect(sellerTab('attente_vendeur')).toBe('preparer');
-    expect(sellerTab('mission_proposee')).toBe('preparer');
-    expect(sellerTab('accepte')).toBe('preparer');
+    expect(sellerTab('mission_proposee')).toBe('route');
+    expect(sellerTab('accepte')).toBe('route');
     expect(sellerTab('retire')).toBe('route');
     expect(sellerTab('remis')).toBe('terminees');
     expect(sellerTab('annule')).toBe('terminees');
