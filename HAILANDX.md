@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.18 : lot V5 (Vendeur) — boutique prévenue quand un livreur accepte (« Un livreur arrive ») et retire le colis (migration appliquée) ; même règle d'actualisation sur tous les écrans (retour sur l'écran, réseau, 15 s, rien écran caché) ; pastille limitée aux colis réellement à préparer. Chantier Vendeur V1–V5 fait. |
 | 2026-12-07 | §104.17 : lot V4 (Vendeur) — « Où j'en suis » dans l'ouverture (ce qui bloque, à faire, côté Hailand), onglet Boutique en 4 groupes avec Argent, relevé de l'argent sur 7/30/90 jours avec la règle des 48 h, qualité de service dans les statistiques. |
 | 2026-12-07 | §104.16 : lot V3 (Vendeur) — publier / modifier un produit en une seule opération (`fn_produit_publier`, `fn_produit_modifier`, migration appliquée), états en stock / stock faible / rupture / masqué avec filtres, alerte « presque épuisés » sur l'accueil, bilan détaillé des modifications groupées. |
 | 2026-12-07 | §104.15 : lot V2 (Vendeur) — accueil en 5 blocs avec « À traiter maintenant » (commandes bloquées séparées), « En livraison » dès que le colis est prêt, commandes triées par urgence avec les bloquées à part et l'heure de réception, recherche dans tout l'historique, suivi en 8 étapes dans la fiche. |
@@ -2769,4 +2770,11 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Statistiques** : section **« Qualité de service »** — commandes reçues et remises, panier moyen, délai moyen de préparation (conseil sous 1 h), taux d'annulation (dont par la boutique) ; une lecture ratée est signalée.
 - Vérifié : `npm run lint`, tests ✅ ; captures (ouverture en vérification, onglet Boutique, relevé, qualité). Aucune migration.
 
-**Prochaine étape** : V5 (vendeur prévenu quand un livreur accepte ou retire le colis ; même règle d'actualisation partout).
+### 104.18 Lot V5 — vendeur prévenu, actualisation uniforme (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-26_vendeur_prevenu.sql` appliquée en production (accord du fondateur)
+- **Vendeur prévenu** (`notify_parcel_events`, reprise à l'identique — empreinte vérifiée avant — plus deux notifications) : « **Un livreur arrive · HX-…** — <prénom> vient retirer le colis : gardez-le prêt et montrez le QR. » quand un livreur accepte ; « **Colis retiré · HX-…** — En route vers le client. » au retrait. Notification dans l'application seulement (pas de SMS). Avant : seul le client était prévenu.
+- **Une seule règle d'actualisation** (`apps/vendeur/src/lib/actualisation.ts`, `useActualisation`) : tout de suite à l'ouverture, **dès le retour sur l'écran**, au retour du réseau, puis toutes les 15 s tant que l'écran est visible ; **rien quand l'écran est caché**. Appliquée à l'accueil, à la liste et à la fiche des commandes, et à la pastille de la barre du bas (60 s). Avant : 10 s, 15 s, 30 s ou 60 s selon l'écran, même écran caché.
+- **Pastille « Commandes »** de la barre du bas : ne compte plus que les colis réellement à préparer (cohérente avec V2).
+- Vérifié : `npm run lint`, **616 tests** ✅ (dont `supabase/tests/vendeurPrevenu.test.ts`). `BASE_DE_DONNEES.md` révision 70.
+- **Chantier Vendeur V1 → V5 terminé** côté code ; restent V6 (tests de bout en bout sur téléphone) et V7 (mise en production), après le chantier Console.
+
+**Prochaine étape** : étape 5 du plan — C4 (tableau de bord des 5 questions), puis C5 → C12, DK2, DK3.

@@ -134,6 +134,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-23_trajets_dernier_km.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-24_comptabilite.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-25_produit_en_une_operation.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-26_vendeur_prevenu.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

@@ -11,6 +11,7 @@ import { btn, EtatLecture } from './ui';
 import { useSuiviLecture } from '@/lib/lecture';
 import { blocage, etape, type CommandeVendeur } from '@/lib/orders';
 import { etatProduit, stockTotal } from '@/lib/stock';
+import { useActualisation } from '@/lib/actualisation';
 
 interface Review { rating: number; comment: string | null; created_at: string }
 interface OfferStock { id: string; active: boolean; photo_paths: string[] | null; compare_at_gnf: number | null; offer_variants: { stock: number }[] | null; catalog_products: { name: string } | null }
@@ -66,7 +67,7 @@ export function Dashboard({ shop }: { shop: MyShop }) {
     });
   }, [shop.id]);
 
-  useEffect(() => { void load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, [load]);
+  useActualisation(load); // lot V5 : même règle partout (retour sur l'écran, réseau, 15 s)
 
   const stats = d ? periodStats(d.series, DAYS[period]) : null;
   const last7 = d ? d.series.slice(-7) : [];

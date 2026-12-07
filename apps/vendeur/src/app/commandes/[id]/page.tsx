@@ -9,6 +9,7 @@ import { BackHeader, browserClient, DisputeThread, errText, etatDe, LitigePreuve
 import { SellerGate } from '@/components/SellerGate';
 import { orderCode, payLabel, statusPill, suivi } from '@/lib/orders';
 import { Chargement } from '@hailandx/ui';
+import { useActualisation } from '@/lib/actualisation';
 
 interface Detail {
   id: string; status: ParcelStatus; created_at: string; subtotal_gnf: number; discount_gnf: number; promo_code: string | null; delivery_fee_gnf: number; commission_bps: number;
@@ -51,7 +52,7 @@ function Order({ id }: { id: string }) {
     // Appel de confirmation Hailand (§70) : lu à part, la fiche reste entière si la base n'a pas encore la colonne.
     setAConfirmer(((c.data as { orders: { confirmation?: string } | null } | null)?.orders?.confirmation) === 'a_confirmer');
   }, [sb, id]);
-  useEffect(() => { void load(); const t = setInterval(load, 15_000); return () => clearInterval(t); }, [load]);
+  useActualisation(load); // lot V5 : même règle partout (retour sur l'écran, réseau, 15 s)
 
   async function showQr() {
     const r = await sb!.rpc('fn_parcel_qr', { p_parcel: id });

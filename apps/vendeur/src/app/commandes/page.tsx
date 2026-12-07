@@ -8,6 +8,7 @@ import { browserClient, Chips, Icon, Screen } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
 import { blocage, etape, orderCode, parUrgence, payLabel, statusPill } from '@/lib/orders';
 import { Chargement } from '@hailandx/ui';
+import { useActualisation } from '@/lib/actualisation';
 
 interface Parcel { id: string; status: ParcelStatus; subtotal_gnf: number; discount_gnf: number; created_at: string; orders: { payment_method: string; payment_status: string; confirmation?: string | null; delivery_date?: string | null } | null; order_items: { id: string; name_snapshot: string; quantity: number }[] }
 const COLS = 'id,status,subtotal_gnf,discount_gnf,created_at,orders(payment_method,payment_status,confirmation,delivery_date),order_items(id,name_snapshot,quantity)';
@@ -38,7 +39,7 @@ function Orders({ shopId }: { shopId: string }) {
   }, [sb, shopId, noter]);
   const [debut, setDebut] = useState<string | null>(null);
   useEffect(() => { sb?.rpc('fn_delivery_window').then(({ data, error }) => { if (!error && data) setDebut((data as DeliveryWindow).debut); }); }, [sb]);
-  useEffect(() => { void load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
+  useActualisation(load); // lot V5 : même règle partout (retour sur l'écran, réseau, 15 s)
 
   // Lot V2 : la recherche va au-delà des 200 dernières commandes (numéro HX ou nom de produit, cherchés dans la base).
   const [trouvees, setTrouvees] = useState<Parcel[] | null>(null);
