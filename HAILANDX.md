@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.19 : lot C4 (Console) — page Direction : les 5 questions, les 12 indicateurs, 5 périodes comparées à la précédente, détail de chaque chiffre, alertes ; `fn_console_direction`, `fn_console_detail` (migration appliquée). |
 | 2026-12-07 | §104.18 : lot V5 (Vendeur) — boutique prévenue quand un livreur accepte (« Un livreur arrive ») et retire le colis (migration appliquée) ; même règle d'actualisation sur tous les écrans (retour sur l'écran, réseau, 15 s, rien écran caché) ; pastille limitée aux colis réellement à préparer. Chantier Vendeur V1–V5 fait. |
 | 2026-12-07 | §104.17 : lot V4 (Vendeur) — « Où j'en suis » dans l'ouverture (ce qui bloque, à faire, côté Hailand), onglet Boutique en 4 groupes avec Argent, relevé de l'argent sur 7/30/90 jours avec la règle des 48 h, qualité de service dans les statistiques. |
 | 2026-12-07 | §104.16 : lot V3 (Vendeur) — publier / modifier un produit en une seule opération (`fn_produit_publier`, `fn_produit_modifier`, migration appliquée), états en stock / stock faible / rupture / masqué avec filtres, alerte « presque épuisés » sur l'accueil, bilan détaillé des modifications groupées. |
@@ -2777,4 +2778,13 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - Vérifié : `npm run lint`, **616 tests** ✅ (dont `supabase/tests/vendeurPrevenu.test.ts`). `BASE_DE_DONNEES.md` révision 70.
 - **Chantier Vendeur V1 → V5 terminé** côté code ; restent V6 (tests de bout en bout sur téléphone) et V7 (mise en production), après le chantier Console.
 
-**Prochaine étape** : étape 5 du plan — C4 (tableau de bord des 5 questions), puis C5 → C12, DK2, DK3.
+### 104.19 Lot C4 — Direction : les 5 questions et les 12 indicateurs (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-27_direction.sql` appliquée en production (accord du fondateur)
+- **Console → Direction** (nouvelle page en tête du menu, `apps/console/src/app/direction/page.tsx`, `lib/direction.ts` testé) : périodes **Aujourd'hui / Cette semaine / Ce mois / Cette année / Période au choix**, chaque chiffre **comparé à la période précédente** (variation en %).
+- **Les 5 questions** : 1. généré (commission + marge de livraison) ; 2. dépensé (charges fixes + variables + **usure des investissements** + frais de paiement) ; 3. dû aux autres (vendeurs, livreurs, clients, séquestre) ; 4. possédé réellement (argent libre) ; 5. **gagne ou perd** (résultat, en vert ou en rouge).
+- **Les 12 indicateurs** (ECONOMIE_HAILAND.md E9) : chiffre d'affaires, dépenses, résultat net, trésorerie, à recevoir (espèces chez les livreurs), dettes, volume des ventes, marge par commande, coût d'une livraison, coût d'un client (CAC), clients actifs, seuil de rentabilité (colis par mois et par jour).
+- **Chaque chiffre s'ouvre** sur les opérations qui le composent (`fn_console_detail` : revenus du grand livre, dépenses, commandes, livraisons, clients) ou mène à la page qui les détaille (Argent, Comptabilité, Livreurs).
+- **Alertes** : argent libre négatif, perte sur la période, réserve non atteinte, frais de paiement au-delà de 25 % de ce qui est généré, annulations au-delà de 15 %, rapprochements à traiter, espèces chez les livreurs.
+- **Base** : `fn_console_direction(début, fin)` (tous les calculs dans la base, définitions en tête de la migration), `fn_console_detail(quoi, début, fin)` ; équipe seulement. `BASE_DE_DONNEES.md` révision 71.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/direction.test.ts`) ; capture avec données simulées.
+
+**Prochaine étape** : C5 (pôle Commerce).
