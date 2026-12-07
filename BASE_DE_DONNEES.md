@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 66** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 67** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -354,6 +354,18 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 **Qui l'écrit** : le livreur, par `fn_releve_emplacement`, dans l'heure qui suit la remise, seulement pour une adresse `appel` ; les agents décident dans **HailandMap → Revue → Relevés Flotte** (`fn_releve_accepter` crée l'adresse du client à la porte et la note dans `address_id` ; `fn_releve_refuser` avec motif ; ✅ migration `2026-12-10_releve_decision.sql` appliquée le 2026-12-01). Lecture : le livreur (ses relevés), les agents et l'équipe (`fn_releves`). Personne n'écrit directement.
 **Modifier à la main** : 🟠 non — passez par HailandMap.
 
+### `trajets_points` — trajets des livreurs en service (0 ligne) 🟠
+**À quoi ça sert** (HailandX §104.6, lot T1, migration `2026-12-23_trajets_dernier_km.sql`) : la trace GPS d'un livreur **pendant son service** — un point toutes les 4 s au plus en mission (8 m parcourus ou 30 s), toutes les 15 s au plus hors mission (25 m ou 2 min). Sert à la Console (historique des trajets d'un livreur par date, carte en direct — lots C11, C12) et au dernier kilomètre (`chemins_dernier_km`). **Gardé pour toujours** (décision du fondateur).
+**Colonnes** : `courier_id`, `parcel_id` (le colis en cours, seulement s'il est confié à ce livreur ; vide hors mission), `phase` (`libre`, `vers_retrait`, `vers_client`), `at` (heure du point sur le téléphone), `lat`, `lng`, `precision_m`, `vitesse_ms`, `cap`, `recu_le`. Un seul point par livreur et par instant (renvoi après une coupure sans doublon).
+**Qui l'écrit** : Flotte seulement, par `fn_trajet_points` (paquets de 500 points au plus, livreurs validés, dates de moins de 7 jours). **Qui la lit** : le livreur ses propres points ; l'équipe tout.
+**Modifier à la main** : 🟠 non. Ne supprimez rien : c'est l'historique des trajets.
+
+### `chemins_dernier_km` — chemins du dernier kilomètre (0 ligne) 🟠
+**À quoi ça sert** (HailandX §104.6, lots DK1 à DK3) : Google et Mapbox s'arrêtent au bout de la route ; ce chemin va **de la fin de la route Mapbox à la porte du client**. Calculé à chaque remise par `fn_dernier_km` à partir des points `vers_client` de `trajets_points` : depuis le point le plus proche de la fin de route dans le dernier passage à moins de 30 m (sinon le plus proche à moins de 80 m) jusqu'à la porte. **Gardé pour toujours.** Flotte collecte, **seul HailandMap certifie** (lot DK2) ; les chemins certifiés compléteront l'itinéraire de la livraison suivante (DK3).
+**Colonnes** : `parcel_id` (un chemin par colis), `courier_id`, `declaration_id` (adresse de livraison de la commande), `building_id` (bâtiment certifié de cette adresse, s'il y en a un), `fin_route_lat`, `fin_route_lng`, `porte_lat`, `porte_lng`, `points` (liste `[lng, lat, heure Unix, précision]`), `nb_points`, `longueur_m`, `precision_moy_m`, `statut` (`a_verifier`, `bord_de_route` = moins de 15 m parcourus, la porte donne sur la route ; `certifie`, `rejete` — décidés dans HailandMap), `note`, `decided_by`, `decided_at`, `created_at`.
+**Qui l'écrit** : le livreur qui vient de remettre le colis, par `fn_dernier_km` (une seule fois par colis). **Qui la lit** : l'équipe et les agents HailandMap.
+**Modifier à la main** : 🟠 non — la décision passera par HailandMap (lot DK2).
+
 ### `settings` — réglages (18 lignes) 🟠
 Réglages modifiables **par le fondateur** dans **Console → Paramètres** (avec un motif, inscrit au journal) :
 | Clé | Valeur actuelle | Sens |
@@ -564,3 +576,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-06 | 64 | `2026-12-20_reversements_livreur.sql` **appliquée en production** (accord du fondateur) : la règle de lecture `ledger_entries` laisse le livreur lire ses lignes `courier_cash` (HailandX §103.22). `2026-12-21_sms_nouvelle_mission.sql` (⏳ à appliquer, accord du fondateur requis) : sorte de SMS `mission`, 3 réglages `sms_mission_*`, déclencheur `parcels_sms_mission` (HailandX §103.23). Aucune donnée modifiée. |
 | 2026-12-06 | 65 | `2026-12-21_sms_nouvelle_mission.sql` **appliquée en production** (accord du fondateur) : sorte de SMS `mission`, réglages `sms_mission_actif` = 1, `sms_mission_rayon_km` = 20, `sms_mission_pause_min` = 10, déclencheur `parcels_sms_mission` en place (HailandX §103.23). |
 | 2026-12-07 | 66 | `2026-12-22_chiffres_justes.sql` **appliquée en production** (accord du fondateur pour toutes les migrations du plan §104) : `ledger_entries` — sortes `marge_livraison`, `frais_paiement`, `frais_paiement_ajustement` ; index `ledger_once` étendu ; `parcel_money_after` sépare commission et marge de livraison ; déclencheur `payments_frais` sur `payments` ; fonctions `fn_console_chiffres`, `fn_console_soldes`. Aucune donnée modifiée (grand livre vide depuis le nettoyage du 2026-12-07). |
+| 2026-12-07 | 67 | `2026-12-23_trajets_dernier_km.sql` (accord du fondateur pour toutes les migrations du plan §104) : nouvelles tables `trajets_points` (trajets des livreurs en service, lot T1) et `chemins_dernier_km` (dernier kilomètre, lot DK1), fonctions `fn_trajet_points`, `fn_dernier_km`, `private.distance_m`. Gardées pour toujours. |

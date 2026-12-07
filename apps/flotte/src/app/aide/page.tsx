@@ -39,6 +39,8 @@ const SECTIONS: { titre: string; questions: [string, string][] }[] = [
     questions: [
       ['La carte ou le GPS ne marche pas', 'Autorisez la localisation pour Flotte dans les réglages du téléphone et gardez l’application ouverte pendant la course. Sans carte, les adresses, les boutons d’appel et Google Maps restent disponibles.'],
       ['Pas de connexion', 'Flotte garde les dernières informations affichées et réessaie toute seule. Une action (retrait, remise) n’est enregistrée qu’avec le réseau : attendez le message de confirmation.'],
+      // Lot T1 (§104.6) : le livreur est informé de l'enregistrement de son trajet.
+      ['Mon trajet est-il enregistré ?', 'Oui, seulement pendant votre service : Flotte garde votre trajet (quelques points par minute, envoyés par petits paquets pour économiser vos données). Il sert à l’équipe Hailand pour suivre les livraisons, et le chemin entre la route et la porte du client aide le livreur suivant à trouver la maison. Hors service, rien n’est enregistré.'],
     ],
   },
 ];

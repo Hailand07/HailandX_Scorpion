@@ -9,6 +9,7 @@ import { browserClient } from '@/lib/supabase';
 import { mediaUrl, relancerSms } from '@hailandx/kit';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
+import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
 import { telHref, useHeight, useVoice, useWakeLock } from '@/lib/device';
 import { uploadProof } from '@/lib/proof';
 import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
@@ -133,6 +134,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   }, [sb, fix, session]);
 
   const leg = info?.status === 'retire' ? 'dropoff' : 'pickup';
+  // Lots T1 et DK1 (§104.6) : trajet de la mission ; la fin de l'itinéraire Mapbox vers le client est gardée pour le dernier kilomètre.
+  useTrajet(sb, fix, Boolean(info) && !done, info?.status === 'retire' ? 'vers_client' : 'vers_retrait', info ? id : null);
   const target = info ? info[leg] : null;
   const targetAt: LngLat | null = target ? [target.lng, target.lat] : null;
   const me: LngLat | null = fix ? [fix.lng, fix.lat] : null;
@@ -163,6 +166,14 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     } catch { /* réseau : on garde l'itinéraire précédent */ }
     setRerouting(false);
   }, [profile]);
+
+  // DK1 : là où l'itinéraire Mapbox vers le client s'arrête (dernier point de la route) ; au-delà commence le dernier kilomètre.
+  const finRoute = useRef<LngLat | null>(null);
+  useEffect(() => {
+    const r = route ?? overview;
+    const fin = r?.geometry.coordinates.at(-1);
+    if (info?.status === 'retire' && fin) finRoute.current = [fin[0]!, fin[1]!];
+  }, [route, overview, info?.status]);
 
   const prepared = useMemo(() => (route ? prepare(route) : null), [route]);
   const prog = useMemo(() => (prepared && me ? progress(prepared, me, lastAlong.current) : null), [prepared, me?.[0], me?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -246,6 +257,13 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     if (data === 'remis') {
       voice.say('Livraison terminée. Merci.', true);
+      // DK1 (§104.6) : dernier point à la porte, envoi des points en attente, puis calcul du chemin (n'empêche jamais la fin de la livraison).
+      if (fix) noterPoint(fix, 'vers_client', id);
+      void (async () => {
+        await envoyerTrajet(sb);
+        const f = finRoute.current;
+        if (f) await sb!.rpc('fn_dernier_km', { p_parcel: id, p_fin_lat: f[1], p_fin_lng: f[0] });
+      })();
       // Relevé de l'emplacement (§83) : la porte enregistrée, la façade, le nom ; n'empêche jamais la fin de la livraison.
       let releve: 'ok' | string | undefined;
       if (appel && facadePath && nom) {

@@ -114,6 +114,8 @@ begin
   if to_regclass('public.field_surveys') is not null then t := 'public.field_surveys, ' || t; end if;
   if to_regclass('public.retours') is not null then t := 'public.retours, ' || t; end if;
   if to_regclass('public.payouts') is not null then t := 'public.payouts, public.payout_methods, ' || t; end if;
+  -- Trajets et dernier kilomètre (migration 2026-12-23, §104.6) : liés aux livreurs et aux colis, vidés dans la même instruction.
+  if to_regclass('public.chemins_dernier_km') is not null then t := 'public.chemins_dernier_km, public.trajets_points, ' || t; end if;
   execute 'truncate table ' || t;
 end $q$;
 

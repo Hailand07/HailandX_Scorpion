@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.13 : lots T1 et DK1 — trajets des livreurs pendant le service (`trajets_points`, `fn_trajet_points`) et chemin du dernier kilomètre à chaque remise (`chemins_dernier_km`, `fn_dernier_km`) ; migration appliquée ; Aide de Flotte ; S1 : droits `TRUNCATE` à retirer sur 38 tables. |
 | 2026-12-07 | §104.12 : lot C2 — commission et marge de livraison séparées au grand livre, frais de paiement enregistrés en charge de Hailand, `fn_console_chiffres` / `fn_console_soldes`, Vue d'ensemble et Argent de la Console lus dans le grand livre ; migration `2026-12-22_chiffres_justes.sql` ✅ appliquée en production. |
 | 2026-12-07 | §104.11 : lot V1 (Vendeur) — erreurs et coupures jamais affichées comme vide ou zéro (boutique, commandes, fiche, tableau de bord, solde, produits, argent), bandeau « pas à jour » + Réessayer ; lecture commune `@hailandx/kit/lecture` partagée avec Flotte. Règle H4 gardée ; migrations du plan autorisées par le fondateur. |
 | 2026-12-07 | §104.10 : rapport C1 (audit du grand livre, lecture seule) — répartition équilibrée et écritures inverses ✅ ; commission et part de livraison mélangées dès l'écriture, frais de paiement jamais enregistrés (≈ 26 % du gain de Hailand sur une commande en ligne), Vue d'ensemble estimée ❌ ; trésorerie, dépenses, rapprochement, dû aux clients manquants. |
@@ -2656,7 +2657,7 @@ secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule tran
 **Décisions du fondateur (2026-12-07)** : T1 et DK1 lancés tôt (chaque jour sans enregistrement est perdu) ; **trajets et chemins gardés pour toujours** ; domiciles des clients visibles dans la Console par les **fondateurs et les opérateurs**.
 
 ### 104.7 Sécurité (lot séparé)
-**S1** : table `spatial_ref_sys` sans RLS (propriété de PostGIS, alerte acceptée jusqu'ici — vérifier avant toute correction, sinon la carte peut casser) ; revoir une par une les fonctions à privilèges signalées par l'audit de sécurité Supabase.
+**S1** : ⚠️ **constaté le 2026-12-07** : 38 tables et vues publiques donnent le droit `TRUNCATE` (vider la table, ce qui ignore la sécurité par ligne) aux rôles `anon` et `authenticated` (droits par défaut de Supabase), dont `buildings`, `agents`, `profiles`, `wallets`, `payouts` ; l'API publique ne permet pas de l'utiliser, mais ces droits sont à retirer ; table `spatial_ref_sys` sans RLS (propriété de PostGIS, alerte acceptée jusqu'ici — vérifier avant toute correction, sinon la carte peut casser) ; revoir une par une les fonctions à privilèges signalées par l'audit de sécurité Supabase.
 
 ### 104.8 Ordre de travail validé (2026-12-07)
 | Étape | Lots |
@@ -2723,4 +2724,13 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Correction du rapport C1** : les sommes dues aux clients étaient déjà affichées (tuile « À rembourser », `fn_refunds_due`).
 - Vérifié : `npm run lint`, **578 tests** ✅ (dont `supabase/tests/chiffresJustes.test.ts`, 8 cas).
 
-**Prochaine étape** : T1 + DK1 (enregistrement des trajets et du dernier kilomètre).
+### 104.13 Lots T1 et DK1 — trajets des livreurs et dernier kilomètre (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-23_trajets_dernier_km.sql` appliquée en production (accord du fondateur)
+- **T1 — trajets** : Flotte (`lib/trajet.ts`, `useTrajet`) garde un point **pendant le service seulement** — en mission : toutes les 4 s au plus, si 8 m parcourus ou 30 s ; hors mission : toutes les 15 s au plus, si 25 m ou 2 min ; précision > 50 m écartée. Phase `libre` / `vers_retrait` / `vers_client` et colis en cours. Les points attendent sur le téléphone (jusqu'à 3 000) et partent par paquets de 300 toutes les 30 s, au retour du réseau et quand l'écran se cache → table **`trajets_points`** par **`fn_trajet_points`** (livreurs validés, 500 points au plus, sans doublon, colis rattaché seulement s'il est confié au livreur). Lecture : le livreur les siens, l'équipe tout.
+- **DK1 — dernier kilomètre** : la page de mission garde la **fin de l'itinéraire Mapbox vers le client** ; à la remise, Flotte envoie les derniers points puis appelle **`fn_dernier_km`** (n'empêche jamais la fin de la livraison). La base prend, parmi les points `vers_client`, le point le plus proche de la fin de route dans le **dernier passage à moins de 30 m** (sinon le plus proche à moins de 80 m) et garde le chemin jusqu'à la porte dans **`chemins_dernier_km`** (rattaché à l'adresse et au bâtiment certifié ; statut `a_verifier`, ou `bord_de_route` sous 15 m). Lecture : équipe et agents HailandMap. Données **gardées pour toujours**.
+- **Livreur informé** : Flotte → Aide → « Mon trajet est-il enregistré ? ».
+- **Sécurité** : les deux tables n'acceptent aucune écriture directe ; droits `TRUNCATE` et lecture des visiteurs retirés (migration complémentaire `2026_12_23b`).
+- Scripts de remise à zéro des comptes (`supabase/maintenance/2026-10-*_reinitialisation_comptes*.sql`) mis à jour pour les deux tables.
+- Vérifié : `npm run lint`, **589 tests** ✅ (dont `supabase/tests/trajets.test.ts`, 7 cas, et `apps/flotte/src/lib/trajet.test.ts`, 4 cas). Pas encore essayé sur un vrai téléphone.
+- **Limite connue** : Flotte est une application web : la position n'est suivie qu'écran allumé et application ouverte.
+
+**Prochaine étape** : C3 (dépenses, trésorerie, rapprochement).
