@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 67** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 68** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -76,7 +76,7 @@ shops ─► shop_members      delivery_events                console_journal
 ### `agents` — l'équipe Hailand (5 lignes) 🟠
 **À quoi ça sert** : la liste des comptes qui font partie de l'équipe. Un compte présent ici (et `active`) est reconnu comme **agent** (HailandMap) ou **administrateur** (Console).
 **Qui l'écrit / la lit** : la Console (« Comptes et équipe », fonction `fn_console_team_set`) ; les fonctions `is_agent()` et `is_admin()` la lisent à chaque requête pour décider des droits ; HailandMap la lit.
-**Colonnes** : `id` (= `auth.users.id`) ; `full_name` ; `role` — `agent` (relevé de terrain) ou `admin` (administration) ; `active` (false = accès coupé sans effacer) ; `console_role` — vide, `operateur` ou `fondateur` (droits dans la Console : le fondateur peut en plus changer les paramètres et l'équipe).
+**Colonnes** : `id` (= `auth.users.id`) ; `full_name` ; `role` — `agent` (relevé de terrain) ou `admin` (administration) ; `active` (false = accès coupé sans effacer) ; `finance` (depuis le 2026-12-07, HailandX §104.14 : **rôle finance**, seul autorisé à écrire en comptabilité ; le fondateur et son associé, décision du fondateur) ; `console_role` — vide, `operateur` ou `fondateur` (droits dans la Console : le fondateur peut en plus changer les paramètres et l'équipe).
 **Modifier à la main** : 🟠 préférez la Console. Pour désactiver quelqu'un : `update agents set active = false where id = '…';`. ⚠️ **Ne supprimez pas** un agent qui a relevé des bâtiments (ses relevés lui sont rattachés) ; ⚠️ gardez toujours au moins un `fondateur` actif, sinon plus personne ne peut changer les paramètres.
 
 ### `profiles` — anciens profils (8 lignes fictives) 🟠
@@ -334,6 +334,23 @@ Chaque versement enregistré par l'équipe : `shop_id` ou `courier_id`, `amount_
 
 ---
 
+### Comptabilité de Hailand (lot C3, HailandX §104.14, migration `2026-12-24_comptabilite.sql`) 🔴 (argent)
+Quatre tables pour l'argent **de l'entreprise** (le grand livre `ledger_entries` suit, lui, l'argent des commandes). **Lecture** : toute l'équipe (administrateurs). **Écriture** : seulement par les fonctions ci-dessous, réservées au **rôle finance** (`agents.finance`, `fn_is_finance()`). Toute action est notée au journal de la Console. **Rien ne s'efface** : on annule avec un motif.
+
+#### `comptes_tresorerie` — les comptes réels de Hailand (0 ligne) 🔴
+`nom`, `type` (`caisse`, `orange_money`, `mtn_momo`, `banque`, `prestataire` = solde chez Chap Chap Pay ou Djomy, `autre`), `prestataire` (`chapchappay`, `djomy` ; obligatoire pour le type `prestataire`), `actif`, `created_by`, `created_at`. Écrit par `fn_tresorerie_compte_ajouter` (avec un solde d'ouverture) et `fn_tresorerie_compte_actif`.
+
+#### `mouvements_tresorerie` — entrées et sorties de ces comptes (0 ligne) 🔴
+Le **solde d'un compte = la somme de ses mouvements**. `compte_id`, `date_op`, `montant_gnf` (+ entrée, − sortie), `nature` (`solde_ouverture`, `apport`, `depense`, `investissement`, `encaissement`, `versement_vendeur`, `versement_livreur`, `remboursement_client`, `especes_livreur`, `virement`, `frais`, `retrait_associes`, `ajustement`, `annulation`), `libelle`, `reference`, `depense_id` (mouvement créé par une dépense), `annule_id` (le mouvement que celui-ci annule ; une seule annulation par mouvement), `saisi_par`. Écrit par `fn_tresorerie_mouvement`, `fn_tresorerie_virement` (deux mouvements), `fn_tresorerie_annuler`, et par les fonctions de dépense.
+
+#### `depenses` — registre des dépenses et investissements (0 ligne) 🔴
+`date_dep`, `categorie` (`transport`, `personnel`, `technologie`, `communication`, `marketing`, `administration`, `paiements`, `logistique` — `ECONOMIE_HAILAND.md` E3), `type_charge` (`fixe` / `variable` ; les charges fixes servent à la **réserve cible = 3 mois**), `nature` (`charge` / `investissement`), `libelle`, `fournisseur`, `montant_gnf`, `amortissement_mois` (durée d'usure d'un investissement, obligatoire pour lui), `compte_id` (payé depuis ce compte → mouvement de sortie), `justificatif`, `statut` (`valide`, `annulee` + `motif_annulation`, `annulee_par`, `annulee_le`), `saisi_par`. Écrit par `fn_depense_ajouter` et `fn_depense_annuler` (mouvement inverse).
+
+#### `rapprochements` — rapprochements avec les prestataires de paiement (0 ligne) 🔴
+`compte_id` (compte `prestataire`), `debut`, `fin`, `base_brut_gnf` (paiements reçus dans la base), `base_frais_gnf` (frais au grand livre), `base_net_gnf`, `releve_net_gnf` (relevé du prestataire), `ecart_gnf` (calculé), `statut` (`ok`, `ecart_explique` avec `note`, `ecart_a_traiter`), `saisi_par`. Écrit par `fn_rapprochement_enregistrer` (calcul : `fn_rapprochement_calcul`).
+
+**Synthèse** : `fn_console_tresorerie()` donne la trésorerie réelle, **l'argent des autres** (dû aux vendeurs, aux livreurs, aux clients, séquestre, portefeuilles HailandPay), **l'argent libre** (trésorerie − argent des autres), les espèces à recevoir des livreurs, les charges fixes du mois et la **réserve cible**.
+
 ## 8. Plateforme
 
 ### `sms_outbox` — SMS de livraison (0 ligne) 🟠
@@ -577,3 +594,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-06 | 65 | `2026-12-21_sms_nouvelle_mission.sql` **appliquée en production** (accord du fondateur) : sorte de SMS `mission`, réglages `sms_mission_actif` = 1, `sms_mission_rayon_km` = 20, `sms_mission_pause_min` = 10, déclencheur `parcels_sms_mission` en place (HailandX §103.23). |
 | 2026-12-07 | 66 | `2026-12-22_chiffres_justes.sql` **appliquée en production** (accord du fondateur pour toutes les migrations du plan §104) : `ledger_entries` — sortes `marge_livraison`, `frais_paiement`, `frais_paiement_ajustement` ; index `ledger_once` étendu ; `parcel_money_after` sépare commission et marge de livraison ; déclencheur `payments_frais` sur `payments` ; fonctions `fn_console_chiffres`, `fn_console_soldes`. Aucune donnée modifiée (grand livre vide depuis le nettoyage du 2026-12-07). |
 | 2026-12-07 | 67 | `2026-12-23_trajets_dernier_km.sql` (accord du fondateur pour toutes les migrations du plan §104) : nouvelles tables `trajets_points` (trajets des livreurs en service, lot T1) et `chemins_dernier_km` (dernier kilomètre, lot DK1), fonctions `fn_trajet_points`, `fn_dernier_km`, `private.distance_m`. Gardées pour toujours. |
+| 2026-12-07 | 68 | `2026-12-24_comptabilite.sql` **appliquée en production** (accord du fondateur pour toutes les migrations du plan §104) : colonne `agents.finance` (fondateur et associé), tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements`, 11 fonctions (`fn_is_finance`, `fn_tresorerie_*`, `fn_depense_*`, `fn_rapprochement_*`, `fn_console_tresorerie`). |

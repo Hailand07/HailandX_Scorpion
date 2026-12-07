@@ -35,6 +35,7 @@ const NAV: { href: string; label: string; icon: keyof typeof ICONS; badge?: (o: 
   { href: '/clients', label: 'Clients', icon: 'users' },
   { href: '/garanties', label: 'Garanties', icon: 'refresh' },
   { href: '/argent', label: 'Argent', icon: 'wallet' },
+  { href: '/comptabilite', label: 'Comptabilité', icon: 'bank' },
   { href: '/equipe', label: 'Comptes et équipe', icon: 'user' },
   { href: '/parametres', label: 'Paramètres', icon: 'sliders' },
   { href: '/journal', label: 'Journal', icon: 'clock' },

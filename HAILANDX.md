@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.14 : lot C3 — rôle finance (fondateur et associé), Console → Comptabilité (trésorerie réelle, argent des autres, argent libre, réserve cible ; comptes, mouvements, virements ; dépenses et investissements ; rapprochements avec les prestataires) ; migration appliquée. |
 | 2026-12-07 | §104.13 : lots T1 et DK1 — trajets des livreurs pendant le service (`trajets_points`, `fn_trajet_points`) et chemin du dernier kilomètre à chaque remise (`chemins_dernier_km`, `fn_dernier_km`) ; migration appliquée ; Aide de Flotte ; S1 : droits `TRUNCATE` à retirer sur 38 tables. |
 | 2026-12-07 | §104.12 : lot C2 — commission et marge de livraison séparées au grand livre, frais de paiement enregistrés en charge de Hailand, `fn_console_chiffres` / `fn_console_soldes`, Vue d'ensemble et Argent de la Console lus dans le grand livre ; migration `2026-12-22_chiffres_justes.sql` ✅ appliquée en production. |
 | 2026-12-07 | §104.11 : lot V1 (Vendeur) — erreurs et coupures jamais affichées comme vide ou zéro (boutique, commandes, fiche, tableau de bord, solde, produits, argent), bandeau « pas à jour » + Réessayer ; lecture commune `@hailandx/kit/lecture` partagée avec Flotte. Règle H4 gardée ; migrations du plan autorisées par le fondateur. |
@@ -2733,4 +2734,14 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - Vérifié : `npm run lint`, **589 tests** ✅ (dont `supabase/tests/trajets.test.ts`, 7 cas, et `apps/flotte/src/lib/trajet.test.ts`, 4 cas). Pas encore essayé sur un vrai téléphone.
 - **Limite connue** : Flotte est une application web : la position n'est suivie qu'écran allumé et application ouverte.
 
-**Prochaine étape** : C3 (dépenses, trésorerie, rapprochement).
+### 104.14 Lot C3 — comptabilité de Hailand (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-24_comptabilite.sql` appliquée en production (accord du fondateur)
+- **Rôle finance** (décision Phase 0 n° 6) : colonne `agents.finance`, `fn_is_finance()` ; donné aux deux comptes du fondateur et à l'associé (vérifié en base). Seul ce rôle écrit en comptabilité ; toute l'équipe lit.
+- **Console → Comptabilité** (nouvelle page, `apps/console/src/app/comptabilite/page.tsx`, `lib/comptabilite.ts`) — en tête : **trésorerie réelle**, **argent des autres** (vendeurs, livreurs, clients, séquestre, portefeuilles), **argent libre de Hailand** (en rouge s'il est négatif), **réserve cible** (3 mois de charges fixes, atteinte ou ce qu'il manque), espèces à recevoir des livreurs, charges fixes et dépenses du mois. Trois onglets :
+  - **Trésorerie** : comptes réels (caisse, Orange Money, MTN, banque, solde chez Chap Chap Pay / Djomy) avec solde d'ouverture ; mouvements saisis à la main (apport, encaissement, espèces d'un livreur, versements faits, remboursements, frais, retrait des associés, ajustement) ; virements entre comptes ; annulation avec motif (mouvement inverse).
+  - **Dépenses** : par mois, total des charges et des investissements, détail par catégorie ; saisie charge fixe ou variable / investissement avec durée d'usure (usure mensuelle affichée) ; payée depuis un compte (sortie automatique) ou hors comptes ; annulation avec motif.
+  - **Rapprochements** : prestataire et période → reçu − frais = attendu (base) ; net du relevé saisi → écart ; écart expliqué par une note ou « à traiter » ; historique.
+- **Base** : tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements` (lecture équipe, aucune écriture directe, ni vidage), 11 fonctions ; journal de la Console (étiquette « Comptabilité »). `BASE_DE_DONNEES.md` révision 68.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/comptabilite.test.ts`, 7 cas, et `apps/console/src/lib/comptabilite.test.ts`) ; captures des trois onglets avec données simulées.
+- **À faire par le fondateur** : ajouter les comptes réels de Hailand avec leur solde du jour, puis saisir les dépenses fixes (hébergement, loyer…) pour que la réserve cible se calcule.
+
+**Prochaine étape** : V2 → V5 (Vendeur écran par écran).

@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 195** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 196** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-07 (révision 195).**
+**Dernière mise à jour de cette section : 2026-12-07 (révision 196).**
+
+- **Fait (2026-12-07, `HAILANDX.md` §104.14)** : **C3** — comptabilité de l'entreprise dans la Console (trésorerie, dépenses, rapprochements) et **rôle finance** (fondateur et associé). **Base partagée** : colonne `agents.finance`, tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements`, 11 fonctions (migration `2026-12-24_comptabilite.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 68). Rien à changer dans HailandMap et NavigationX (la colonne `agents.finance` a une valeur par défaut). **À faire par le fondateur** : saisir les comptes réels et les charges fixes. **Prochaine étape** : V2 → V5.
 
 - **Fait (2026-12-07, `HAILANDX.md` §104.13)** : **T1 + DK1** — Flotte enregistre le trajet des livreurs pendant le service et collecte le **chemin du dernier kilomètre** à chaque remise. **Base partagée** : nouvelles tables `trajets_points` et `chemins_dernier_km`, fonctions `fn_trajet_points`, `fn_dernier_km`, `private.distance_m` (migration `2026-12-23_trajets_dernier_km.sql` ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 67). **HailandMap** : les agents peuvent déjà lire `chemins_dernier_km` ; l'écran de vérification (DK2) reste à faire. **Sécurité (S1)** : 38 tables donnent `TRUNCATE` à `anon` / `authenticated` (droits par défaut de Supabase), à retirer. **Prochaine étape** : C3 (dépenses, trésorerie, rapprochement).
 
