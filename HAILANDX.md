@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104 : plan de travail validé — Économie (`ECONOMIE_HAILAND.md`, Phase 0), Console « centre de commandement » (C1–C12 : chiffres justes, dépenses, trésorerie, 6 pôles, dossier de chaque acteur, carte en direct, historique des trajets), HailandX Vendeur (V1–V7), trajets et dernier kilomètre (T1, DK1–DK3), sécurité (S1) ; ordre de travail et décisions du fondateur (trajets gardés pour toujours, domiciles visibles par les opérateurs). |
 | 2026-12-07 | §103.28 : nettoyage de toute l'activité de test (commandes, colis, paiements, écritures, notifications, litiges, avis) avec copie de secours `sauvegarde_20261206`, stock rendu, portefeuilles et espèces à zéro (accord du fondateur). |
 | 2026-12-06 | §103.26 et §103.27 abandonnés : le fondateur garde la carte Hailand Nuit actuelle ; laboratoire et modifications du style retirés de la branche (jamais en production). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
@@ -2578,3 +2579,89 @@ secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule tran
 - **Gardé** : boutiques, produits, offres, comptes, livreur, adresses, `deliveries`, `console_journal`, `product_questions`,
   `share_links`. Les photos du stockage (preuves, litiges) restent mais ne sont plus référencées.
 - Contrôle après coup ✅ : 0 commande, 0 colis, 0 paiement, 0 écriture, soldes et espèces à 0, copie de 66 commandes présente.
+
+## 104. Plan de travail : Économie, Console « centre de commandement », HailandX Vendeur, trajets et dernier kilomètre (2026-12-07) — 📄 plan validé par le fondateur ; ⏳ rien n'est codé
+
+**Origine** : audits de ChatGPT (conversation partagée par le fondateur, 2026-12-06) sur HailandX Vendeur, l'économie de Hailand et la Console. Le fondateur demande de **suivre ce plan à la lettre** (« tu suis ce plan à la lettre, pour HailandX vendeur pareil »), puis ajoute deux pages manuscrites (Drive, 2026-12-07) : **dossier de chaque acteur**, **carte en direct dans la Console**, **historique des trajets**, et une nouvelle grande fonctionnalité, le **dernier kilomètre**. Référentiel économique : [`ECONOMIE_HAILAND.md`](./ECONOMIE_HAILAND.md) (Phase 0). Résumé écosystème : `ECOSYSTEME_HAILAND.md` §23.
+
+### 104.1 Règles du plan (reprises de ChatGPT)
+- **Fondations avant le design** : fiabiliser les données avant de redessiner les écrans.
+- Chaque lot a : tâches, critères d'acceptation, tests, état d'avancement, **validation explicite du fondateur**. Un lot n'est pas terminé parce que son code est écrit.
+- **Aucune écriture dans la base sans l'accord du fondateur, opération par opération** (🔒 dans les tableaux).
+- Une PR et des captures par lot.
+
+### 104.2 Ce qui a été vérifié avant le plan (2026-12-07, lecture du code et de la base)
+| Constat de ChatGPT | État vérifié |
+|---|---|
+| Vendeur : une erreur réseau s'affiche comme « vide » ou « Commande introuvable » | ✅ vrai : `commandes/[id]/page.tsx` (toute erreur de `fn_seller_parcel` → « Commande introuvable »), `commandes/page.tsx` (erreur ignorée) |
+| Vendeur : l'accueil compte « à préparer » des colis bloqués (paiement, appel Hailand) | ✅ vrai : `Dashboard.tsx` compte tous les `attente_vendeur` ; seule la fiche bloque |
+| Vendeur : pas prévenu quand un livreur accepte ou retire | ✅ vrai : `notify_parcel_events` ne prévient que le client pour `accepte` et `retire` |
+| Vendeur : création d'un produit en 3 écritures séparées | ✅ vrai : `ProductEditor.tsx` insère `catalog_products`, `offers`, `offer_variants` l'un après l'autre |
+| Vendeur : recherche limitée aux 200 dernières commandes | ✅ vrai (`limit(200)`), sans effet au volume actuel |
+| Vendeur : message « livreurs prévenus » trop affirmatif | ❌ déjà corrigé (« la mission est proposée aux livreurs proches ») |
+| Console : « Ventes du jour » / « Commission du jour » comptent des colis non livrés | ✅ vrai : `fn_console_overview` additionne les colis créés aujourd'hui et non annulés × taux |
+| Console : « Commission Hailand (cumul) » mélange commission et part de livraison | ✅ vrai : `argent/page.tsx` additionne tout le compte `platform` |
+| Console : erreurs de la page Argent affichées comme 0 ; 20 000 mouvements au plus | ✅ vrai (`limit(20000)`) |
+| Console : aucun registre des dépenses | ✅ vrai (aucune table) |
+| Réglages économiques | ✅ commission 8 %, livreur 90 %, 4 500 + 1 500/km, minimum 6 000, annulation 50 % / 100 %, `chapchappay_test` |
+| Positions des livreurs | ✅ seule la dernière position est gardée (`couriers.last_lat/last_lng/last_seen_at`) : **aucun historique de trajet** |
+
+### 104.3 Phase 0 — Référentiel économique officiel (documentation + décisions)
+`ECONOMIE_HAILAND.md`, chapitres E1 à E12 : modèle économique · sources de revenus · classification des dépenses · commissions · tarification des livraisons · rémunération des livreurs · argent des vendeurs · comptabilité des transactions · tableau de bord · budget prévisionnel · trésorerie et réserve · contrôle interne, juridique et fiscal ; plus la stratégie en 4 phases et les 10 erreurs à éviter. **Décisions attendues** : commission, part du livreur, tarification par zone, qui paie les frais de paiement, réserve, rôle « finance ».
+
+### 104.4 Chantier Console — « le centre de commandement de toute l'entreprise »
+| Lot | Contenu | Base |
+|---|---|---|
+| **C1** | Audit économique approfondi (lecture seule) : 32 sortes d'écritures et 7 comptes du grand livre, contenu réel du compte `platform`, remplissage de `payments.provider_fee_gnf`, rapport juste / faux / manquant | — |
+| **C2** | Chiffres justes : Vue d'ensemble séparant commandes reçues, montant commandé, payé, **remis**, **commission réellement gagnée**, montants bloqués ; Argent séparant commission, revenus de livraison, frais de paiement, autres revenus ; erreurs visibles ; lecture page par page | 🔒 `fn_console_overview` |
+| **C3** | Comptabilité de l'entreprise : **registre des dépenses** (8 catégories) et des investissements (usure) ; **trésorerie** (caisse, Orange Money, banque, apports, réserve, 5 catégories d'argent) ; **rapprochement quotidien** base ↔ prestataire ; plus aucune suppression d'écriture (contre-passation) | 🔒 nouvelles tables |
+| **C4** | Pôle 1 Direction générale + Pôle 2 Finance et trésorerie : **tableau de bord des 5 questions**, 12 indicateurs, filtres (jour, semaine, mois, année, période), comparaison des périodes, objectifs, alertes ; chaque chiffre s'ouvre sur ses opérations | — |
+| **C5** | Pôle 3 Commerce : volume des ventes, commandes, boutiques inscrites / certifiées / actives, commissions, produits les plus vendus, performance de chaque vendeur (ventes, délai de préparation, ruptures, annulations), litiges | — |
+| **C6** | Pôle 4 Flotte et logistique : coût réel et revenus des livraisons, rémunération, carburant / entretien (dépenses), distance, temps moyen, réussites / échecs, incidents, par livreur (missions proposées / acceptées / terminées, espèces), **rentabilité par zone** | — |
+| **C7** | Pôle 5 Croissance et marketing : nouveaux clients, clients récurrents, fréquence, **CAC**, **LTV**, coût des campagnes, performance des liens partagés (`share_links` : clics et commandes par réseau) | — |
+| **C8** | Pôle 6 Administration et contrôle : équipe, journal, autorisations, **rôle « finance »**, **versement préparé par l'un et approuvé par l'autre** (cumul possible au début, tout est tracé), contrôle des dépenses, vérification des paiements, rapports financiers mensuels, audit interne | 🔒 rôle |
+| **C9** | Prévisions : budget prévisionnel, seuil de rentabilité, simulations à 10 / 100 / 500 / 1 000 commandes par jour | — |
+| **C10** | **Dossier de chaque acteur** (client, vendeur, livreur) — demande du fondateur : identité, adresses, commandes, argent (grand livre), litiges, avis, incidents, missions, trajets, journal ; tout ce qu'on sait d'un utilisateur, économie comprise | — |
+| **C11** | **Carte en direct dans la Console** — demande du fondateur : tous les livreurs en même temps ou un seul (position, mission en cours, retrait, dépôt, itinéraire), **toutes les boutiques**, **domiciles des clients** ; un clic ouvre le dossier (C10). **Domiciles visibles par les fondateurs et les opérateurs** (décision du 2026-12-07), chaque consultation notée au journal | — |
+| **C12** | **Historique des trajets** — demande du fondateur : choisir un livreur et une date (« le livreur X lundi dernier ») et rejouer ses trajets et toutes ses missions | dépend de T1 |
+
+**Navigation** : les 15 rubriques actuelles sont regroupées dans les 6 pôles, rien n'est supprimé (Confirmations, SMS, Incidents dans l'opérationnel ; Paramètres dans Administration).
+
+### 104.5 Chantier Vendeur — les 7 phases de ChatGPT (4 onglets gardés : Accueil, Commandes, Produits, Boutique)
+| Lot | Contenu | Base |
+|---|---|---|
+| **V1** | Fiabilité : corriger les erreurs silencieuses (liste et fiche des commandes, produits, tableau de bord, `useMyShop`, Argent) ; toujours distinguer **chargement / vide / erreur (Réessayer)** ; signaler une donnée qui n'est plus à jour | — |
+| **V2** | Accueil en 5 blocs (en-tête de boutique · **À traiter maintenant** : à confirmer par Hailand, paiements en attente, colis **réellement** à préparer, litiges, ruptures · commandes en cours · actions rapides · argent et ventes) ; Commandes : 4 catégories clarifiées, commandes bloquées visiblement à part, tri par urgence, cartes complètes (HX, produits, quantités, montant, paiement, statut, heure, date prévue), recherche au-delà de 200 ; fiche : suivi en 8 étapes, données du client toujours protégées | — |
+| **V3** | Produits : disponible / stock faible / rupture / masqué, alertes de stock, bilan des modifications groupées, **publication en une seule opération** | 🔒 fonction de publication |
+| **V4** | Ouverture (6 états : adresse enregistrée, certification en attente, refusée, adresse à corriger, suspendue, ouverte — « ce qui bloque, ce que je dois faire, ce qui dépend de Hailand ») et page Découverte ; Boutique en 4 groupes (Activité, Argent, Ma boutique, Mon compte), permissions des employés gardées ; **Argent = relevé** (commandé, remis, commission, disponible, bloqué, retraits, versements ; règle des 48 h expliquée) ; statistiques, avis et questions plus lisibles | — |
+| **V5** | Notifications et actualisation : **vendeur prévenu quand un livreur accepte ou retire** ; une même règle partout (mise à jour au retour sur l'écran, rafraîchissement de secours, SMS seulement si justifié) | 🔒 `notify_parcel_events` |
+| **V6** | Tests de bout en bout sur téléphone : A ouverture de boutique · B commande jusqu'au mouvement d'argent · C produits (réseau instable compris) · D argent (espèces, annulation, 48 h, retrait) · E fiabilité (coupure, session expirée, application installée, employé, deux appareils) | — |
+| **V7** | Mise en production progressive, sur autorisation explicite | — |
+
+### 104.6 Trajets et dernier kilomètre (pages manuscrites du fondateur, 2026-12-07)
+**Idée du fondateur** : Google et Mapbox s'arrêtent au bout de la route. Chaque mission de livraison devient aussi une **mission de collecte** : quand le livreur quitte la route, son trajet jusqu'à la porte du client est enregistré puis remonté vers **HailandMap**, qui le visualise, l'affine et l'enregistre. À la livraison suivante, l'itinéraire est complet jusqu'à la porte (Mapbox + Hailand). Sur 100, 1 000 ou 1 000 000 de maisons, Hailand détient une donnée que personne n'a.
+
+| Lot | Contenu | Application | Base |
+|---|---|---|---|
+| **T1** | Enregistrer le trajet GPS du livreur **pendant le service** (points envoyés par paquets, quelques kilo-octets par livraison) — fondation de C12 et du dernier kilomètre | Flotte | 🔒 nouvelle table |
+| **DK1** | Collecte : détecter le moment où le livreur quitte la route de Mapbox, garder le chemin jusqu'au point de remise, le rattacher à l'adresse / au bâtiment, avec un **niveau de confiance** qui monte à chaque passage | Flotte | 🔒 nouvelle table |
+| **DK2** | Vérification : afficher, superposer, affiner et **certifier** les chemins (seul HailandMap certifie, comme pour les adresses) | **HailandMap** | — |
+| **DK3** | Utilisation : itinéraire Mapbox + chemin Hailand en pointillé jusqu'à la porte | Flotte, suivi client HailandX | — |
+
+**Limites connues** : application web → la position n'est suivie que **écran allumé et application ouverte** (cas normal pendant la navigation, pas garanti si le téléphone est rangé) ; GPS imprécis de 5 à 15 m dans les ruelles → plusieurs passages nécessaires. **Vie privée** : enregistrement seulement en service, livreur informé.
+**Décisions du fondateur (2026-12-07)** : T1 et DK1 lancés tôt (chaque jour sans enregistrement est perdu) ; **trajets et chemins gardés pour toujours** ; domiciles des clients visibles dans la Console par les **fondateurs et les opérateurs**.
+
+### 104.7 Sécurité (lot séparé)
+**S1** : table `spatial_ref_sys` sans RLS (propriété de PostGIS, alerte acceptée jusqu'ici — vérifier avant toute correction, sinon la carte peut casser) ; revoir une par une les fonctions à privilèges signalées par l'audit de sécurité Supabase.
+
+### 104.8 Ordre de travail validé (2026-12-07)
+| Étape | Lots |
+|---|---|
+| 1 | **Phase 0** (référentiel économique, décisions) + **C1** (audit) |
+| 2 | **V1 + C2** (fiabilité), puis **T1 + DK1** (enregistrement des trajets et du dernier kilomètre) |
+| 3 | **C3** (dépenses, trésorerie, rapprochement) |
+| 4 | **V2 → V5** (Vendeur écran par écran) |
+| 5 | **C4 → C12** (6 pôles, dossiers, carte en direct, historique des trajets) + **DK2, DK3** |
+| 6 | **S1**, puis **V6 / V7** et tests de la Console |
+
+**Prochaine étape** : Phase 0 (décisions du fondateur sur `ECONOMIE_HAILAND.md`) et C1 (audit du grand livre, lecture seule).

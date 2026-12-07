@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 192** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 193** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -29,6 +29,7 @@
 | **Flotte : colis, repas, transport de personnes, scooters électriques, une appli ou plusieurs** | §20 |
 | **Services d'intelligence artificielle pour les vendeurs** (fiches, photos, assistant, essayage, coûts, formules) | §21 |
 | **Objectif final de HailandX** (tous les vendeurs des réseaux sur une même plateforme) et **règle « qui voit quels vendeurs »** | §22 |
+| **Économie de Hailand** (revenus, dépenses, trésorerie, grand livre), **Console « centre de commandement »**, plan Vendeur, **trajets et dernier kilomètre** | §23, puis [`ECONOMIE_HAILAND.md`](./ECONOMIE_HAILAND.md) (identique dans les 3 dépôts) et `HAILANDX.md` §104 |
 
 ---
 
@@ -451,7 +452,10 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-06 (révision 192).**
+**Dernière mise à jour de cette section : 2026-12-07 (révision 193).**
+
+- **Fait (2026-12-07, `HAILANDX.md` §103.28)** : **nettoyage de toute l'activité de test** (accord du fondateur) — commandes, colis, paiements, grand livre, SMS, notifications, litiges, avis effacés ; stock rendu ; portefeuilles et espèces à 0 ; copie de secours dans le schéma `sauvegarde_20261206`. Boutiques, produits, comptes et adresses gardés.
+- **Décidé (2026-12-07, fondateur) — §23** : **plan de travail Économie + Console + Vendeur + dernier kilomètre**, d'après les audits de ChatGPT suivis « à la lettre » et deux pages manuscrites du fondateur. Nouveau document partagé **`ECONOMIE_HAILAND.md`** (révision 1, Phase 0). Lots et ordre : `HAILANDX.md` §104. Décisions : trajets et chemins gardés pour toujours ; domiciles des clients visibles dans la Console par les fondateurs et les opérateurs ; T1 + DK1 lancés tôt. **Prochaine étape** : décisions du fondateur sur `ECONOMIE_HAILAND.md` (commission, part du livreur, tarification par zone, frais de paiement, réserve, rôle « finance ») et lot C1 (audit du grand livre, lecture seule). **HailandMap** : lot DK2 (vérifier et certifier les chemins du dernier kilomètre) à venir.
 
 - **Fait (2026-12-06) — refonte de Flotte, lots L0 et L1 (`HAILANDX.md` §103.16–§103.17)** : décisions du fondateur (une seule mission, SMS « Nouvelle mission », déplacement payé compté dans les gains). L0 (code) : erreurs des missions et coupures de réseau enfin distinguées. L1 : **base partagée** — `private.mission_en_cours`, `fn_courier_accept` et `fn_retour_accepter` refusent une 2ᵉ mission (`UNE_SEULE_MISSION`) ; migration `2026-12-19_une_seule_mission.sql` ✅ appliquée et vérifiée. ⚠️ Un compte livreur d'essai a 9 colis en cours en production (nettoyage à décider). **Prochaine étape** : L2 (squelette et Activité), maquettes d'abord.
 
@@ -1207,3 +1211,16 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 | 2026-12-03 | Révision 190 : §22 — objectif final de HailandX (tous les vendeurs des réseaux sur une même plateforme, Amazon + Shopify) et règle décidée : client venu par le lien d'un vendeur → seulement ce vendeur ; client venu par l'application → tous les vendeurs — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-06 | Révision 191 : §14 — plan de refonte de Hailand Flotte (ChatGPT) adopté par le fondateur (`HAILANDX.md` §103) ; production remise à jour ; piège Vercel noté — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-06 | Révision 192 : §14 — refonte de Flotte, lots L0 et L1 ; règle « une seule mission » dans la base partagée (`fn_courier_accept`, `fn_retour_accepter`) — impacte : HailandX / NavigationX / HailandMap. |
+
+---
+
+## 23. Économie de Hailand, Console « centre de commandement », Vendeur et dernier kilomètre 📄 (fondateur, 2026-12-07 — **plan validé ; rien n'est codé**)
+
+**Origine** : audits de ChatGPT (HailandX Vendeur, économie, Console) adoptés « à la lettre » par le fondateur, complétés par deux pages manuscrites (dossier de chaque acteur, carte en direct, historique des trajets, dernier kilomètre). Détail des lots : `HAILANDX.md` §104. Référentiel économique : [`ECONOMIE_HAILAND.md`](./ECONOMIE_HAILAND.md).
+
+**Principes économiques retenus** : chaque franc a une destination ; ne jamais confondre volume des ventes, chiffre d'affaires de Hailand, marge et bénéfice ; l'argent des vendeurs et des livreurs n'est jamais de la trésorerie libre ; on ne supprime jamais une écriture d'argent (écriture inverse) ; rapprochement quotidien avec les prestataires de paiement. Réglages constatés le 2026-12-07 : commission 8 %, livreur 90 % des frais de livraison, 4 500 + 1 500 GNF/km (minimum 6 000) — Hailand vit surtout de la commission.
+
+**Console** : devient le centre de commandement de toute l'entreprise, en 6 pôles (Direction générale, Finance et trésorerie, Commerce, Flotte et logistique, Croissance et marketing, Administration et contrôle) ; tableau de bord des **5 questions** (généré, dépensé, dû, possédé, gagne ou perd) ; registre des dépenses ; **dossier de chaque acteur** (client, vendeur, livreur) ; **carte en direct** (livreurs, missions, boutiques, domiciles des clients — visibles par les fondateurs et les opérateurs, consultations journalisées) ; **historique des trajets** d'un livreur par date.
+
+**Dernier kilomètre (nouvelle grande fonctionnalité)** : Google et Mapbox s'arrêtent au bout de la route. Chaque livraison devient une mission de collecte : Flotte enregistre le chemin du livreur entre la fin de la route et la porte du client ; **HailandMap** le visualise, l'affine et le **certifie** (Flotte collecte, seul HailandMap certifie, comme pour les adresses) ; la livraison suivante suit l'itinéraire complet (Mapbox + Hailand). Trajets et chemins **gardés pour toujours**. Effets sur la base partagée : nouvelles tables de trajets et de chemins (🔒 accord du fondateur), décrites dans `BASE_DE_DONNEES.md` le moment venu. Effet sur HailandMap : un écran de vérification des chemins (lot DK2). NavigationX : non concerné (mis à l'écart).
+
