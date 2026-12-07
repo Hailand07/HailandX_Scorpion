@@ -27,6 +27,7 @@ const NAV: { href: string; label: string; icon: keyof typeof ICONS; pole: string
   { href: '/', label: 'Vue d’ensemble', icon: 'home', pole: 'Direction générale' },
   { href: '/direction', label: 'Direction', icon: 'chart', pole: 'Direction générale' },
   { href: '/previsions', label: 'Prévisions', icon: 'chart', pole: 'Direction générale' },
+  { href: '/dossiers', label: 'Dossiers', icon: 'users', pole: 'Direction générale' },
   { href: '/notifications', label: 'Notifications', icon: 'bell', pole: 'Direction générale' },
   { href: '/argent', label: 'Argent', icon: 'wallet', pole: 'Finance et trésorerie' },
   { href: '/comptabilite', label: 'Comptabilité', icon: 'bank', pole: 'Finance et trésorerie' },

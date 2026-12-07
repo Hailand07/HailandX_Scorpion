@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.23 : lot C10 (Console) — Dossiers : recherche d'un acteur et dossier complet (adresses, commandes, boutiques, missions, argent, litiges, incidents, avis, journal), chaque ouverture notée au journal ; `fn_console_dossier`, `fn_console_acteurs` (migration appliquée). |
 | 2026-12-07 | §104.22 : lot C8 (Console) — versement préparé par l'équipe et approuvé par le rôle finance, page Contrôle et rapports (vérifications, 12 rapports mensuels, réglages modifiés, équipe), menu en 6 pôles ; table `versements_a_approuver` (migration appliquée ; fermeture de l'appel direct après fusion). |
 | 2026-12-07 | §104.21 : lot C9 (Console) — page Prévisions : seuil de rentabilité, simulations à 10 / 100 / 500 / 1 000 colis par jour, hypothèses préremplies et modifiables, réserve de sécurité. Aucune migration. |
 | 2026-12-07 | §104.20 : lots C5–C7 (Console) — pôles Commerce (boutiques, produits, catégories), Flotte et logistique (livreurs, rentabilité par quartier), Croissance (CAC, LTV, sources) ; `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (migration appliquée). |
@@ -2812,4 +2813,11 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - ⚠️ **À faire après la fusion et la mise en ligne de la Console** : appliquer `2026-12-30_versement_direct_ferme.sql` (l'ancienne Console appelle encore `fn_payout_record` directement ; le fermer avant casserait son bouton « Versé »). Les **demandes de retrait** des vendeurs (`fn_withdraw_done`) ne passent pas encore par l'approbation (💡 étape suivante si le fondateur le souhaite).
 - Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/controle.test.ts`, `versements.test.ts` adapté, `apps/console/src/lib/controle.test.ts`) ; captures avec données simulées.
 
-**Prochaine étape** : C10 (dossier de chaque acteur).
+### 104.23 Lot C10 — Dossier de chaque acteur (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-31_dossier.sql` appliquée en production (accord du fondateur), vérifiée sur la vraie base (transaction annulée)
+- **Console → Dossiers** (`/dossiers`) : recherche par numéro, nom ou nom de boutique ; **dossier** (`/dossiers/[id]`) en 6 parties : vue d'ensemble · commandes (adresses et domiciles avec coordonnées, fiche client et paiement à la livraison, 50 dernières commandes, boutiques) · argent (soldes et 100 dernières écritures du grand livre, versements reçus) · missions (statut, espèces en main, dernière position, missions, **jours de trajets** → C12, chemins du dernier kilomètre collectés) · litiges, incidents et avis · journal de l'équipe.
+- Accès depuis la fiche client (« Ouvrir le dossier complet »), la liste des livreurs (nom) et des boutiques (« Dossier du vendeur »).
+- **Chaque ouverture est notée au journal** (`dossier_consulte`), le dossier affiche combien de fois il a été ouvert (domiciles visibles par fondateurs et opérateurs, décision du 2026-12-07).
+- **Base** : `fn_console_dossier(utilisateur)`, `fn_console_acteurs(recherche)` ; équipe seulement. Coordonnées lues avec `st_y`/`st_x` (géométrie PostGIS en production). `BASE_DE_DONNEES.md` révision 74.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/dossier.test.ts`) ; capture avec données simulées.
+
+**Prochaine étape** : C12 (historique des trajets) puis C11 (carte en direct).

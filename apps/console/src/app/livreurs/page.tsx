@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ago, formatGnf } from '@hailandx/commerce';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
@@ -123,7 +124,7 @@ export default function CouriersPage() {
               <li key={c.user_id} className={`flex flex-col gap-3 px-[18px] py-3.5 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-center gap-2 text-[14.5px] font-extrabold">{c.full_name}{online(c) && <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-extrabold text-ok">En service</span>}</span>
+                    <span className="flex items-center gap-2 text-[14.5px] font-extrabold"><Link href={`/dossiers/${c.user_id}`} className="hover:text-blue hover:underline">{c.full_name}</Link>{online(c) && <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-extrabold text-ok">En service</span>}</span>
                     <span className="text-[12.5px] font-semibold text-muted">
                       {VEHICLE[c.vehicle] ?? c.vehicle} · {c.phone ? <a href={`tel:+${c.phone.replace(/\D/g, '')}`} className="text-blue">{phoneText(c.phone)}</a> : 'sans numéro'} · inscrit {ago(c.created_at)}
                       {c.last_seen_at ? ` · vu ${ago(c.last_seen_at)}` : ''}
