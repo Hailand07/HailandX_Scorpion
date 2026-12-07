@@ -28,6 +28,7 @@ const NAV: { href: string; label: string; icon: keyof typeof ICONS; badge?: (o: 
   { href: '/commerce', label: 'Commerce', icon: 'tag' },
   { href: '/logistique', label: 'Flotte et logistique', icon: 'truck' },
   { href: '/croissance', label: 'Croissance', icon: 'mega' },
+  { href: '/previsions', label: 'Prévisions', icon: 'chart' },
   { href: '/notifications', label: 'Notifications', icon: 'bell' },
   { href: '/confirmations', label: 'Commandes à confirmer', icon: 'phone' },
   { href: '/sms', label: 'SMS', icon: 'send' },
