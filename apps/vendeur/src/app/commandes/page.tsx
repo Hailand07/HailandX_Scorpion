@@ -1,5 +1,6 @@
 'use client';
-import { BtnLink, EmptyState, PageTitle } from '@/components/ui';
+import { BtnLink, EmptyState, EtatLecture, PageTitle } from '@/components/ui';
+import { useSuiviLecture } from '@/lib/lecture';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatGnf, heureTexte, jourTexte, type DeliveryWindow, type ParcelStatus, sellerTab, type SellerTab } from '@hailandx/commerce';
@@ -22,12 +23,15 @@ function Orders({ shopId }: { shopId: string }) {
   const [parcels, setParcels] = useState<Parcel[] | null>(null);
   const [tab, setTab] = useState<SellerTab>('preparer');
   const [search, setSearch] = useState('');
+  const { etat, noter, majLe } = useSuiviLecture();
 
   useEffect(() => { const t = new URLSearchParams(window.location.search).get('onglet'); if (TABS.includes(t as SellerTab)) setTab(t as SellerTab); }, []);
 
   const load = useCallback(async () => {
     if (!sb) return;
-    const { data } = await sb.from('parcels').select('id,status,subtotal_gnf,discount_gnf,created_at,orders(payment_method,payment_status),order_items(id,name_snapshot,quantity)').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await sb.from('parcels').select('id,status,subtotal_gnf,discount_gnf,created_at,orders(payment_method,payment_status),order_items(id,name_snapshot,quantity)').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(200);
+    // Lot V1 : en cas d'échec, la dernière liste reçue reste affichée (jamais remplacée par une liste vide).
+    if (!noter(error)) return;
     setParcels((data as unknown as Parcel[]) ?? []);
     // Jour de livraison promis (§64), lu à part : sans la colonne (base pas encore à jour), la liste reste entière.
     const d = await sb.from('parcels').select('id,orders(delivery_date)').eq('shop_id', shopId).in('status', ['attente_vendeur', 'prepare', 'mission_proposee']);
@@ -60,7 +64,8 @@ function Orders({ shopId }: { shopId: string }) {
         { id: 'preparer', label: `À préparer${count('preparer') ? ` · ${count('preparer')}` : ''}` }, { id: 'route', label: `En livraison${count('route') ? ` · ${count('route')}` : ''}` },
         { id: 'terminees', label: 'Terminées' }, { id: 'problemes', label: `Problèmes${count('problemes') ? ` · ${count('problemes')}` : ''}` },
       ]} />}
-      {parcels === null && <Chargement />}
+      <EtatLecture etat={etat} aDesDonnees={parcels !== null} majLe={majLe} quoi="vos commandes" onReessayer={() => void load()} />
+      {parcels === null && etat === 'chargement' && <Chargement />}
       {parcels && list.length === 0 && (
         needle ? <EmptyState icon="search" title="Aucune commande ne correspond" text="Vérifiez le numéro ou le nom du produit." />
         : tab === 'problemes' ? <EmptyState icon="check" title="Aucun problème signalé" text="Vos clients sont satisfaits." />

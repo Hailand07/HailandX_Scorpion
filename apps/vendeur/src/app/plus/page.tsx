@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatGnf, maskPhone } from '@hailandx/commerce';
 import { BackHeader, browserClient, GroupTitle, Installer, HAILANDX_URL, Icon, LienHailand, ListRow, Screen, unreadNotifications, signOutHailand } from '@hailandx/kit';
 import { useMyShop } from '@/lib/useMyShop';
-import { Btn, BtnLink, PageTitle } from '@/components/ui';
+import { Btn, BtnLink, ErreurLecture, PageTitle } from '@/components/ui';
 import { Chargement } from '@hailandx/ui';
 
 /**
@@ -14,7 +14,7 @@ import { Chargement } from '@hailandx/ui';
  */
 export default function PlusPage() {
   const router = useRouter();
-  const { state, session, shop } = useMyShop();
+  const { state, session, shop, reload } = useMyShop();
   const [unread, setUnread] = useState(0);
   const [balance, setBalance] = useState<number | null>(null);
   /** Déconnexion en deux temps : un toucher par erreur ne ferme pas la session. */
@@ -31,6 +31,7 @@ export default function PlusPage() {
       .then(({ data }) => setBalance(((data as { amount_gnf: number }[] | null) ?? []).reduce((n, e) => n + e.amount_gnf, 0)));
   }, [shop, open, owner]);
 
+  if (state === 'hors_ligne' || state === 'erreur') return <Screen className="pt-6"><ErreurLecture etat={state} quoi="votre boutique" onReessayer={() => void reload()} /></Screen>;
   if (state !== 'pret' || !session) return <Screen className="pt-6"><Chargement /></Screen>;
   const since = new Date(session.user.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const hint = (t: string) => <span className="text-[12px] font-bold text-muted">{t}</span>;

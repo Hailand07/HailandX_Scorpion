@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ago, barHeights, formatGnf, onVacation, periodStats, type SalesDay } from '@hailandx/commerce';
 import { AppMark } from '@hailandx/ui';
-import { BandeauInstaller, browserClient, HAILANDX_URL, Icon, LienHailand, mediaUrl, NotificationBell, Screen, unreadLatest, unreadNotifications } from '@hailandx/kit';
+import { BandeauInstaller, browserClient, premiereErreur, HAILANDX_URL, Icon, LienHailand, mediaUrl, NotificationBell, Screen, unreadLatest, unreadNotifications } from '@hailandx/kit';
 import type { MyShop } from '@/lib/useMyShop';
 import { ShareSheet } from './ShareSheet';
 import { SoldeAccueil } from './SoldeCard';
-import { btn } from './ui';
+import { btn, EtatLecture } from './ui';
+import { useSuiviLecture } from '@/lib/lecture';
 
 interface Review { rating: number; comment: string | null; created_at: string }
 interface OfferStock { id: string; active: boolean; photo_paths: string[] | null; compare_at_gnf: number | null; offer_variants: { stock: number }[] | null; catalog_products: { name: string } | null }
@@ -29,6 +30,7 @@ export function Dashboard({ shop }: { shop: MyShop }) {
   const [d, setD] = useState<Data | null>(null);
   const [period, setPeriod] = useState<Period>('jour');
   const [sharing, setSharing] = useState(false);
+  const { etat, noter, majLe } = useSuiviLecture();
 
   const load = useCallback(async () => {
     const sb = browserClient(); if (!sb) return;
@@ -45,6 +47,8 @@ export function Dashboard({ shop }: { shop: MyShop }) {
       unreadLatest(sb, 'vendeur', 1),
       unreadNotifications(sb, 'vendeur'),
     ]);
+    // Lot V1 : si une lecture essentielle échoue, on garde le dernier tableau de bord reçu et on le dit (jamais de faux zéros).
+    if (!noter(premiereErreur(sales, prep, disputes, offers, ledger))) return;
     setD({
       series: ((sales.data as SalesDay[]) ?? []).map((x) => ({ ...x, revenue_gnf: Number(x.revenue_gnf), delivered_gnf: Number(x.delivered_gnf ?? 0) })),
       prep: (prep.data as { created_at: string }[]) ?? [],
@@ -130,6 +134,8 @@ export function Dashboard({ shop }: { shop: MyShop }) {
         <NotificationBell scope="vendeur" />
         <LienHailand app="hailandx" href={`${HAILANDX_URL}/b/${shop.slug}`} target="_blank" aria-label="Voir ma boutique sur HailandX" className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-card"><Icon name="eye" /></LienHailand>
       </header>
+
+      <EtatLecture etat={etat} aDesDonnees={d !== null} majLe={majLe} quoi="votre tableau de bord" onReessayer={() => void load()} />
 
       {/* Notifications non lues (§62) : la plus récente, sous l'en-tête ; la cloche en haut à droite garde la liste complète. */}
       {d && d.notifs.count > 0 && d.notifs.list[0] && (

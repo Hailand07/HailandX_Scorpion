@@ -3,24 +3,11 @@
  * Règle : une erreur n'est jamais affichée comme « aucune mission » ; un réseau coupé n'est jamais affiché comme « mission perdue ».
  */
 
-/** Ce que vaut le dernier chargement d'une liste. */
-export type EtatChargement = 'chargement' | 'ok' | 'hors_ligne' | 'erreur';
+import { depuis, estReseau, etatDe, type ErreurSb, type EtatChargement } from '@hailandx/kit/src/lecture';
 
-/** Erreur renvoyée par Supabase (ou par le réseau) : message et code éventuels. */
-export interface ErreurSb { message?: string; code?: string; details?: string | null }
-
-/** Vrai si l'échec vient du réseau (téléphone hors ligne, requête qui n'est pas partie ou n'a pas abouti). */
-export function estReseau(e: ErreurSb | null | undefined, enLigne: boolean = typeof navigator === 'undefined' || navigator.onLine !== false): boolean {
-  if (!enLigne) return true;
-  const m = `${e?.message ?? ''} ${e?.details ?? ''}`.toLowerCase();
-  return /failed to fetch|fetch failed|networkerror|network request failed|load failed|timeout|timed out|aborted/.test(m);
-}
-
-/** État d'un chargement selon son erreur (null = réussi). */
-export function etatDe(e: ErreurSb | null | undefined, enLigne?: boolean): EtatChargement {
-  if (!e) return 'ok';
-  return estReseau(e, enLigne) ? 'hors_ligne' : 'erreur';
-}
+// Fonctions communes déplacées dans `@hailandx/kit` (lot V1) : Flotte et Vendeur lisent leurs données de la même façon.
+export { depuis, estReseau, etatDe };
+export type { ErreurSb, EtatChargement };
 
 /** Textes exacts des états (spécifications §9). */
 export const TEXTES = {
@@ -43,13 +30,4 @@ export function messageErreur(e: ErreurSb | null | undefined): string {
   const brut = (e.message ?? '').replace(/^.*?:\s*/, '').trim();
   if (/déjà prise|indisponible/.test(brut) && /mission/.test(brut)) return TEXTES.mission_prise;
   return brut ? brut.charAt(0).toUpperCase() + brut.slice(1) : 'Une erreur est survenue. Réessayez.';
-}
-
-/** « il y a 2 min » pour la dernière mise à jour réussie. */
-export function depuis(ms: number | null, maintenant = Date.now()): string {
-  if (ms === null) return '';
-  const s = Math.max(0, Math.round((maintenant - ms) / 1000));
-  if (s < 60) return 'à l’instant';
-  const m = Math.round(s / 60);
-  return m < 60 ? `il y a ${m} min` : `il y a ${Math.round(m / 60)} h`;
 }

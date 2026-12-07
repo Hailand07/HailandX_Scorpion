@@ -1,10 +1,10 @@
 'use client';
-import { ActionBar, Btn } from '@/components/ui';
+import { ActionBar, Btn, ErreurLecture } from '@/components/ui';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cleanAttributes, FICHE_LIMITS, ficheCompleteness, ficheOf, missingRequired, readAttributes, slugify, type FicheField } from '@hailandx/commerce';
-import { BackHeader, browserClient, CameraDirecte, errText, Icon, mediaUrl, Notice, Screen, shrinkImage, Switch, uploadPhoto } from '@hailandx/kit';
+import { BackHeader, browserClient, CameraDirecte, errText, etatDe, Icon, mediaUrl, Notice, Screen, shrinkImage, Switch, uploadPhoto } from '@hailandx/kit';
 import type { MyShop } from '@/lib/useMyShop';
 import { ShareSheet } from './ShareSheet';
 import { ProductPublished } from './ProductPublished';
@@ -64,6 +64,7 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
   const [sharing, setSharing] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const [nextKey, setNextKey] = useState(1);
+  const [echecLecture, setEchecLecture] = useState<'hors_ligne' | 'erreur' | null>(null);
 
   function reprendre(d: BrouillonProduit) {
     setName(d.name); setLinked(d.linked); setDesc(d.desc); setPoints(d.points); setValues(d.values); setCondition(d.condition); setNote(d.note);
@@ -80,7 +81,9 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
     sb.from('categories').select('id,name').order('position').then(({ data }) => setCats((data as Cat[]) ?? []));
     const source = offerId ?? copyFrom;
     if (!source) return;
-    sb.from('offers').select('id,price_gnf,compare_at_gnf,section_id,active,photo_paths,description,condition,offer_variants(id,label,stock),catalog_products(id,name,slug,category_id,description,attributes,created_by)').eq('id', source).eq('shop_id', shop.id).maybeSingle().then(({ data }) => {
+    sb.from('offers').select('id,price_gnf,compare_at_gnf,section_id,active,photo_paths,description,condition,offer_variants(id,label,stock),catalog_products(id,name,slug,category_id,description,attributes,created_by)').eq('id', source).eq('shop_id', shop.id).maybeSingle().then(({ data, error }) => {
+      // Lot V1 : une lecture ratée n'est jamais présentée comme « produit introuvable ».
+      if (error) { setEchecLecture(etatDe(error) === 'hors_ligne' ? 'hors_ligne' : 'erreur'); return; }
       const o = (data as unknown as Existing | null) ?? null;
       if (editing) setExisting(o);
       if (!o) return;
@@ -220,6 +223,7 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
   }
 
   if (published) return <ProductPublished shop={shop} published={published} priceGnf={Math.round(priceN)} onAnother={() => { setPublished(null); setName(''); setLinked(null); setPrice(''); setVariants([{ key: nextKey, id: '', label: '', stock: 1 }]); setNextKey((k) => k + 1); setPics([]); setKept([]); setMsg(null); base.current = ''; setDesc(''); setPoints(['', '', '']); setValues({}); setNote(''); setCondition('neuf'); setBusy(false); }} />;
+  if (echecLecture) return <Screen><BackHeader icon="close" href="/produits" title={editing ? 'Modifier le produit' : 'Nouveau produit'} label="Fermer" /><ErreurLecture etat={echecLecture} quoi="ce produit" onReessayer={() => window.location.reload()} /></Screen>;
   if (existing === undefined) return <Screen><BackHeader icon="close" href="/produits" title="Modifier le produit" label="Fermer" /><Chargement /></Screen>;
   if (editing && existing === null) return <Screen><BackHeader icon="close" href="/produits" title="Produit introuvable" label="Fermer" /><p className="text-[14px] font-semibold text-muted">Ce produit n’existe plus dans votre boutique.</p></Screen>;
 

@@ -1,6 +1,8 @@
 'use client';
-import { EmptyState } from '@/components/ui';
-import { useEffect, useState } from 'react';
+import { EmptyState, EtatLecture } from '@/components/ui';
+import { useSuiviLecture } from '@/lib/lecture';
+import { Chargement } from '@hailandx/ui';
+import { useCallback, useEffect, useState } from 'react';
 import { formatGnf } from '@hailandx/commerce';
 import { BackHeader, browserClient, Icon, Screen } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
@@ -21,13 +23,20 @@ function Money({ shopId }: { shopId: string }) {
   const [commission, setCommission] = useState<number | null>(null);
   // Le solde se recharge quand le moyen de versement change (retrait possible ou non).
   const [version, setVersion] = useState(0);
+  const { etat, noter, majLe } = useSuiviLecture();
+  // Lot V1 : les mouvements qui n'ont pas pu être lus ne sont jamais affichés comme « aucun mouvement ».
+  const lireMouvements = useCallback(async () => {
+    const sb = browserClient(); if (!sb) return;
+    const { data, error } = await sb.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcel_id').eq('account', 'shop').eq('account_id', shopId).order('id', { ascending: false }).limit(200);
+    if (noter(error)) setEntries((data as Entry[]) ?? []);
+  }, [shopId, noter]);
   useEffect(() => {
     const sb = browserClient(); if (!sb) return;
-    sb.from('ledger_entries').select('id,kind,amount_gnf,created_at,parcel_id').eq('account', 'shop').eq('account_id', shopId).order('id', { ascending: false }).limit(200).then(({ data }) => setEntries((data as Entry[]) ?? []));
+    void lireMouvements();
     sb.from('parcels').select('subtotal_gnf, orders!inner(payment_status)').eq('shop_id', shopId).not('status', 'in', '(remis,annule)').eq('orders.payment_status', 'bloque')
       .then(({ data }) => { const xs = (data as { subtotal_gnf: number }[]) ?? []; setPending({ n: xs.length, sum: xs.reduce((k, x) => k + x.subtotal_gnf, 0) }); });
     sb.from('settings').select('value').eq('key', 'commission_bps').maybeSingle().then(({ data }) => { const n = data ? Number((data as { value: string }).value) / 100 : NaN; setCommission(Number.isFinite(n) ? n : null); });
-  }, [shopId]);
+  }, [shopId, lireMouvements]);
   const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   return (
@@ -45,6 +54,8 @@ function Money({ shopId }: { shopId: string }) {
 
       <section aria-label="Mouvements" className="flex flex-col gap-2">
         <h2 className="mx-1 mt-1.5 font-display text-[16px] font-semibold">Mouvements</h2>
+        <EtatLecture etat={etat} aDesDonnees={entries !== null} majLe={majLe} quoi="vos mouvements" onReessayer={() => void lireMouvements()} />
+        {entries === null && etat === 'chargement' && <Chargement enLigne />}
         {entries?.length === 0 && <EmptyState icon="wallet" title="Aucun mouvement pour l’instant" text="Votre solde se remplit à chaque colis remis." />}
         {entries && entries.length > 0 && (
           <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">

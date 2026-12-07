@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icon, type ICONS } from '@hailandx/kit';
+import { Icon, type EtatChargement, type ICONS } from '@hailandx/kit';
 
 /**
  * Composants d'interface de HailandX Vendeur (refonte du design, HAILANDX.md §52). Une seule échelle :
@@ -56,4 +56,36 @@ export function ActionBar({ children, nav = false }: { children: ReactNode; nav?
       <div className={`fixed inset-x-0 z-30 mx-auto flex max-w-md flex-col gap-2 border-t border-line-soft bg-bg/95 px-5 pt-3 backdrop-blur ${nav ? 'bottom-[76px] pb-3' : 'bottom-0 pb-[max(16px,env(safe-area-inset-bottom))]'}`}>{children}</div>
     </>
   );
+}
+
+/**
+ * Lot V1 (`HAILANDX.md` §104.5) : une donnée qui n'a pas pu être lue n'est jamais affichée comme vide.
+ * `ErreurLecture` remplace la liste quand rien n'a encore été reçu ; `PasAJour` s'affiche au-dessus de la dernière donnée reçue.
+ */
+export function ErreurLecture({ etat, quoi, onReessayer }: { etat: 'hors_ligne' | 'erreur'; quoi: string; onReessayer: () => void }) {
+  const reseau = etat === 'hors_ligne';
+  return (
+    <div role="alert" className="flex flex-col items-center gap-2.5 rounded-[20px] border border-line-soft bg-card px-5 py-7 text-center">
+      <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-warn-soft text-warn"><Icon name="alert" size={22} /></span>
+      <p className="text-[15px] font-extrabold">{reseau ? 'Pas de connexion Internet' : `Impossible d’afficher ${quoi}`}</p>
+      <p className="max-w-[290px] text-[13px] font-semibold leading-snug text-muted">{reseau ? 'Vérifiez votre connexion, puis réessayez. Rien n’est perdu.' : 'Le serveur Hailand n’a pas répondu. Rien n’est perdu : réessayez dans un instant.'}</p>
+      <div className="mt-1 w-full"><Btn variant="secondary" size="md" onClick={onReessayer}><Icon name="refresh" size={17} stroke={2.2} />Réessayer</Btn></div>
+    </div>
+  );
+}
+
+export function PasAJour({ etat, majLe, onReessayer }: { etat: 'hors_ligne' | 'erreur'; majLe: string; onReessayer: () => void }) {
+  return (
+    <div role="status" className="flex items-center gap-2.5 rounded-2xl bg-warn-soft px-3.5 py-2.5">
+      <Icon name="alert" size={17} stroke={2.2} />
+      <span className="min-w-0 flex-1 text-[12.5px] font-bold leading-snug text-ink">{etat === 'hors_ligne' ? 'Connexion perdue' : 'Mise à jour impossible'}{majLe ? ` · affiché : mis à jour ${majLe}` : ''}</span>
+      <button type="button" onClick={onReessayer} className="shrink-0 text-[12.5px] font-extrabold text-blue-ink">Réessayer</button>
+    </div>
+  );
+}
+
+/** Affiche l'erreur ou le bandeau selon ce qui a déjà été reçu ; rien si la dernière lecture a réussi ou est en cours. */
+export function EtatLecture({ etat, aDesDonnees, majLe, quoi, onReessayer }: { etat: EtatChargement; aDesDonnees: boolean; majLe: string; quoi: string; onReessayer: () => void }) {
+  if (etat !== 'hors_ligne' && etat !== 'erreur') return null;
+  return aDesDonnees ? <PasAJour etat={etat} majLe={majLe} onReessayer={onReessayer} /> : <ErreurLecture etat={etat} quoi={quoi} onReessayer={onReessayer} />;
 }

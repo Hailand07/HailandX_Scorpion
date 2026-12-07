@@ -1,5 +1,6 @@
 'use client';
-import { ActionBar, Btn, BtnLink, EmptyState, PageTitle } from '@/components/ui';
+import { ActionBar, Btn, BtnLink, EmptyState, EtatLecture, PageTitle } from '@/components/ui';
+import { useSuiviLecture } from '@/lib/lecture';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatGnf } from '@hailandx/commerce';
@@ -28,6 +29,7 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   // Sélection groupée (maquette v6 A4) : masquer, afficher, promotion en un geste sur plusieurs produits.
   const [selecting, setSelecting] = useState(false);
+  const { etat, noter, majLe } = useSuiviLecture();
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   useEffect(() => { if (new URLSearchParams(window.location.search).get('filtre') === 'rupture') setRayon('rupture'); }, []);
@@ -38,6 +40,8 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
       sb.from('offers').select('id,section_id,price_gnf,compare_at_gnf,active,photo_paths,product_id,offer_variants(stock),catalog_products(name,slug)').eq('shop_id', shopId).order('created_at', { ascending: false }),
       sb.from('shop_sections').select('id,name').eq('shop_id', shopId).order('position').order('name'),
     ]);
+    // Lot V1 : une lecture ratée ne vide jamais le catalogue affiché (un vendeur croirait ses produits supprimés).
+    if (!noter(o.error ?? s.error)) return;
     const mine = (o.data as unknown as Offer[]) ?? [];
     setOffers(mine);
     setSections((s.data as Section[]) ?? []);
@@ -115,7 +119,8 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
       {current && <button type="button" onClick={() => removeSection(current)} className="self-start text-[13px] font-bold text-muted underline">Supprimer le rayon « {current.name} »</button>}
       <Notice msg={msg} />
 
-      {offers === null && <Chargement />}
+      <EtatLecture etat={etat} aDesDonnees={offers !== null} majLe={majLe} quoi="vos produits" onReessayer={() => void load()} />
+      {offers === null && etat === 'chargement' && <Chargement />}
       {offers && all.length === 0 && (
         <EmptyState icon="tag" title="Aucun produit pour l’instant" text="Une photo réelle, un prix, un stock : c’est tout ce qu’il faut pour vendre." />
       )}

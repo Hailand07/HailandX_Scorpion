@@ -27,3 +27,4 @@ export * from './ConnexionCode';
 export * from './CodeSecret';
 export * from './VerrouCodeSecret';
 export * from './appareil';
+export * from './lecture';

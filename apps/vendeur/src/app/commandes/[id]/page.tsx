@@ -1,10 +1,11 @@
 'use client';
-import { ActionBar, Btn } from '@/components/ui';
+import { ActionBar, Btn, ErreurLecture, PasAJour } from '@/components/ui';
+import { useSuiviLecture } from '@/lib/lecture';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { CANCEL_REASONS, formatGnf, type ParcelStatus, sellerNet } from '@hailandx/commerce';
-import { BackHeader, browserClient, DisputeThread, errText, LitigePreuves, Icon, mediaUrl, Notice, ProofPhoto, Screen } from '@hailandx/kit';
+import { BackHeader, browserClient, DisputeThread, errText, etatDe, LitigePreuves, Icon, mediaUrl, Notice, ProofPhoto, Screen } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
 import { orderCode, payLabel, statusPill } from '@/lib/orders';
 import { Chargement } from '@hailandx/ui';
@@ -31,6 +32,7 @@ export default function SellerOrderPage({ params }: { params: Promise<{ id: stri
 function Order({ id }: { id: string }) {
   const sb = browserClient();
   const [d, setD] = useState<Detail | null | undefined>(undefined);
+  const { etat, noter, majLe } = useSuiviLecture();
   const [aConfirmer, setAConfirmer] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -40,7 +42,14 @@ function Order({ id }: { id: string }) {
   const load = useCallback(async () => {
     if (!sb) return;
     const [r, c] = await Promise.all([sb.rpc('fn_seller_parcel', { p_parcel: id }), sb.from('parcels').select('orders(confirmation)').eq('id', id).maybeSingle()]);
-    setD(r.error ? null : (r.data as Detail));
+    // Lot V1 : « introuvable » seulement quand la base le dit ; une coupure ou une panne garde la fiche affichée et le signale.
+    if (r.error) {
+      if (/introuvable/i.test(r.error.message ?? '') && etatDe(r.error) === 'erreur') setD(null);
+      noter(/introuvable/i.test(r.error.message ?? '') ? null : r.error);
+      return;
+    }
+    noter(null);
+    setD(r.data as Detail);
     // Appel de confirmation Hailand (§70) : lu à part, la fiche reste entière si la base n'a pas encore la colonne.
     setAConfirmer(((c.data as { orders: { confirmation?: string } | null } | null)?.orders?.confirmation) === 'a_confirmer');
   }, [sb, id]);
@@ -60,7 +69,7 @@ function Order({ id }: { id: string }) {
     await load(); await showQr();
   }
 
-  if (d === undefined) return <Screen><BackHeader href="/commandes" title="Commande" /><Chargement /></Screen>;
+  if (d === undefined) return <Screen><BackHeader href="/commandes" title="Commande" />{etat === 'hors_ligne' || etat === 'erreur' ? <ErreurLecture etat={etat} quoi="cette commande" onReessayer={() => void load()} /> : <Chargement />}</Screen>;
   if (d === null) return <Screen><BackHeader href="/commandes" title="Commande" /><p className="text-[14px] font-semibold text-muted">Commande introuvable.</p></Screen>;
 
   const [pillClass, pillText] = statusPill(d.status, d.created_at);
@@ -77,6 +86,7 @@ function Order({ id }: { id: string }) {
   return (
     <Screen>
       <BackHeader href="/commandes" title={`Commande ${orderCode(d.id)}`} right={<span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${pillClass}`}>{pillText}</span>} />
+      {(etat === 'hors_ligne' || etat === 'erreur') && <PasAJour etat={etat} majLe={majLe} onReessayer={() => void load()} />}
       <Notice msg={msg} />
 
       {waitingPay && <p className="rounded-2xl bg-amber-soft px-4 py-3 text-[13px] font-bold">{d.payment_method === 'orange_money' && d.payment_status === 'en_attente' ? 'Le client paie en ligne : attendez que l’argent soit bloqué par Hailand avant de préparer. Vous serez prévenu.' : 'Hailand appelle le client pour confirmer la commande. Ne préparez pas encore : vous serez prévenu dès qu’elle est confirmée.'}</p>}
