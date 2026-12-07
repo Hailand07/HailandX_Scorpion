@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.17 : lot V4 (Vendeur) — « Où j'en suis » dans l'ouverture (ce qui bloque, à faire, côté Hailand), onglet Boutique en 4 groupes avec Argent, relevé de l'argent sur 7/30/90 jours avec la règle des 48 h, qualité de service dans les statistiques. |
 | 2026-12-07 | §104.16 : lot V3 (Vendeur) — publier / modifier un produit en une seule opération (`fn_produit_publier`, `fn_produit_modifier`, migration appliquée), états en stock / stock faible / rupture / masqué avec filtres, alerte « presque épuisés » sur l'accueil, bilan détaillé des modifications groupées. |
 | 2026-12-07 | §104.15 : lot V2 (Vendeur) — accueil en 5 blocs avec « À traiter maintenant » (commandes bloquées séparées), « En livraison » dès que le colis est prêt, commandes triées par urgence avec les bloquées à part et l'heure de réception, recherche dans tout l'historique, suivi en 8 étapes dans la fiche. |
 | 2026-12-07 | §104.14 : lot C3 — rôle finance (fondateur et associé), Console → Comptabilité (trésorerie réelle, argent des autres, argent libre, réserve cible ; comptes, mouvements, virements ; dépenses et investissements ; rapprochements avec les prestataires) ; migration appliquée. |
@@ -2761,4 +2762,11 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Bilan des modifications groupées** : « N modifiés · N sans changement (pas en promotion) : noms · N non modifiés, réessayez : noms ».
 - Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/produits.test.ts`, 7 cas : tout ou rien, doublon, droits ; `lib/stock.test.ts`) ; captures (accueil, produits, filtre stock faible).
 
-**Prochaine étape** : V4 (ouverture en 6 états, Boutique en 4 groupes, Argent en relevé, statistiques).
+### 104.17 Lot V4 — ouverture, Boutique, Argent, statistiques (2026-12-07) — ✅ code ; ⏳ validation du fondateur
+- **Ouverture de boutique** : carte **« Où j'en suis »** en tête — ce qui bloque, ce que le vendeur doit faire, ce qui dépend de Hailand — pour chaque situation : adresse à localiser, boutique à créer, adresse à rattacher, certification à demander, demande en vérification (sous 24 h), visite de l'agent, demande refusée (avec le motif), adresse certifiée (ouvrir la vente), boutique suspendue, boutique ouverte (`lib/ouverture.ts`, testé). Les étapes détaillées existantes restent dessous.
+- **Onglet Boutique en 4 groupes** : Activité (ventes et visites, avis, questions) · **Argent** (solde et retrait avec le montant, relevé, où recevoir mon argent — propriétaire seulement) · Ma boutique · Mon compte. Les permissions des employés sont inchangées.
+- **Argent = relevé** (`lib/argent.ts`, testé) : sur 7, 30 ou 90 jours — commandé par les clients, remis aux clients, commission Hailand, **reçu par la boutique**, repris après un litige, retraits demandés, versé sur le compte — et la règle des **48 h** expliquée ; ancres `#releve` et `#versement`.
+- **Statistiques** : section **« Qualité de service »** — commandes reçues et remises, panier moyen, délai moyen de préparation (conseil sous 1 h), taux d'annulation (dont par la boutique) ; une lecture ratée est signalée.
+- Vérifié : `npm run lint`, tests ✅ ; captures (ouverture en vérification, onglet Boutique, relevé, qualité). Aucune migration.
+
+**Prochaine étape** : V5 (vendeur prévenu quand un livreur accepte ou retire le colis ; même règle d'actualisation partout).

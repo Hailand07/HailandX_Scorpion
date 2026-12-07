@@ -1,7 +1,8 @@
 'use client';
-import { EmptyState, EtatLecture } from '@/components/ui';
+import { EmptyState, EtatLecture, PasAJour } from '@/components/ui';
 import { useSuiviLecture } from '@/lib/lecture';
 import { Chargement } from '@hailandx/ui';
+import { releve, type ColisArgent, type Demande, type LigneArgent, type Releve as R } from '@/lib/argent';
 import { useCallback, useEffect, useState } from 'react';
 import { formatGnf } from '@hailandx/commerce';
 import { BackHeader, browserClient, Icon, Screen } from '@hailandx/kit';
@@ -43,7 +44,8 @@ function Money({ shopId }: { shopId: string }) {
     <Screen>
       <BackHeader href="/plus" title="Argent" label="Retour" />
       <SoldeArgent key={version} shopId={shopId} />
-      <PayoutCard shopId={shopId} onSaved={() => setVersion((v) => v + 1)} />
+      <Releve shopId={shopId} />
+      <div id="versement" className="scroll-mt-4"><PayoutCard shopId={shopId} onSaved={() => setVersion((v) => v + 1)} /></div>
 
       {pending && pending.n > 0 && (
         <section className="flex items-center gap-3 rounded-[20px] border border-line-soft bg-card px-4 py-3.5">
@@ -70,5 +72,53 @@ function Money({ shopId }: { shopId: string }) {
       </section>
       <p className="mx-1 text-[12px] font-semibold leading-snug text-muted">La commission Hailand{commission !== null ? ` (${String(commission).replace('.', ',')} %)` : ''} est déduite du prix des articles. Les frais de livraison sont payés par l’acheteur et ne vous concernent pas.</p>
     </Screen>
+  );
+}
+
+/**
+ * Lot V4 (§104.5) : le relevé de la boutique sur une période — ce qui a été commandé, remis au client, la commission Hailand,
+ * ce que la boutique a reçu, les reprises (litiges), les retraits demandés et l'argent versé. La règle des 48 h est expliquée.
+ */
+function Releve({ shopId }: { shopId: string }) {
+  const [jours, setJours] = useState<7 | 30 | 90>(30);
+  const [r, setR] = useState<R | null>(null);
+  const [echec, setEchec] = useState(false);
+  const lire = useCallback(async () => {
+    const sb = browserClient(); if (!sb) return;
+    const depuis = new Date(Date.now() - jours * 86_400_000).toISOString();
+    const [c, l, d] = await Promise.all([
+      sb.from('parcels').select('id,status,subtotal_gnf,created_at,delivered_at').eq('shop_id', shopId).or(`created_at.gte.${depuis},delivered_at.gte.${depuis}`).limit(2000),
+      sb.from('ledger_entries').select('kind,amount_gnf,parcel_id,created_at').eq('account', 'shop').eq('account_id', shopId).gte('created_at', new Date(Date.now() - (jours + 120) * 86_400_000).toISOString()).limit(5000),
+      sb.from('payout_requests').select('amount_gnf,status,created_at').eq('shop_id', shopId).eq('status', 'demande'),
+    ]);
+    if (c.error || l.error || d.error) { setEchec(true); return; }
+    setEchec(false);
+    setR(releve((c.data as ColisArgent[]) ?? [], (l.data as LigneArgent[]) ?? [], (d.data as Demande[]) ?? [], depuis));
+  }, [shopId, jours]);
+  useEffect(() => { void lire(); }, [lire]);
+  const ligne = (label: string, valeur: number | undefined, sub?: string, signe: '' | '−' | '+' = '', fort = false) => (
+    <div className="flex items-center justify-between gap-3 border-b border-line-soft px-4 py-2.5 last:border-b-0">
+      <span className="flex min-w-0 flex-col"><span className={`text-[13.5px] ${fort ? 'font-extrabold' : 'font-bold'}`}>{label}</span>{sub && <span className="text-[11.5px] font-semibold text-muted">{sub}</span>}</span>
+      <span className={`shrink-0 font-display text-[15px] font-semibold ${fort ? 'text-ok' : ''}`}>{valeur === undefined ? '…' : `${signe ? `${signe} ` : ''}${formatGnf(valeur)}`}</span>
+    </div>
+  );
+  return (
+    <section id="releve" aria-label="Relevé" className="flex scroll-mt-4 flex-col gap-2">
+      <div className="mx-1 flex items-center justify-between gap-2">
+        <h2 className="font-display text-[16px] font-semibold">Relevé</h2>
+        <span className="flex gap-1">{([7, 30, 90] as const).map((j) => <button key={j} type="button" onClick={() => setJours(j)} className={`h-8 rounded-full px-3 text-[12px] font-extrabold ${jours === j ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{j} j</button>)}</span>
+      </div>
+      {echec && <PasAJour etat="erreur" majLe="" onReessayer={() => void lire()} />}
+      <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
+        {ligne('Commandé par vos clients', r?.commande, 'Articles des commandes reçues (hors annulées)')}
+        {ligne('Remis aux clients', r?.remis, 'Articles des colis livrés sur la période')}
+        {ligne('Commission Hailand', r?.commission, 'Déduite à la remise', '−')}
+        {ligne('Reçu par votre boutique', r?.recu, 'Remis − commission', '', true)}
+        {r && r.reprises > 0 && ligne('Repris après un litige', r.reprises, 'Remboursé au client', '−')}
+        {ligne('Retraits demandés', r?.retraitsDemandes, 'En cours d’envoi par l’équipe Hailand')}
+        {ligne('Versé sur votre compte', r?.verse, 'Argent envoyé sur la période')}
+      </div>
+      <p className="mx-1 text-[12px] font-semibold leading-snug text-muted">L’argent d’un colis remis reste bloqué <span className="font-extrabold text-ink">48 h</span> (le temps pour le client de signaler un problème), puis il devient disponible et vous pouvez le retirer.</p>
+    </section>
   );
 }
