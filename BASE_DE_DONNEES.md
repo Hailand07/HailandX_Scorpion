@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 68** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 69** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -595,3 +595,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-07 | 66 | `2026-12-22_chiffres_justes.sql` **appliquée en production** (accord du fondateur pour toutes les migrations du plan §104) : `ledger_entries` — sortes `marge_livraison`, `frais_paiement`, `frais_paiement_ajustement` ; index `ledger_once` étendu ; `parcel_money_after` sépare commission et marge de livraison ; déclencheur `payments_frais` sur `payments` ; fonctions `fn_console_chiffres`, `fn_console_soldes`. Aucune donnée modifiée (grand livre vide depuis le nettoyage du 2026-12-07). |
 | 2026-12-07 | 67 | `2026-12-23_trajets_dernier_km.sql` (accord du fondateur pour toutes les migrations du plan §104) : nouvelles tables `trajets_points` (trajets des livreurs en service, lot T1) et `chemins_dernier_km` (dernier kilomètre, lot DK1), fonctions `fn_trajet_points`, `fn_dernier_km`, `private.distance_m`. Gardées pour toujours. |
 | 2026-12-07 | 68 | `2026-12-24_comptabilite.sql` **appliquée en production** (accord du fondateur pour toutes les migrations du plan §104) : colonne `agents.finance` (fondateur et associé), tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements`, 11 fonctions (`fn_is_finance`, `fn_tresorerie_*`, `fn_depense_*`, `fn_rapprochement_*`, `fn_console_tresorerie`). |
+| 2026-12-07 | 69 | `2026-12-25_produit_en_une_operation.sql` **appliquée en production** (accord du fondateur) : fonctions `fn_produit_publier` et `fn_produit_modifier` (HailandX Vendeur publie ou modifie un produit — `catalog_products`, `offers`, `offer_variants` — en une seule opération, avec les droits du vendeur). Aucune table ni colonne changée. |

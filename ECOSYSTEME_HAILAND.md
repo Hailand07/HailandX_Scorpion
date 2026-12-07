@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 196** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 197** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-07 (révision 196).**
+**Dernière mise à jour de cette section : 2026-12-07 (révision 197).**
+
+- **Fait (2026-12-07, `HAILANDX.md` §104.15–§104.16)** : **V2** (accueil Vendeur en 5 blocs, commandes par urgence, suivi en 8 étapes) et **V3** (produits : états et alertes de stock, bilan groupé, publication en une seule opération). **Base partagée** : fonctions `fn_produit_publier`, `fn_produit_modifier` (migration `2026-12-25_produit_en_une_operation.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 69), aucune table changée. **Prochaine étape** : V4 (ouverture, Boutique, Argent en relevé, statistiques).
 
 - **Fait (2026-12-07, `HAILANDX.md` §104.14)** : **C3** — comptabilité de l'entreprise dans la Console (trésorerie, dépenses, rapprochements) et **rôle finance** (fondateur et associé). **Base partagée** : colonne `agents.finance`, tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements`, 11 fonctions (migration `2026-12-24_comptabilite.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 68). Rien à changer dans HailandMap et NavigationX (la colonne `agents.finance` a une valeur par défaut). **À faire par le fondateur** : saisir les comptes réels et les charges fixes. **Prochaine étape** : V2 → V5.
 

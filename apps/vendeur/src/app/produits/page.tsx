@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { formatGnf } from '@hailandx/commerce';
 import { browserClient, colorOf, errText, Icon, mediaUrl, Notice, Screen, Switch } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
+import { etatProduit, pastilleEtat, stockTotal, texteBilan, type Bilan } from '@/lib/stock';
 import { ShareSheet, type ShareTarget } from '@/components/ShareSheet';
 import { Chargement } from '@hailandx/ui';
 
@@ -32,7 +33,7 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
   const { etat, noter, majLe } = useSuiviLecture();
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  useEffect(() => { if (new URLSearchParams(window.location.search).get('filtre') === 'rupture') setRayon('rupture'); }, []);
+  useEffect(() => { const f = new URLSearchParams(window.location.search).get('filtre'); if (f === 'rupture' || f === 'faible' || f === 'masque') setRayon(f); }, []);
 
   const load = useCallback(async () => {
     if (!sb) return;
@@ -48,11 +49,14 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
   }, [sb, shopId]);
   useEffect(() => { void load(); }, [load]);
 
-  const stockOf = (o: Offer) => (o.offer_variants ?? []).reduce((n, v) => n + v.stock, 0);
+  const stockOf = (o: Offer) => stockTotal(o.offer_variants);
+  const etatDe = (o: Offer) => etatProduit(o.active, stockOf(o));
   const all = offers ?? [];
   const term = q.trim().toLowerCase();
-  const list = all.filter((o) => (rayon === 'tous' || (rayon === 'rupture' ? stockOf(o) === 0 : o.section_id === rayon)) && (!term || (o.catalog_products?.name ?? '').toLowerCase().includes(term)));
+  const list = all.filter((o) => (rayon === 'tous' || (rayon === 'rupture' ? stockOf(o) === 0 : rayon === 'faible' ? etatDe(o) === 'faible' : rayon === 'masque' ? !o.active : o.section_id === rayon)) && (!term || (o.catalog_products?.name ?? '').toLowerCase().includes(term)));
   const ruptures = all.filter((o) => stockOf(o) === 0).length;
+  const faibles = all.filter((o) => etatDe(o) === 'faible').length;
+  const masques = all.filter((o) => !o.active).length;
   const visible = all.filter((o) => o.active).length;
 
   async function toggle(o: Offer, active: boolean) {
@@ -63,17 +67,19 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
   /** Applique la même modification aux produits sélectionnés, un par un (chaque prix est arrondi à 500 GNF). */
   async function bulk(kind: 'masquer' | 'afficher' | 'promo10' | 'promo20' | 'stop') {
     const chosen = all.filter((o) => picked.has(o.id));
-    let failed = 0;
+    // Lot V3 : bilan précis — modifiés, laissés tels quels, en échec (avec leurs noms).
+    const bilan: Bilan = { modifies: 0, inchanges: [], echecs: [] };
     for (const o of chosen) {
+      const nom = o.catalog_products?.name ?? 'Produit';
       const base = o.compare_at_gnf ?? o.price_gnf;
       const patch = kind === 'masquer' ? { active: false } : kind === 'afficher' ? { active: true }
         : kind === 'stop' ? (o.compare_at_gnf ? { price_gnf: o.compare_at_gnf, compare_at_gnf: null } : null)
         : { price_gnf: Math.max(500, Math.round((base * (kind === 'promo10' ? 0.9 : 0.8)) / 500) * 500), compare_at_gnf: base };
-      if (!patch) continue;
+      if (!patch) { bilan.inchanges.push(nom); continue; }
       const { error } = await sb!.from('offers').update(patch).eq('id', o.id);
-      if (error) failed++;
+      if (error) bilan.echecs.push(nom); else bilan.modifies++;
     }
-    setMsg(failed ? { tone: 'err', text: `${failed} produit${failed > 1 ? 's' : ''} n’ont pas pu être modifiés.` } : { tone: 'ok', text: `${chosen.length} produit${chosen.length > 1 ? 's' : ''} modifié${chosen.length > 1 ? 's' : ''}.` });
+    setMsg(texteBilan(bilan));
     setPicked(new Set()); setSelecting(false);
     await load();
   }
@@ -108,6 +114,8 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
         <button type="button" role="tab" aria-selected={rayon === 'tous'} onClick={() => setRayon('tous')} className={chip(rayon === 'tous')}>Tous</button>
         {sections.map((s) => <button key={s.id} type="button" role="tab" aria-selected={rayon === s.id} onClick={() => setRayon(s.id)} className={chip(rayon === s.id)}>{s.name}</button>)}
         {ruptures > 0 && <button type="button" role="tab" aria-selected={rayon === 'rupture'} onClick={() => setRayon('rupture')} className={`${chip(rayon === 'rupture')} ${rayon === 'rupture' ? '' : 'text-warn'}`}>Rupture · {ruptures}</button>}
+        {faibles > 0 && <button type="button" role="tab" aria-selected={rayon === 'faible'} onClick={() => setRayon('faible')} className={`${chip(rayon === 'faible')} ${rayon === 'faible' ? '' : 'text-[#7a5500]'}`}>Stock faible · {faibles}</button>}
+        {masques > 0 && <button type="button" role="tab" aria-selected={rayon === 'masque'} onClick={() => setRayon('masque')} className={chip(rayon === 'masque')}>Masqués · {masques}</button>}
         <button type="button" onClick={() => setAdding((x) => !x)} className="h-9 shrink-0 rounded-full border border-dashed border-line px-3 text-[13px] font-extrabold text-muted">+ Rayon</button>
       </div>
       {adding && (
@@ -141,7 +149,8 @@ function Products({ shopId, shopSlug, shopName }: { shopId: string; shopSlug: st
                 {photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photo} alt="" className="h-[54px] w-[52px] shrink-0 rounded-[14px] object-cover" /> : <span className="h-[54px] w-[52px] shrink-0 rounded-[14px]" style={{ background: colorOf(name) }} />}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-[14px] font-extrabold">{name}</span>
-                  <span className="text-[13px] font-bold"><span className="font-display font-semibold">{formatGnf(o.price_gnf)}</span>{o.compare_at_gnf ? <> <span className="font-semibold text-muted line-through">{formatGnf(o.compare_at_gnf)}</span></> : null} · <span className={stock === 0 ? 'font-extrabold text-warn' : stock < 5 ? 'text-[#9a6b00]' : 'text-muted'}>{stock === 0 ? 'Rupture' : `${stock} en stock`}</span></span>
+                  <span className="text-[13px] font-bold"><span className="font-display font-semibold">{formatGnf(o.price_gnf)}</span>{o.compare_at_gnf ? <> <span className="font-semibold text-muted line-through">{formatGnf(o.compare_at_gnf)}</span></> : null} </span>
+                  {(() => { const [c, t] = pastilleEtat(etatDe(o), stock); return <span className={`self-start rounded-full px-2 py-0.5 text-[11.5px] font-extrabold ${c}`}>{t}</span>; })()}
                 </span>
               </Link>
               {!selecting && o.active && o.catalog_products && (

@@ -10,6 +10,7 @@ import { SoldeAccueil } from './SoldeCard';
 import { btn, EtatLecture } from './ui';
 import { useSuiviLecture } from '@/lib/lecture';
 import { blocage, etape, type CommandeVendeur } from '@/lib/orders';
+import { etatProduit, stockTotal } from '@/lib/stock';
 
 interface Review { rating: number; comment: string | null; created_at: string }
 interface OfferStock { id: string; active: boolean; photo_paths: string[] | null; compare_at_gnf: number | null; offer_variants: { stock: number }[] | null; catalog_products: { name: string } | null }
@@ -88,6 +89,9 @@ export function Dashboard({ shop }: { shop: MyShop }) {
   if (d?.recent.length) todo.push({ href: '/avis', badge: d.recent.length, tone: 'bg-blue-soft text-blue', title: d.recent.length > 1 ? 'Nouveaux avis clients' : 'Nouvel avis client', sub: `${'★'.repeat(d.recent[0]!.rating)}${'☆'.repeat(5 - d.recent[0]!.rating)}${d.recent[0]!.comment ? ` « ${d.recent[0]!.comment.slice(0, 40)}${d.recent[0]!.comment.length > 40 ? '…' : ''} »` : ''}` });
   if (d?.questions) todo.push({ href: '/questions', badge: d.questions, tone: 'bg-blue-soft text-blue', title: d.questions > 1 ? 'Questions de clients sans réponse' : 'Question de client sans réponse', sub: 'Une réponse rapide fait vendre' });
   if (empty.length) todo.push({ href: '/produits?filtre=rupture', badge: <Icon name="alert" size={18} stroke={2.2} />, tone: 'bg-warn-soft text-warn', title: `${empty.length} produit${empty.length > 1 ? 's' : ''} en rupture`, sub: empty.map((o) => o.catalog_products?.name).filter(Boolean).slice(0, 2).join(', ') + ' · stock 0' });
+  // Lot V3 : alerte de réapprovisionnement (moins de 5 pièces), après les ruptures.
+  const faibles = live.filter((o) => etatProduit(true, stockTotal(o.offer_variants)) === 'faible');
+  if (faibles.length) todo.push({ href: '/produits?filtre=faible', badge: faibles.length, tone: 'bg-amber-soft text-[#7a5500]', title: `${faibles.length} produit${faibles.length > 1 ? 's' : ''} presque épuisé${faibles.length > 1 ? 's' : ''}`, sub: faibles.map((o) => `${o.catalog_products?.name} (${stockTotal(o.offer_variants)})`).slice(0, 2).join(', ') + ' · à réapprovisionner' });
 
   // Un colis à préparer (ou, à défaut, un litige) passe en carte pleine ; le reste suit en liste.
   const urgent = todo.find((t) => t.title.startsWith('Colis à préparer') || t.href.startsWith('/commandes?onglet=problemes')) ?? null;

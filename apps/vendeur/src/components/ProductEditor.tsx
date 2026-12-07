@@ -177,41 +177,26 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
       // Les photos sont déjà envoyées (dès leur ajout) : on ne garde que leurs chemins.
       const photos = [...kept, ...pics.map((p) => p.path!)].slice(0, MAX_PHOTOS);
 
+      // Lot V3 (§104.5) : publication et modification en UNE opération dans la base (tout ou rien) : plus jamais de produit à moitié créé.
       if (!editing) {
-        let productId = linked?.id;
-        let slug = '';
-        if (!productId) {
-          slug = `${slugify(name) || 'produit'}-${rand()}`;
-          const { data, error } = await sb!.from('catalog_products').insert({ slug, name: name.trim(), category_id: cat, created_by: uid, description: desc.trim() || null, attributes: attrs }).select('id').single();
-          if (error) throw new Error(errText(error));
-          productId = (data as { id: string }).id;
-        } else {
-          const { data } = await sb!.from('catalog_products').select('slug').eq('id', productId).maybeSingle();
-          slug = (data as { slug: string } | null)?.slug ?? '';
-        }
-        const { data: off, error: e2 } = await sb!.from('offers').insert({ shop_id: shop.id, product_id: productId, section_id: section, price_gnf: Math.round(priceN), compare_at_gnf: compareN ? Math.round(compareN) : null, photo_paths: photos, condition, description: note.trim() || null }).select('id').single();
-        if (e2?.code === '23505') throw new Error('Vous proposez déjà ce produit : modifiez-le dans la liste.');
-        if (e2) throw new Error(errText(e2));
-        const { error: e3 } = await sb!.from('offer_variants').insert(rows.map((v) => ({ offer_id: (off as { id: string }).id, label: v.label, stock: v.stock })));
-        if (e3) throw new Error(errText(e3));
-        effacerBrouillon(cle);
-        setPublished({ slug, name: linked?.name ?? name.trim(), offerId: (off as { id: string }).id });
-      } else {
-        const { error } = await sb!.from('offers').update({ price_gnf: Math.round(priceN), compare_at_gnf: compareN ? Math.round(compareN) : null, section_id: section, active, photo_paths: photos, condition, description: note.trim() || null }).eq('id', offerId!);
+        const { data, error } = await sb!.rpc('fn_produit_publier', {
+          p_shop: shop.id, p_produit: linked?.id ?? null, p_nom: name.trim(), p_slug: `${slugify(name) || 'produit'}-${rand()}`, p_categorie: cat,
+          p_description: desc.trim() || null, p_attributs: attrs, p_section: section, p_prix: Math.round(priceN), p_prix_barre: compareN ? Math.round(compareN) : null,
+          p_photos: photos, p_etat: condition, p_note: note.trim() || null, p_variantes: rows.map((v) => ({ label: v.label, stock: v.stock })),
+        });
         if (error) throw new Error(errText(error));
-        // Fiche commune : seul son créateur la complète (la base le vérifie aussi).
-        if (ownFiche && existing?.catalog_products) {
-          const r = await sb!.rpc('fn_product_update_details', { p_product: existing.catalog_products.id, p_description: desc.trim(), p_attributes: attrs });
-          if (r.error) throw new Error(errText(r.error));
-        }
-        for (const id of removed) {
-          const r = await sb!.from('offer_variants').delete().eq('id', id);
-          if (r.error?.code === '23503') throw new Error('Une variante déjà commandée ne se supprime pas : mettez plutôt son stock à 0.');
-          if (r.error) throw new Error(errText(r.error));
-        }
-        for (const v of rows.filter((x) => x.id)) { const r = await sb!.from('offer_variants').update({ label: v.label, stock: v.stock }).eq('id', v.id); if (r.error) throw new Error(r.error.code === '23505' ? 'Deux variantes portent le même nom.' : errText(r.error)); }
-        const fresh = rows.filter((x) => !x.id);
-        if (fresh.length) { const r = await sb!.from('offer_variants').insert(fresh.map((v) => ({ offer_id: offerId, label: v.label, stock: v.stock }))); if (r.error) throw new Error(r.error.code === '23505' ? 'Deux variantes portent le même nom.' : errText(r.error)); }
+        const r = data as { offer_id: string; slug: string };
+        effacerBrouillon(cle);
+        setPublished({ slug: r.slug, name: linked?.name ?? name.trim(), offerId: r.offer_id });
+      } else {
+        const { error } = await sb!.rpc('fn_produit_modifier', {
+          p_offre: offerId!, p_prix: Math.round(priceN), p_prix_barre: compareN ? Math.round(compareN) : null, p_section: section, p_actif: active,
+          p_photos: photos, p_etat: condition, p_note: note.trim() || null,
+          // Fiche commune : seul son créateur la complète (la base le vérifie aussi).
+          p_fiche: Boolean(ownFiche && existing?.catalog_products), p_description: desc.trim(), p_attributs: attrs,
+          p_variantes: rows.map((v) => ({ id: v.id || null, label: v.label, stock: v.stock })), p_supprimees: removed,
+        });
+        if (error) throw new Error(errText(error));
         effacerBrouillon(cle);
         router.push('/produits');
         return;

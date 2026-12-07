@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-07 | §104.16 : lot V3 (Vendeur) — publier / modifier un produit en une seule opération (`fn_produit_publier`, `fn_produit_modifier`, migration appliquée), états en stock / stock faible / rupture / masqué avec filtres, alerte « presque épuisés » sur l'accueil, bilan détaillé des modifications groupées. |
 | 2026-12-07 | §104.15 : lot V2 (Vendeur) — accueil en 5 blocs avec « À traiter maintenant » (commandes bloquées séparées), « En livraison » dès que le colis est prêt, commandes triées par urgence avec les bloquées à part et l'heure de réception, recherche dans tout l'historique, suivi en 8 étapes dans la fiche. |
 | 2026-12-07 | §104.14 : lot C3 — rôle finance (fondateur et associé), Console → Comptabilité (trésorerie réelle, argent des autres, argent libre, réserve cible ; comptes, mouvements, virements ; dépenses et investissements ; rapprochements avec les prestataires) ; migration appliquée. |
 | 2026-12-07 | §104.13 : lots T1 et DK1 — trajets des livreurs pendant le service (`trajets_points`, `fn_trajet_points`) et chemin du dernier kilomètre à chaque remise (`chemins_dernier_km`, `fn_dernier_km`) ; migration appliquée ; Aide de Flotte ; S1 : droits `TRUNCATE` à retirer sur 38 tables. |
@@ -2753,4 +2754,11 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Fiche** : suivi en **8 étapes** — commande reçue, paiement (en ligne confirmé / espèces à la remise), préparation autorisée (sinon « Hailand appelle le client »), colis prêt, mission proposée, livreur en route, colis retiré, remis — avec l'étape en cours en bleu.
 - Vérifié : `npm run lint`, tests ✅ ; captures (accueil, À préparer, En livraison, fiche) avec données simulées. Aucune migration.
 
-**Prochaine étape** : V3 (produits : états, alertes de stock, bilan des modifications groupées, publication en une seule opération).
+### 104.16 Lot V3 — produits fiables et lisibles (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-25_produit_en_une_operation.sql` appliquée en production (accord du fondateur)
+- **Publication en une seule opération** : `fn_produit_publier` (fiche + offre + variantes) et `fn_produit_modifier` (offre, fiche commune si le vendeur en est le créateur, variantes modifiées, ajoutées, supprimées) — **tout ou rien** ; exécutées avec les droits du vendeur (`security invoker`), donc mêmes règles d'accès qu'avant. Messages clairs : produit déjà proposé, deux variantes du même nom, variante déjà commandée (mettre son stock à 0). Avant : jusqu'à 5 écritures successives depuis le téléphone, une coupure pouvait laisser un produit à moitié créé.
+- **États visibles** (`apps/vendeur/src/lib/stock.ts`, testé) : pastille **en stock / stock faible (moins de 5 pièces) / rupture / masqué** sur chaque produit ; filtres « Rupture », « Stock faible », « Masqués » (lien direct `/produits?filtre=…`).
+- **Alertes de stock** : l'accueil ajoute « X produits presque épuisés » (avec les quantités) après les ruptures, dans « À traiter maintenant ».
+- **Bilan des modifications groupées** : « N modifiés · N sans changement (pas en promotion) : noms · N non modifiés, réessayez : noms ».
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/produits.test.ts`, 7 cas : tout ou rien, doublon, droits ; `lib/stock.test.ts`) ; captures (accueil, produits, filtre stock faible).
+
+**Prochaine étape** : V4 (ouverture en 6 états, Boutique en 4 groupes, Argent en relevé, statistiques).
