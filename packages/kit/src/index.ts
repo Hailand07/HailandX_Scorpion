@@ -29,3 +29,4 @@ export * from './VerrouCodeSecret';
 export * from './appareil';
 export * from './lecture';
 export * from './cheminPorte';
+export * from './suiviLivreur';

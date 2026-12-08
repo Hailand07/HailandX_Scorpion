@@ -12,7 +12,7 @@ import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
 import { telHref, useHeight, useVoice, useWakeLock } from '@/lib/device';
 import { uploadProof } from '@/lib/proof';
-import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
+import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, displayed, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
 import { FlotteMap, hasMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { NUIT } from '@/lib/hailandNuit';
 import { Ico, TurnIcon } from '@/components/Icons';
@@ -127,7 +127,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   // Position envoyée au serveur pendant la mission (au plus toutes les 10 s, §72) : suivi de l'acheteur, SMS « le livreur arrive
   // dans 10 min » (mis en file par la base) et contrôle de proximité à la remise ; puis les SMS en attente sont envoyés.
   useEffect(() => {
-    if (!sb || !fix || !session || Date.now() - lastPing.current < 10_000) return;
+    // Colis en main : toutes les 3 s (le client suit le livreur presque en direct) ; vers la boutique : toutes les 10 s.
+    if (!sb || !fix || !session || Date.now() - lastPing.current < (infoRef.current?.status === 'retire' ? 3_000 : 10_000)) return;
     lastPing.current = Date.now();
     // `.then()` obligatoire : une requête Supabase n'est envoyée que lorsqu'on l'attend (sans lui, la position n'arrivait jamais).
     void sb.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }).then(() => relancerSms());
@@ -144,12 +145,16 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const profile = profileOf(vehicle);
 
   // Aperçu : itinéraire position → retrait → dépôt (ou position → dépôt), calculé une fois par étape de la mission.
-  const ovKey = info ? `${info.status}|${me ? 1 : 0}` : '';
+  // Aperçu recalculé quand le livreur quitte l'itinéraire affiché (il a pris un autre chemin), au plus toutes les 8 s.
+  const [ovTick, setOvTick] = useState(0);
+  const lastOv = useRef(0);
+  const ovKey = info ? `${info.status}|${me ? 1 : 0}|${ovTick}` : '';
   useEffect(() => {
     if (!info || !TOKEN) return;
     const pts: LngLat[] = [...(me ? [me] : []), ...(info.status === 'accepte' ? [[info.pickup.lng, info.pickup.lat] as LngLat] : []), [info.dropoff.lng, info.dropoff.lat]];
     if (pts.length < 2) return;
     const ctrl = new AbortController();
+    lastOv.current = Date.now();
     fetch(directionsUrl(pts, profile, TOKEN), { signal: ctrl.signal }).then((r) => r.json()).then((j: { routes?: Route[] }) => setOverview(j.routes?.[0] ?? null)).catch(() => undefined);
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,6 +191,16 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
 
   const prepared = useMemo(() => (route ? prepare(route) : null), [route]);
   const prog = useMemo(() => (prepared && me ? progress(prepared, me, lastAlong.current) : null), [prepared, me?.[0], me?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const overPrep = useMemo(() => (overview ? prepare(overview) : null), [overview]);
+  const overProg = useMemo(() => (overPrep && me ? progress(overPrep, me) : null), [overPrep, me?.[0], me?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (mode === 'apercu' && overProg && isOffRoute(overProg.offRoute, fix?.accuracy) && Date.now() - lastOv.current > 8000) setOvTick((n) => n + 1);
+  }, [mode, overProg, fix?.accuracy]);
+  // Flèche du livreur (demande du fondateur, 2026-12-08) : accrochée à l'itinéraire et orientée comme la route tant qu'il le suit ;
+  // détachée (vraie position) s'il s'en écarte ou au bout de l'itinéraire, pour le dernier kilomètre jusqu'à la porte.
+  const aff = me ? (mode === 'guidage' ? displayed(prepared, me, prog, fix?.accuracy, fix?.heading ?? null)
+    : mode === 'apercu' ? displayed(overPrep, me, overProg, fix?.accuracy, fix?.heading ?? null)
+    : { at: me, heading: fix?.heading ?? null, snapped: false }) : null;
 
   useEffect(() => {
     if (mode !== 'guidage' || !me || !targetAt) return;
@@ -295,9 +310,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const out: Pin[] = [];
     if (info.status === 'accepte') out.push({ id: 'R', kind: 'pickup', at: [info.pickup.lng, info.pickup.lat], label: info.pickup.name });
     if (mode === 'apercu' || leg === 'dropoff') out.push({ id: 'D', kind: 'dropoff', at: [info.dropoff.lng, info.dropoff.lat] });
-    if (me) out.push({ id: 'me', kind: 'me', at: me, heading: fix?.heading ?? null });
+    if (aff) out.push({ id: 'me', kind: 'me', at: aff.at, heading: aff.heading });
     return out;
-  }, [info, mode, leg, me?.[0], me?.[1], fix?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, mode, leg, aff?.at[0], aff?.at[1], aff?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMe = me !== null;
   const porte = useMemo(() => {
@@ -339,7 +354,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     if (!info || !targetAt) return null;
     if (mode === 'guidage') {
       if (survol && route) return { mode: 'fit', points: [...(me ? [me] : []), ...route.geometry.coordinates.filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 40)) === 0), targetAt], padding: { top: 230, bottom: 170, left: 70, right: 80 } };
-      return follow && me ? { mode: 'follow', at: me, bearing: fix?.heading ?? null, zoom: followZoom(fix?.speed), padding: { top: 300, bottom: 150 } } : null;
+      return follow && aff ? { mode: 'follow', at: aff.at, bearing: aff.heading, zoom: followZoom(fix?.speed), padding: { top: 300, bottom: 150 } } : null;
     }
     const bottom = wide ? 60 : (sheetH || 360) + 30;
     if (mode === 'arrivee') {
@@ -349,7 +364,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     }
     const pts: LngLat[] = [...(me ? [me] : []), ...(info.status === 'accepte' ? [[info.pickup.lng, info.pickup.lat] as LngLat] : []), [info.dropoff.lng, info.dropoff.lat]];
     return { mode: 'fit', points: pts, padding: { top: 90, bottom, left: 50, right: 50 } };
-  }, [info, mode, follow, survol, route, me?.[0], me?.[1], fix?.heading, fix?.speed, targetAt?.[0], targetAt?.[1], sheetH, wide]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, mode, follow, survol, route, me?.[0], me?.[1], aff?.at[0], aff?.at[1], aff?.heading, fix?.speed, targetAt?.[0], targetAt?.[1], sheetH, wide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── États simples ──────────────────────────────────────────────────────────────────────────────────────────────────────
   if (session === null) return <main className="mx-auto max-w-md px-5 pt-6"><Link href="/connexion" className="font-bold text-lime">Se connecter</Link></main>;

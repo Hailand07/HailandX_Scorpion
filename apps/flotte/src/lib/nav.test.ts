@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { announcements, arrivalClock, arrived, bearing, directionsUrl, haversine, inPolygon, isOffRoute, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from './nav';
+import { announcements, arrivalClock, arrived, bearing, bearingAt, displayed, pointAt, directionsUrl, haversine, inPolygon, isOffRoute, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from './nav';
 
 // Itinéraire en L près de Matam : 333 m vers le nord, puis 220 m vers l'est (≈ 0,003° de latitude, 0,002° de longitude).
 const A: LngLat = [-13.66, 9.54], B: LngLat = [-13.66, 9.543], C: LngLat = [-13.658, 9.543];
@@ -129,5 +129,33 @@ describe('navigation avancée', () => {
     expect(g.fraction).toBeGreaterThan(0.3);
     expect(g.fraction).toBeLessThan(0.7);
     expect(progress(p, C).fraction).toBe(1);
+  });
+});
+
+describe('flèche accrochée à l’itinéraire (demande du fondateur, 2026-12-08)', () => {
+  const p = prepare(route);
+  it('sur la route : la flèche est sur le tracé et orientée comme la route, pas comme le GPS', () => {
+    // Le GPS place le livreur à ~8 m à l'est du tracé A→B (qui monte plein nord).
+    const gps: LngLat = [A[0] + 0.00007, A[1] + 0.0015];
+    const d = displayed(p, gps, progress(p, gps), 5, 135);
+    expect(d.snapped).toBe(true);
+    expect(d.at[0]).toBeCloseTo(A[0], 6);
+    expect(d.heading!).toBeCloseTo(0, 0);
+  });
+  it('hors route : la flèche suit le vrai GPS', () => {
+    const loin: LngLat = [A[0] + 0.001, A[1] + 0.0015];
+    const d = displayed(p, loin, progress(p, loin), 5, 90);
+    expect(d).toEqual({ at: loin, heading: 90, snapped: false });
+  });
+  it('au bout de l’itinéraire (dernier kilomètre) : la flèche se détache', () => {
+    const fin: LngLat = [C[0] - 0.0001, C[1]];
+    const d = displayed(p, fin, progress(p, fin, p.total), 5, 80);
+    expect(d.snapped).toBe(false);
+    expect(d.at).toEqual(fin);
+  });
+  it('point et cap le long du tracé', () => {
+    expect(haversine(pointAt(p, 0), A)).toBeLessThan(0.5);
+    expect(haversine(pointAt(p, p.total), C)).toBeLessThan(0.5);
+    expect(bearingAt(p, p.total - 5)).toBeCloseTo(90, -1);
   });
 });
