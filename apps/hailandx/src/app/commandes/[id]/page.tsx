@@ -113,7 +113,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
 
           {/* 1. Ce qui se passe maintenant ; avec un seul colis en route, la carte de suivi est dedans. */}
           <Etat parcels={parcels} aConfirmer={aConfirmer} slot={avantLivreur ? slot : null} annulee={toutAnnule}>
-            {carteEnHaut && <TrackingMap parcelId={vivants[0]!.id} />}
+            {carteEnHaut && <TrackingMap parcelId={vivants[0]!.id} onStatut={() => void load()} />}
           </Etat>
 
           {/* 2. Le code de remise : visible dès la commande (§78), sur une ligne. */}
@@ -142,7 +142,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
             return (
               <section key={p.id} className="flex flex-col gap-3 rounded-[26px] bg-card p-4">
                 <div className="flex items-center justify-between gap-2"><h2 className="truncate text-[14px] font-extrabold text-muted">{p.shops?.name ?? 'Boutique'}</h2>{parcels.length < 2 ? null : step === 'annulee' ? <Badge tone="sand">Annulé</Badge> : step === 'litige' ? <Badge tone="sand">Litige</Badge> : <Badge tone={step === 'remise' ? 'ok' : 'blue'}>{LABEL[step] ?? ''}</Badge>}</div>
-                {!carteEnHaut && ['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} />}
+                {!carteEnHaut && ['accepte', 'retire'].includes(p.status) && <TrackingMap parcelId={p.id} onStatut={() => void load()} />}
                 {['remis', 'litige'].includes(p.status) && <ProofPhoto parcelId={p.id} />}
                 {/* Chaque article une seule fois (§56) : photo, variante, quantité × prix unitaire (le total de la ligne s'il y en a plusieurs). */}
                 <ul className="flex flex-col gap-3">

@@ -1,12 +1,13 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserClient, relancerSms, ligneJusquaPorte, lireCheminPorte, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
+import { aRecalculer, browserClient, couper, flecheLivreur, relancerSms, secondesRestantes, ligneJusquaPorte, lireCheminPorte, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
 import { HAILAND_NUIT, NUIT } from '@hailandx/ui';
 import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type LngLat = [number, number];
-interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null }
+interface Itineraire { coords: LngLat[]; distance_m: number; duree_s: number; le?: string }
+interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null; itineraire?: Itineraire | null }
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), petite flèche blanche du livreur (§98). */
@@ -47,7 +48,7 @@ function glisser(mk: import('mapbox-gl').Marker, to: LngLat, ms = 900) {
  * fondateur) : R = la boutique d'où part le livreur, D = chez le client, l'itinéraire tracé en citron entre les deux, et la flèche
  * du livreur en direct quand il a le colis (position de moins de 10 minutes) ; la partie déjà parcourue passe en gris.
  */
-export function TrackingMap({ parcelId }: { parcelId: string }) {
+export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut?: (statut: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<import('mapbox-gl').Map | null>(null);
   const mb = useRef<typeof import('mapbox-gl').default | null>(null);
@@ -56,6 +57,9 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
   const fitted = useRef(false);
   const [t, setT] = useState<Tracking | null>(null);
   const [route, setRoute] = useState<LngLat[] | null>(null);
+  // Durée et longueur de l'itinéraire affiché (heure d'arrivée calculée sur le vrai trajet restant).
+  const [routeInfo, setRouteInfo] = useState<{ duree_s: number; distance_m: number } | null>(null);
+  const [direct, setDirect] = useState(false);
   const [pret, setPret] = useState(false);
   // DK3 (§104.6) : chemin certifié dans HailandMap jusqu'à la porte, en pointillé après l'itinéraire.
   const [chemin, setChemin] = useState<CheminPorte | null>(null);
@@ -64,12 +68,47 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
 
   const poll = useCallback(async () => {
     const sb = browserClient(); if (!sb) return;
-    const { data } = await sb.rpc('fn_parcel_tracking', { p_parcel: parcelId });
-    const r = (data as Tracking[] | null)?.[0]; if (r) setT(r);
+    // §106.2 : lecture avec l'itinéraire exact publié par le livreur ; l'ancienne lecture reste en secours.
+    const s = await sb.rpc('fn_parcel_suivi', { p_parcel: parcelId });
+    if (!s.error) { if (s.data) setT(s.data as Tracking); }
+    else {
+      const { data } = await sb.rpc('fn_parcel_tracking', { p_parcel: parcelId });
+      const r = (data as Tracking[] | null)?.[0]; if (r) setT(r);
+    }
     // SMS de livraison en attente (§72) : envoyés aussi depuis le suivi, au cas où la Flotte n'aurait pas pu les demander.
     relancerSms();
   }, [parcelId]);
-  useEffect(() => { void poll(); const i = setInterval(poll, 10_000); return () => clearInterval(i); }, [poll]);
+  // Toutes les 3 s quand la page est à l'écran (le livreur envoie sa position toutes les 3 s), 15 s sinon, et tout de suite au retour.
+  useEffect(() => {
+    let i: ReturnType<typeof setInterval>;
+    // En direct (canal temps réel ouvert), la lecture ne sert plus que de filet de sécurité : toutes les 15 s.
+    const regler = () => { clearInterval(i); i = setInterval(poll, document.visibilityState === 'visible' && !direct ? 3_000 : 15_000); if (document.visibilityState === 'visible') void poll(); };
+    void poll(); regler();
+    document.addEventListener('visibilitychange', regler);
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', regler); };
+  }, [poll, direct]);
+  // §106.2 : canal temps réel privé du colis (seul l'acheteur l'écoute). La position arrive dès que le livreur bouge (moins d'une
+  // seconde) ; un nouvel itinéraire ou un changement d'étape (mission rendue, remise) déclenche une relecture immédiate.
+  useEffect(() => {
+    const sb = browserClient(); if (!sb) return;
+    const ch = sb.channel(`suivi:${parcelId}`, { config: { private: true } })
+      .on('broadcast', { event: 'position' }, ({ payload }) => {
+        const p = payload as { lng?: number; lat?: number };
+        if (typeof p.lng !== 'number' || typeof p.lat !== 'number') return;
+        setT((x) => (x && x.status === 'retire' ? { ...x, courier_lng: p.lng!, courier_lat: p.lat!, courier_seen_at: new Date().toISOString() } : x));
+      })
+      .on('broadcast', { event: 'itineraire' }, () => void poll())
+      .on('broadcast', { event: 'statut' }, () => void poll())
+      .subscribe((etat) => setDirect(etat === 'SUBSCRIBED'));
+    return () => { void sb.removeChannel(ch); };
+  }, [parcelId, poll]);
+  // Le colis change d'étape (mission rendue, annulée, remise) : la page de la commande se met à jour tout de suite.
+  const statutVu = useRef<string | null>(null);
+  useEffect(() => {
+    if (!t) return;
+    if (statutVu.current && statutVu.current !== t.status) onStatut?.(t.status);
+    statutVu.current = t.status;
+  }, [t?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!TOKEN || !box.current) return;
@@ -102,15 +141,32 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
     return () => { cancelled = true; map.current?.remove(); map.current = null; marks.current = {}; fitted.current = false; };
   }, []);
 
-  // Itinéraire de la boutique jusqu'au client (une fois les deux adresses connues).
-  const cle = t && t.shop_lng != null && t.dest_lng != null ? `${t.shop_lng},${t.shop_lat};${t.dest_lng},${t.dest_lat}` : '';
+  // Itinéraire (demande du fondateur, 2026-12-08) : le même que celui du livreur — depuis SA position jusqu'au client, recalculé dès
+  // qu'il s'en écarte (autre chemin, au plus toutes les 8 s). Avant le retrait (pas encore de position) : de la boutique au client.
+  const enRoute = t?.status === 'retire' || t?.status === 'accepte';
+  const pos: LngLat | null = t && t.status === 'retire' && t.courier_lng != null && t.courier_lat != null ? [t.courier_lng, t.courier_lat] : null;
+  const dernierCalcul = useRef(0);
+  const enCours = useRef(false);
+  const depuisLivreur = useRef(false);
+  // Itinéraire exact publié par le livreur (§106.2) : affiché tel quel, sans recalcul.
+  const publie = t?.itineraire ?? null;
   useEffect(() => {
-    if (!cle || !TOKEN) return;
-    const ctrl = new AbortController();
-    fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cle}?geometries=geojson&overview=full&access_token=${TOKEN}`, { signal: ctrl.signal })
-      .then((r) => r.json()).then((j: { routes?: { geometry: { coordinates: LngLat[] } }[] }) => setRoute(j.routes?.[0]?.geometry.coordinates ?? null)).catch(() => undefined);
-    return () => ctrl.abort();
-  }, [cle]);
+    if (publie) { setRoute(publie.coords); setRouteInfo({ duree_s: publie.duree_s, distance_m: publie.distance_m }); depuisLivreur.current = true; }
+  }, [publie?.le, publie?.coords.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!TOKEN || !t || t.dest_lng == null || t.dest_lat == null) return;
+    if (!enRoute) { setRoute(null); setRouteInfo(null); depuisLivreur.current = false; return; }
+    if (publie) return;
+    const depart: LngLat | null = pos ?? (t.shop_lng != null && t.shop_lat != null ? [t.shop_lng, t.shop_lat] : null);
+    if (!depart || enCours.current) return;
+    const doitCalculer = !route || (pos ? aRecalculer(route, pos) && Date.now() - dernierCalcul.current > 8000 : false) || Boolean(pos && !depuisLivreur.current);
+    if (!doitCalculer) return;
+    enCours.current = true; dernierCalcul.current = Date.now(); depuisLivreur.current = Boolean(pos);
+    const cle = `${depart[0]},${depart[1]};${t.dest_lng},${t.dest_lat}`;
+    fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${cle}?geometries=geojson&overview=full&access_token=${TOKEN}`)
+      .then((r) => r.json()).then((j: { routes?: { geometry: { coordinates: LngLat[] }; duration: number; distance: number }[] }) => { const r0 = j.routes?.[0]; if (r0) { setRoute(r0.geometry.coordinates); setRouteInfo({ duree_s: r0.duration, distance_m: r0.distance }); } })
+      .catch(() => undefined).finally(() => { enCours.current = false; });
+  }, [t, enRoute, pos?.[0], pos?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const mp = map.current, m = mb.current; if (!t || !mp || !m || !pret) return;
@@ -121,48 +177,58 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
     };
     const shop: LngLat | null = t.shop_lng != null && t.shop_lat != null ? [t.shop_lng, t.shop_lat] : null;
     const dest: LngLat | null = t.dest_lng != null && t.dest_lat != null ? [t.dest_lng, t.dest_lat] : null;
-    const pos: LngLat | null = t.courier_lng != null && t.courier_lat != null ? [t.courier_lng, t.courier_lat] : null;
+    const gps: LngLat | null = t.status === 'retire' && t.courier_lng != null && t.courier_lat != null ? [t.courier_lng, t.courier_lat] : null;
     poser('R', shop, () => repere('R'));
     poser('D', dest, () => repere('D'));
-    poser('livreur', pos, livreur);
-    if (pos && marks.current.livreur) {
+    // Flèche accrochée à l'itinéraire et tournée comme la route ; détachée hors route et au bout du trajet (dernier kilomètre).
+    let pos: LngLat | null = null;
+    if (gps) {
       const avant = prec.current;
-      const versOu = avant && Math.hypot(pos[0] - avant[0], pos[1] - avant[1]) > 0.00003 ? cap(avant, pos) : dest ? cap(pos, dest) : 0;
-      marks.current.livreur.setRotation(versOu);
-      prec.current = pos;
-    }
-    // Itinéraire : en citron ce qui reste, en gris ce que le livreur a déjà parcouru.
-    if (route?.length) {
-      let i = 0;
-      if (pos) route.forEach((c, k) => { if (Math.hypot(c[0] - pos[0], c[1] - pos[1]) < Math.hypot(route[i]![0] - pos[0], route[i]![1] - pos[1])) i = k; });
-      const fait = route.slice(0, i + 1), reste = route.slice(i);
-      (mp.getSource('hx-route') as import('mapbox-gl').GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [
+      const capGps = avant && Math.hypot(gps[0] - avant[0], gps[1] - avant[1]) > 0.00003 ? cap(avant, gps) : dest ? cap(gps, dest) : 0;
+      prec.current = gps;
+      const f = flecheLivreur(route, gps, capGps);
+      pos = f.at;
+      poser('livreur', pos, livreur);
+      marks.current.livreur?.setRotation(f.cap);
+    } else poser('livreur', null, livreur);
+    // Itinéraire : en citron ce qui reste, en gris ce que le livreur a déjà parcouru ; effacé dès que la mission n'est plus en cours.
+    const src = mp.getSource('hx-route') as import('mapbox-gl').GeoJSONSource | undefined;
+    if (route?.length && enRoute) {
+      const { fait, reste } = pos ? couper(route, pos) : { fait: [] as LngLat[], reste: route };
+      src?.setData({ type: 'FeatureCollection', features: [
         ...(fait.length > 1 ? [{ type: 'Feature' as const, properties: { reste: false }, geometry: { type: 'LineString' as const, coordinates: fait } }] : []),
         ...(reste.length > 1 ? [{ type: 'Feature' as const, properties: { reste: true }, geometry: { type: 'LineString' as const, coordinates: reste } }] : []),
       ] });
-    }
-    const porte = ligneJusquaPorte(route?.length ? route[route.length - 1]! : null, chemin);
+    } else src?.setData(EMPTY);
+    const porte = enRoute ? ligneJusquaPorte(route?.length ? route[route.length - 1]! : null, chemin) : [];
     (mp.getSource('hx-porte') as import('mapbox-gl').GeoJSONSource | undefined)?.setData(porte.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: porte } } : EMPTY);
     if (!fitted.current) {
       const pts = [shop, dest, pos].filter((p): p is LngLat => p !== null);
       if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 40, maxZoom: 15, duration: 0 }); fitted.current = true; }
     }
-  }, [t, route, pret, chemin]);
+  }, [t, route, pret, chemin, enRoute]);
 
   if (!TOKEN || failed) return null;
   const seen = t?.courier_seen_at ? Math.max(0, Math.round((Date.now() - new Date(t.courier_seen_at).getTime()) / 60_000)) : null;
   // Distance et arrivée du livreur (§72), quand sa position est récente.
-  const eta = t && t.courier_lat != null && t.courier_lng != null && t.dest_lat != null && t.dest_lng != null
-    ? arriveeTexte(distanceM({ lat: t.courier_lat, lng: t.courier_lng }, { lat: t.dest_lat, lng: t.dest_lng })) : null;
+  // §106.2 : heure d'arrivée sur le vrai trajet restant (durée de l'itinéraire × part qui reste) ; à vol d'oiseau en secours.
+  const posLivreur: LngLat | null = t && t.courier_lat != null && t.courier_lng != null ? [t.courier_lng, t.courier_lat] : null;
+  const secondes = posLivreur && routeInfo ? secondesRestantes(route, routeInfo.duree_s, posLivreur) : null;
+  const eta = secondes !== null
+    ? (secondes < 90 ? 'Le livreur arrive dans un instant' : `Le livreur arrive vers ${new Date(Date.now() + secondes * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')} · dans ${Math.round(secondes / 60)} min`)
+    : t && posLivreur && t.dest_lat != null && t.dest_lng != null ? arriveeTexte(distanceM({ lat: posLivreur[1], lng: posLivreur[0] }, { lat: t.dest_lat, lng: t.dest_lng })) : null;
+  const fin = t && !enRoute ? (t.status === 'prepare' || t.status === 'mission_proposee' ? 'Le livreur a rendu la mission. Hailand cherche un autre livreur : le suivi reprend dès qu’il accepte.'
+    : t.status === 'annule' ? 'Ce colis est annulé.' : t.status === 'remis' ? 'Colis remis.' : null) : null;
   return (
     <div className="flex flex-col gap-1.5">
-      {eta && <p role="status" className="flex items-center gap-2 text-[14.5px] font-extrabold text-ok"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />{eta}</p>}
+      {fin && <p role="status" className="rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[13.5px] font-bold leading-snug text-[#6b5317]">{fin}</p>}
+      {enRoute && eta && <p role="status" className="flex items-center gap-2 text-[14.5px] font-extrabold text-ok"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />{eta}</p>}
       <div ref={box} className="h-[220px] w-full overflow-hidden rounded-[18px] bg-night" aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-bold text-muted">
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ffb547] text-[9px] font-extrabold text-ink">R</span>Boutique</span>
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-lime text-[9px] font-extrabold text-ink">D</span>Chez vous</span>
         {chemin && <span className="flex items-center gap-1"><span aria-hidden="true" className="h-0 w-4 border-t-2 border-dashed border-ink" />{texteCheminPorte(chemin)}</span>}
-        {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink"><span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
+        {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink">{direct && <span aria-label="en direct" className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />}<span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
       </p>
     </div>
   );

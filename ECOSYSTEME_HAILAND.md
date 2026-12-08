@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 208** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 210** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,11 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 208).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 210).**
+
+- **Fait (2026-12-08, `HAILANDX.md` §106.2)** : suivi du livreur — itinéraire exact publié par Flotte et affiché tel quel au client, **temps réel** (canal privé Supabase Realtime, position chaque seconde), heure d'arrivée sur le vrai trajet. **Base partagée** : table `itineraires_live`, fonctions `fn_itineraire_publier`, `fn_parcel_suivi`, `fn_suivi_peut_ecouter`, `fn_suivi_peut_diffuser`, règles sur `realtime.messages` (migration `2027-01-08_suivi_temps_reel.sql` ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 84). NavigationX et HailandMap : rien à changer. Dans la PR #146 (avec §106). **Prochaine étape** : fusion, test sur téléphone avec un livreur et un client réels.
+
+- **Fait (2026-12-08, `HAILANDX.md` §106)** : PR #145 (refonte de la Console) **fusionnée**. Corrigé après les tests du fondateur : flèche du livreur accrochée à l'itinéraire dans Flotte (détachée hors route et au bout du trajet, dernier kilomètre), suivi client synchronisé (même itinéraire que le livreur, recalculé dès qu'il change de chemin ; carte effacée quand la mission est rendue ; positions toutes les 3 s). Aucune migration. **Proposé** : publication de l'itinéraire exact et temps réel (Supabase Realtime) — demande un accord pour la base.
 
 - **Fait (2026-12-08)** : `2027-01-07_console_partout.sql` ✅ appliquée (accord du fondateur) et vérifiée ; `BASE_DE_DONNEES.md` révision 83. **Refonte de la Console R1–R6 terminée**, PR unique ouverte sur HailandX_Scorpion (à fusionner par le fondateur). Constat réel : téléphone SMS hors ligne depuis 15 h 26 (signalé par la nouvelle page Santé). **Prochaine étape** : fusion, tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
 

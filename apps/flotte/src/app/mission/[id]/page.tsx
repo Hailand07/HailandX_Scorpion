@@ -12,7 +12,7 @@ import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
 import { telHref, useHeight, useVoice, useWakeLock } from '@/lib/device';
 import { uploadProof } from '@/lib/proof';
-import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
+import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, displayed, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
 import { FlotteMap, hasMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { NUIT } from '@/lib/hailandNuit';
 import { Ico, TurnIcon } from '@/components/Icons';
@@ -127,13 +127,34 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   // Position envoyée au serveur pendant la mission (au plus toutes les 10 s, §72) : suivi de l'acheteur, SMS « le livreur arrive
   // dans 10 min » (mis en file par la base) et contrôle de proximité à la remise ; puis les SMS en attente sont envoyés.
   useEffect(() => {
-    if (!sb || !fix || !session || Date.now() - lastPing.current < 10_000) return;
+    // Colis en main : toutes les 3 s (le client suit le livreur presque en direct) ; vers la boutique : toutes les 10 s.
+    if (!sb || !fix || !session || Date.now() - lastPing.current < (infoRef.current?.status === 'retire' ? 3_000 : 10_000)) return;
     lastPing.current = Date.now();
     // `.then()` obligatoire : une requête Supabase n'est envoyée que lorsqu'on l'attend (sans lui, la position n'arrivait jamais).
     void sb.rpc('fn_courier_ping', { p_lat: fix.lat, p_lng: fix.lng }).then(() => relancerSms());
   }, [sb, fix, session]);
 
   const leg = info?.status === 'retire' ? 'dropoff' : 'pickup';
+  // §106.2 : canal temps réel privé du colis (« suivi:<colis> », seul ce livreur y diffuse, seul l'acheteur l'écoute).
+  // La position part dès qu'elle change (au plus une fois par seconde) ; un nouvel itinéraire ou un changement d'étape est signalé.
+  const canal = useRef<ReturnType<NonNullable<typeof sb>['channel']> | null>(null);
+  const enMission = info?.status === 'accepte' || info?.status === 'retire';
+  useEffect(() => {
+    if (!sb || !enMission) return;
+    const ch = sb.channel(`suivi:${id}`, { config: { private: true } });
+    ch.subscribe();
+    canal.current = ch;
+    return () => { canal.current = null; void sb.removeChannel(ch); };
+  }, [sb, id, enMission]);
+  const diffuser = useCallback((event: 'position' | 'itineraire' | 'statut', payload: Record<string, unknown> = {}) => {
+    void canal.current?.send({ type: 'broadcast', event, payload }).catch(() => undefined);
+  }, []);
+  const derniereDiffusion = useRef(0);
+  useEffect(() => {
+    if (!fix || info?.status !== 'retire' || Date.now() - derniereDiffusion.current < 1000) return;
+    derniereDiffusion.current = Date.now();
+    diffuser('position', { lng: fix.lng, lat: fix.lat, cap: fix.heading ?? null });
+  }, [fix, info?.status, diffuser]);
   // Lots T1 et DK1 (§104.6) : trajet de la mission ; la fin de l'itinéraire Mapbox vers le client est gardée pour le dernier kilomètre.
   useTrajet(sb, fix, Boolean(info) && !done, info?.status === 'retire' ? 'vers_client' : 'vers_retrait', info ? id : null);
   const target = info ? info[leg] : null;
@@ -144,12 +165,16 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const profile = profileOf(vehicle);
 
   // Aperçu : itinéraire position → retrait → dépôt (ou position → dépôt), calculé une fois par étape de la mission.
-  const ovKey = info ? `${info.status}|${me ? 1 : 0}` : '';
+  // Aperçu recalculé quand le livreur quitte l'itinéraire affiché (il a pris un autre chemin), au plus toutes les 8 s.
+  const [ovTick, setOvTick] = useState(0);
+  const lastOv = useRef(0);
+  const ovKey = info ? `${info.status}|${me ? 1 : 0}|${ovTick}` : '';
   useEffect(() => {
     if (!info || !TOKEN) return;
     const pts: LngLat[] = [...(me ? [me] : []), ...(info.status === 'accepte' ? [[info.pickup.lng, info.pickup.lat] as LngLat] : []), [info.dropoff.lng, info.dropoff.lat]];
     if (pts.length < 2) return;
     const ctrl = new AbortController();
+    lastOv.current = Date.now();
     fetch(directionsUrl(pts, profile, TOKEN), { signal: ctrl.signal }).then((r) => r.json()).then((j: { routes?: Route[] }) => setOverview(j.routes?.[0] ?? null)).catch(() => undefined);
     return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,6 +211,27 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
 
   const prepared = useMemo(() => (route ? prepare(route) : null), [route]);
   const prog = useMemo(() => (prepared && me ? progress(prepared, me, lastAlong.current) : null), [prepared, me?.[0], me?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const overPrep = useMemo(() => (overview ? prepare(overview) : null), [overview]);
+  // §106.2 : l'itinéraire exact suivi vers le client est publié (le client affiche celui-là, et son heure d'arrivée en découle).
+  // En guidage : l'itinéraire de guidage ; sinon : l'aperçu (position → client une fois le colis retiré).
+  const aPublier = info?.status === 'retire' ? (route ?? overview) : null;
+  useEffect(() => {
+    if (!sb || !aPublier) return;
+    let c = aPublier.geometry.coordinates;
+    if (c.length > 3000) { const pas = Math.ceil(c.length / 3000); c = c.filter((_, i) => i % pas === 0 || i === c.length - 1); }
+    const coords = c.map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]);
+    const args = { p_parcel: id, p_coords: coords, p_distance: Math.round(aPublier.distance), p_duree: Math.round(aPublier.duration) };
+    void sb.rpc('fn_itineraire_publier', args).then(({ error }) => { if (!error) diffuser('itineraire'); });
+  }, [sb, id, aPublier, diffuser]);
+  const overProg = useMemo(() => (overPrep && me ? progress(overPrep, me) : null), [overPrep, me?.[0], me?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (mode === 'apercu' && overProg && isOffRoute(overProg.offRoute, fix?.accuracy) && Date.now() - lastOv.current > 8000) setOvTick((n) => n + 1);
+  }, [mode, overProg, fix?.accuracy]);
+  // Flèche du livreur (demande du fondateur, 2026-12-08) : accrochée à l'itinéraire et orientée comme la route tant qu'il le suit ;
+  // détachée (vraie position) s'il s'en écarte ou au bout de l'itinéraire, pour le dernier kilomètre jusqu'à la porte.
+  const aff = me ? (mode === 'guidage' ? displayed(prepared, me, prog, fix?.accuracy, fix?.heading ?? null)
+    : mode === 'apercu' ? displayed(overPrep, me, overProg, fix?.accuracy, fix?.heading ?? null)
+    : { at: me, heading: fix?.heading ?? null, snapped: false }) : null;
 
   useEffect(() => {
     if (mode !== 'guidage' || !me || !targetAt) return;
@@ -224,6 +270,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     relancerSms(true); // SMS « colis en route » avec le code de remise (§72)
+    diffuser('statut', { status: 'retire' });
     let d = await load();
     // Retrait enregistré mais réseau coupé juste après : on passe quand même à l'étape suivante.
     if (d && d.status !== 'retire') { d = { ...d, status: 'retire' }; infoRef.current = d; setInfo(d); }
@@ -238,6 +285,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const { error } = await sb!.rpc('fn_courier_release', { p_parcel: id });
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
+    diffuser('statut', { status: 'rendu' });
     window.location.href = '/';
   }
   /** À la bonne porte alors que le point enregistré est faux : la position du livreur devient le point de remise (§51). */
@@ -266,6 +314,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     if (data === 'remis') {
       voice.say('Livraison terminée. Merci.', true);
+      diffuser('statut', { status: 'remis' });
       // DK1 (§104.6) : dernier point à la porte, envoi des points en attente, puis calcul du chemin (n'empêche jamais la fin de la livraison).
       if (fix) noterPoint(fix, 'vers_client', id);
       void (async () => {
@@ -295,9 +344,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const out: Pin[] = [];
     if (info.status === 'accepte') out.push({ id: 'R', kind: 'pickup', at: [info.pickup.lng, info.pickup.lat], label: info.pickup.name });
     if (mode === 'apercu' || leg === 'dropoff') out.push({ id: 'D', kind: 'dropoff', at: [info.dropoff.lng, info.dropoff.lat] });
-    if (me) out.push({ id: 'me', kind: 'me', at: me, heading: fix?.heading ?? null });
+    if (aff) out.push({ id: 'me', kind: 'me', at: aff.at, heading: aff.heading });
     return out;
-  }, [info, mode, leg, me?.[0], me?.[1], fix?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, mode, leg, aff?.at[0], aff?.at[1], aff?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMe = me !== null;
   const porte = useMemo(() => {
@@ -339,7 +388,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     if (!info || !targetAt) return null;
     if (mode === 'guidage') {
       if (survol && route) return { mode: 'fit', points: [...(me ? [me] : []), ...route.geometry.coordinates.filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 40)) === 0), targetAt], padding: { top: 230, bottom: 170, left: 70, right: 80 } };
-      return follow && me ? { mode: 'follow', at: me, bearing: fix?.heading ?? null, zoom: followZoom(fix?.speed), padding: { top: 300, bottom: 150 } } : null;
+      return follow && aff ? { mode: 'follow', at: aff.at, bearing: aff.heading, zoom: followZoom(fix?.speed), padding: { top: 300, bottom: 150 } } : null;
     }
     const bottom = wide ? 60 : (sheetH || 360) + 30;
     if (mode === 'arrivee') {
@@ -349,7 +398,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     }
     const pts: LngLat[] = [...(me ? [me] : []), ...(info.status === 'accepte' ? [[info.pickup.lng, info.pickup.lat] as LngLat] : []), [info.dropoff.lng, info.dropoff.lat]];
     return { mode: 'fit', points: pts, padding: { top: 90, bottom, left: 50, right: 50 } };
-  }, [info, mode, follow, survol, route, me?.[0], me?.[1], fix?.heading, fix?.speed, targetAt?.[0], targetAt?.[1], sheetH, wide]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [info, mode, follow, survol, route, me?.[0], me?.[1], aff?.at[0], aff?.at[1], aff?.heading, fix?.speed, targetAt?.[0], targetAt?.[1], sheetH, wide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── États simples ──────────────────────────────────────────────────────────────────────────────────────────────────────
   if (session === null) return <main className="mx-auto max-w-md px-5 pt-6"><Link href="/connexion" className="font-bold text-lime">Se connecter</Link></main>;

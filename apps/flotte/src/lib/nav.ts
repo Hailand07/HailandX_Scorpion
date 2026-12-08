@@ -122,6 +122,40 @@ export function splitAt(p: Prepared, along: number): { done: LngLat[]; rest: Lng
   return { done: [...c.slice(0, i + 1), cut], rest: [cut, ...c.slice(i + 1)] };
 }
 
+/** Point du tracé à `along` mètres du départ. */
+export function pointAt(p: Prepared, along: number): LngLat {
+  const c = p.coords;
+  if (c.length === 0) return [0, 0];
+  if (c.length === 1 || along <= 0) return c[0]!;
+  if (along >= p.total) return c[c.length - 1]!;
+  let i = 0;
+  while (i < c.length - 2 && p.cum[i + 1]! <= along) i++;
+  const seg = p.cum[i + 1]! - p.cum[i]!;
+  const t = seg > 0 ? (along - p.cum[i]!) / seg : 0;
+  const a = c[i]!, b = c[i + 1]!;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/** Cap de la route à `along` (regardé sur les 20 m suivants, pour lisser les petits zigzags du tracé). */
+export function bearingAt(p: Prepared, along: number): number {
+  const a = pointAt(p, Math.max(0, Math.min(along, p.total - 1)));
+  const b = pointAt(p, Math.min(p.total, along + 20));
+  return haversine(a, b) < 0.5 ? bearing(pointAt(p, Math.max(0, along - 20)), a) : bearing(a, b);
+}
+
+/** Distance de la fin de l'itinéraire à partir de laquelle la flèche se détache de la route et suit le GPS (dernier kilomètre). */
+export const DETACH_M = 30;
+
+/**
+ * Position affichée du livreur (comme les applications de navigation) : accrochée à l'itinéraire et orientée comme la route tant qu'il
+ * le suit ; détachée (vraie position GPS, cap du téléphone) s'il s'en écarte, ou au bout de l'itinéraire, là où commence le chemin
+ * jusqu'à la porte (DK3).
+ */
+export function displayed(p: Prepared | null, pos: LngLat, prog: Progress | null, accuracy = 0, gpsHeading: number | null = null): { at: LngLat; heading: number | null; snapped: boolean } {
+  if (!p || !prog || isOffRoute(prog.offRoute, accuracy) || prog.remaining <= DETACH_M) return { at: pos, heading: gpsHeading, snapped: false };
+  return { at: pointAt(p, prog.along), heading: bearingAt(p, prog.along), snapped: true };
+}
+
 /**
  * Zoom de la caméra qui suit le livreur, selon sa vitesse : très près à pied ou au ralenti (17,8), plus large en roulant vite (16,2),
  * pour voir venir le prochain virage. Sans vitesse connue : 17,3.
