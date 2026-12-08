@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
 | 2026-12-08 | §104.24 : lots C11 et C12 (Console) — carte en direct (livreurs, colis en cours, boutiques, domiciles sur demande et notés au journal) et historique des trajets (un livreur, un jour, rejeu, missions) ; `fn_console_carte`, `fn_console_carte_domiciles`, `fn_console_trajet` (migration appliquée) ; `mapbox-gl` dans la Console. |
 | 2026-12-07 | §104.23 : lot C10 (Console) — Dossiers : recherche d'un acteur et dossier complet (adresses, commandes, boutiques, missions, argent, litiges, incidents, avis, journal), chaque ouverture notée au journal ; `fn_console_dossier`, `fn_console_acteurs` (migration appliquée). |
@@ -2668,7 +2669,7 @@ secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule tran
 **Limites connues** : application web → la position n'est suivie que **écran allumé et application ouverte** (cas normal pendant la navigation, pas garanti si le téléphone est rangé) ; GPS imprécis de 5 à 15 m dans les ruelles → plusieurs passages nécessaires. **Vie privée** : enregistrement seulement en service, livreur informé.
 **Décisions du fondateur (2026-12-07)** : T1 et DK1 lancés tôt (chaque jour sans enregistrement est perdu) ; **trajets et chemins gardés pour toujours** ; domiciles des clients visibles dans la Console par les **fondateurs et les opérateurs**.
 
-### 104.7 Sécurité (lot séparé)
+### 104.7 Sécurité (lot séparé) — ✅ S1 fait le 2026-12-08 (§104.26)
 **S1** : ⚠️ **constaté le 2026-12-07** : 38 tables et vues publiques donnent le droit `TRUNCATE` (vider la table, ce qui ignore la sécurité par ligne) aux rôles `anon` et `authenticated` (droits par défaut de Supabase), dont `buildings`, `agents`, `profiles`, `wallets`, `payouts` ; l'API publique ne permet pas de l'utiliser, mais ces droits sont à retirer ; table `spatial_ref_sys` sans RLS (propriété de PostGIS, alerte acceptée jusqu'ici — vérifier avant toute correction, sinon la carte peut casser) ; revoir une par une les fonctions à privilèges signalées par l'audit de sécurité Supabase.
 
 ### 104.8 Ordre de travail validé (2026-12-07)
@@ -2834,6 +2835,12 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **DK3 — livraison suivante** : `fn_chemin_porte(colis)` rend le chemin certifié le plus récent de l'adresse ; **Flotte** (mission) dessine après l'itinéraire un **pointillé blanc jusqu'à la porte** (aperçu et guidage vers le client) et l'annonce (« Chemin Hailand jusqu'à la porte · 47 m · vérifié 2 fois ») ; le **suivi du client** dans HailandX fait de même. Partagé : `packages/kit/src/cheminPorte.ts` (testé).
 - **Garde-fous** (base) : seuls les agents HailandMap et l'équipe décident ; un tracé affiné doit finir à moins de 40 m de la porte et ne pas dépasser 1,5 fois la longueur parcourue ; le livreur et le client ne lisent que le chemin de leur propre colis.
 - **Base** : `chemins_dernier_km.points_certifies`, `longueur_certifiee_m` ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`. `BASE_DE_DONNEES.md` révision 76.
-- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/trajets.test.ts` DK2/DK3, `packages/kit/src/cheminPorte.test.ts`) ; HailandMap : `npm run lint`, 97 tests, e2e 31/31, capture.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/trajets.test.ts` DK2/DK3, `packages/kit/src/cheminPorte.test.ts`) ; HailandMap : `npm run lint`, 92 tests, e2e 31/31, capture.
 
-**Prochaine étape** : S1 (sécurité : droits TRUNCATE).
+### 104.26 Lot S1 — sécurité de la base partagée (2026-12-08) — ✅ migration `2027-01-03_securite_truncate.sql` appliquée en production (accord du fondateur), vérifiée
+- **Constat précis du 2026-12-08** : **29 tables** pouvaient être **vidées d'un coup** (`TRUNCATE`) par n'importe quel compte connecté et **27 par un visiteur anonyme** — dont `buildings`, `declarations`, `agents`, `payouts`, `wallets`, `profiles` ; `TRUNCATE` ignore les règles d'accès (RLS) et la base n'a pas de sauvegarde. 54 tables donnaient aussi `TRIGGER` / `REFERENCES` aux anonymes.
+- **Corrigé** : `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés à `anon` et `authenticated` sur toutes les tables des schémas `public` et `private` ; **privilèges par défaut** corrigés (les tables créées ensuite n'auront plus ces droits) ; `notify_new_parcel` (fonction de déclencheur) n'est plus appelable directement. Lecture et écriture normales inchangées ; les fonctions de la base (propriétaire, dont la remise à zéro) gardent leurs droits.
+- **Vérifié en production** : plus aucune table vidable sauf `spatial_ref_sys` (table de référence de l'extension PostGIS, propriété de Supabase, hors de portée d'une migration ; aucune donnée Hailand). Fonctions privilégiées ouvertes aux anonymes passées en revue : toutes voulues (liens partagés, pages boutique, demande d'adresse par lien, reconnaissance du fondateur à la connexion).
+- Test : `supabase/tests/securite.test.ts`. `BASE_DE_DONNEES.md` révision 77.
+
+**Prochaine étape** : PR unique de tout le plan §104, puis tests sur téléphone (V6, V7) avec le fondateur ; après la fusion et la mise en ligne de la Console : appliquer `2026-12-30_versement_direct_ferme.sql` (§104.22).
