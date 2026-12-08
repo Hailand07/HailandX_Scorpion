@@ -38,6 +38,8 @@ const NAV: { href: string; label: string; icon: keyof typeof ICONS; pole: string
   { href: '/clients', label: 'Clients', icon: 'users', pole: 'Commerce' },
   { href: '/litiges', label: 'Litiges, avis, questions', icon: 'alert', pole: 'Commerce', badge: (o) => o.disputes_open + o.reports_open },
   { href: '/logistique', label: 'Flotte et logistique', icon: 'truck', pole: 'Flotte et logistique' },
+  { href: '/carte', label: 'Carte en direct', icon: 'pin', pole: 'Flotte et logistique' },
+  { href: '/trajets', label: 'Historique des trajets', icon: 'clock', pole: 'Flotte et logistique' },
   { href: '/livreurs', label: 'Livreurs', icon: 'truck', pole: 'Flotte et logistique', badge: (o) => o.couriers_pending + o.cash_over_limit },
   { href: '/confirmations', label: 'Commandes à confirmer', icon: 'phone', pole: 'Flotte et logistique' },
   { href: '/incidents', label: 'Incidents de livraison', icon: 'alert', pole: 'Flotte et logistique' },

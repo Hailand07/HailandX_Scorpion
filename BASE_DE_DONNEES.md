@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 74** (2026-12-07) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 75** (2026-12-08) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -604,3 +604,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-07 | 72 | `2026-12-28_poles.sql` **appliquée en production** (accord du fondateur) : fonctions de lecture `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (pôles de la Console), équipe seulement. Aucune table changée. |
 | 2026-12-07 | 73 | `2026-12-29_controle.sql` **appliquée en production** (accord du fondateur) : nouvelle table `versements_a_approuver` (versement préparé par l'équipe, approuvé par le rôle finance), fonctions `fn_versement_preparer`, `fn_versement_decider`, `fn_versement_annuler`, `fn_versements_liste`, `fn_console_controle`. ⏳ `2026-12-30_versement_direct_ferme.sql` (retire l'appel direct à `fn_payout_record`) **à appliquer après la mise en ligne de la Console**. |
 | 2026-12-07 | 74 | `2026-12-31_dossier.sql` **appliquée en production** (accord du fondateur) : fonctions de lecture `fn_console_dossier` (dossier complet d'un client, vendeur ou livreur ; chaque ouverture notée au journal `console_journal`, action `dossier_consulte`) et `fn_console_acteurs` (recherche par numéro, nom ou boutique), équipe seulement. `versements_a_approuver.payout_id` sans clé étrangère (la remise à zéro peut vider `payouts`). Aucune table ajoutée. |
+| 2026-12-08 | 75 | `2027-01-01_carte_trajets.sql` **appliquée en production** (accord du fondateur) : fonctions de lecture `fn_console_carte` (livreurs, colis en cours, boutiques), `fn_console_carte_domiciles` (domiciles des clients ; chaque affichage noté au journal, action `domiciles_consultes`), `fn_console_trajet` (trajet d'un livreur sur un jour, lu dans `trajets_points`, et ses missions ; noté au journal, action `trajet_consulte`), équipe seulement. Aucune table changée. |
