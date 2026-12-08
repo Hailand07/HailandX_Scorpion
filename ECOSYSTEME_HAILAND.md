@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 200** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 201** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 200).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 201).**
+
+- **Fait (2026-12-08)** : PR HailandX_Scorpion#144 **fusionnée par le fondateur**, les 4 applications (HailandX, Vendeur, Flotte, Console) **en ligne** ; `2026-12-30_versement_direct_ferme.sql` ✅ appliquée et vérifiée (versements et retraits seulement après approbation du rôle finance ; `BASE_DE_DONNEES.md` révision 79). PR **HailandMap_EMC#135** ouverte (Revue → Chemins, DK2). **Prochaines étapes, dans l'ordre du fondateur** : tests sur téléphone (V6), étude des points économiques (tarification par zone, frais de paiement, commission par catégorie), mise en ligne progressive (V7).
 
 - **Fait (2026-12-08, `HAILANDX.md` §104.27)** : PR [Hailand07/HailandX_Scorpion#144](https://github.com/Hailand07/HailandX_Scorpion/pull/144) ouverte (tout le plan §104) et surveillée. **Demandes de retrait** des vendeurs et livreurs désormais **préparées par l'équipe puis approuvées par le rôle finance** (comme les versements). **Base partagée** : `payout_requests.prepare_par` / `prepare_le` / `prepare_ref` / `meme_personne`, fonctions `fn_withdraw_preparer`, `fn_withdraw_approuver`, `fn_withdraw_preparation_retirer` (migration `2027-01-04_retrait_approbation.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 78). ⏳ Après fusion et mise en ligne de la Console : `2026-12-30_versement_direct_ferme.sql` (ferme `fn_payout_record` et `fn_withdraw_done` aux applications).
 
@@ -1230,6 +1232,7 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 | 2026-12-06 | Révision 192 : §14 — refonte de Flotte, lots L0 et L1 ; règle « une seule mission » dans la base partagée (`fn_courier_accept`, `fn_retour_accepter`) — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-08 | Révision 199 : §14 — plan §23 terminé côté code (Console C4 → C12, HailandMap DK2, chemin jusqu'à la porte DK3, sécurité S1 : `TRUNCATE` retiré aux visiteurs et comptes connectés) ; nouvelle table `versements_a_approuver` ; `BASE_DE_DONNEES.md` révision 77 — impacte : HailandMap (Revue → Chemins) / NavigationX (rien). |
 | 2026-12-08 | Révision 200 : §14 — PR #144 ouverte ; demandes de retrait approuvées par le rôle finance (`payout_requests` : 4 colonnes) ; `BASE_DE_DONNEES.md` révision 78 — impacte : HailandMap / NavigationX (rien). |
+| 2026-12-08 | Révision 201 : §14 — PR #144 fusionnée et en ligne, versement/retrait directs fermés (`BASE_DE_DONNEES.md` révision 79), PR HailandMap_EMC#135 ouverte — impacte : HailandMap (PR à fusionner) / NavigationX (rien). |
 
 ---
 
