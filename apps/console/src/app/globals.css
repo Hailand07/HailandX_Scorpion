@@ -2,3 +2,67 @@
 @import '../../../../packages/ui/src/tokens.css';
 @source '../../../../packages/ui/src';
 @source '../../../../packages/kit/src';
+
+/* Langage visuel de la Console (refonte §105, validé le 2026-12-08) : calme par défaut, la couleur ne sert qu'à signaler.
+   Geist pour le texte, Geist Mono pour les chiffres et les codes ; encre presque noire, citron Hailand réservé à la marque
+   et à l'élément actif. Ces valeurs remplacent, pour la Console seulement, celles de packages/ui/src/tokens.css. */
+@theme {
+  --font-display: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --color-ink: #14161d;
+  --color-muted: #4a4d57;
+  --color-faint: #6b6e78;
+  --color-bg: #f4f4f1;
+  --color-card: #ffffff;
+  --color-line: #dcdcd5;
+  --color-line-soft: #e5e5df;
+  --color-sand: #f4f4f1;
+  --color-lime: #c8f25a;
+  --color-lime-soft: #f1fbd6;
+  --color-lime-ink: #2f4400;
+  --color-ok: #15803d;
+  --color-ok-soft: #e7f6ec;
+  --color-danger: #b42318;
+  --color-danger-ink: #8f1d12;
+  --color-danger-soft: #fdecea;
+  --color-warn: #b45309;
+  --color-warn-ink: #6b4500;
+  --color-warn-soft: #fff4db;
+  --color-amber-soft: #fff4db;
+  --color-info: #1d4ed8;
+  --color-info-ink: #1e3a8a;
+  --color-info-soft: #e8eefc;
+  --color-blue: #1d4ed8;
+  --color-blue-ink: #1e3a8a;
+  --color-blue-soft: #e8eefc;
+
+  --radius-card: 16px;
+}
+
+/* Chiffres alignés partout : les montants se comparent d'un coup d'œil. */
+body { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* ── Barre latérale : rail de 68 px qui se déplie au survol (ou au clavier), épinglable ───────────────────────────── */
+.cx-barre { width: 68px; transition: width 220ms cubic-bezier(.2, .8, .2, 1), box-shadow 220ms ease; }
+.cx-barre[data-ouverte='true'] { width: 248px; }
+.cx-barre[data-ouverte='true'][data-epinglee='false'] { box-shadow: 0 18px 48px rgba(20, 22, 29, .16); }
+.cx-libelle { opacity: 0; transform: translateX(-4px); transition: opacity 140ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1); white-space: nowrap; }
+.cx-barre[data-ouverte='true'] .cx-libelle { opacity: 1; transform: none; transition-delay: 50ms; }
+.cx-pastille-rail, .cx-pastille-large { transition: opacity 140ms ease; }
+.cx-barre[data-ouverte='true'] .cx-pastille-rail { opacity: 0; }
+.cx-barre[data-ouverte='false'] .cx-pastille-large { opacity: 0; }
+.cx-contenu { transition: padding-left 220ms cubic-bezier(.2, .8, .2, 1); }
+
+/* Palette de recherche (Ctrl K) */
+.cx-voile { animation: cx-fondu 140ms ease both; }
+.cx-palette { animation: cx-apparait 180ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cx-fondu { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cx-apparait { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-barre, .cx-libelle, .cx-contenu, .cx-pastille-rail, .cx-pastille-large { transition: none; }
+  .cx-voile, .cx-palette { animation: none; }
+}

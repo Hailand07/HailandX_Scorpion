@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-08 | §105 : refonte de la Console validée par le fondateur (7 espaces, plan R1–R6) ; lot R1 — nouveau style, barre latérale qui se déplie au survol, onglets par espace, recherche Ctrl K. |
 | 2026-12-08 | §104.22 / §104.27 : PR #144 fusionnée et les 4 applications en ligne ; `2026-12-30_versement_direct_ferme.sql` appliquée et vérifiée — versements et retraits ne s'enregistrent plus qu'après approbation du rôle finance. |
 | 2026-12-08 | §104.27 : lot C8 bis — demandes de retrait des vendeurs et livreurs : préparées par l'équipe, approuvées par le rôle finance (migration appliquée ; fermeture du retrait direct avec celle d'après fusion). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
@@ -2853,3 +2854,21 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - Vérifié : `npm run lint`, tests ✅ (`supabase/tests/retraits.test.ts` adapté : préparation, approbation, refus des non-finance, référence reportée) ; capture avec données simulées.
 
 **Prochaine étape** : PR unique de tout le plan §104, puis tests sur téléphone (V6, V7) avec le fondateur ; après la fusion et la mise en ligne de la Console : appliquer `2026-12-30_versement_direct_ferme.sql` (§104.22).
+
+## 105. Refonte de la Console (proposée le 2026-12-08, validée par le fondateur le 2026-12-08)
+
+**Constat du fondateur** : pages éparpillées, pas de regroupement par catégorie, design peu convaincant, tableau de bord qui pose des questions au lieu de donner les réponses. **Proposition** (canevas Artifact, 10 écrans) validée avec une demande : la barre de gauche se **déplie au survol de la souris et se replie**, avec fluidité, « comme les logiciels pro ».
+
+- **Architecture : 7 espaces** — Aujourd'hui, À traiter, Opérations, Commerce, Argent, Pilotage, Administration (en bas). Chaque page existante appartient à **un** espace ; ses autres pages s'affichent en onglets en haut. Rien n'est supprimé. Partout : recherche **Ctrl K**, fiches 360°, période commune, notifications.
+- **7 règles** : une réponse plutôt qu'une question ; la couleur ne sert qu'à signaler (rouge urgent, orange attention, bleu information, vert réussi ; citron réservé à la marque et à l'élément actif) ; chaque chiffre s'ouvre sur son détail ; un problème = une action ; jamais « Aucune donnée » sur une erreur ; tout se retrouve en 2 gestes ; le téléphone sert à décider.
+- **Lots** : **R1** socle (style, barre des 7 espaces, Ctrl K, gabarit de fiche) ; **R2** Aujourd'hui + À traiter (file unique par priorité et délai, « Je m'en occupe », ce qui a changé ; base : petite table des prises en charge) ; **R3** Opérations (colis en direct par étape avec barre de délai, fiche colis, carte, livreurs) ; **R4** Argent (position, « À payer » unifié, comptes, dépenses, rapprochements, grand livre) ; **R5** Pilotage (performance en onglets, prévisions, rapports, objectifs) ; **R6** partout (téléphone, santé du système, clôture de journée, résumé du soir par SMS à 20 h, anomalies détectées).
+
+### 105.1 Lot R1 — socle (2026-12-08) — ✅ code et tests ; aucune migration
+- **Style** : Geist (texte) et Geist Mono (chiffres, codes) ; fond `#f4f4f1`, encre `#14161d`, citron `#c8f25a` réservé à la marque et à l'élément actif ; couleurs de signal (rouge `#b42318`, orange `#b45309`, bleu `#1d4ed8`, vert `#15803d`) ; chiffres alignés partout. Valeurs propres à la Console (`apps/console/src/app/globals.css`), le reste de Hailand inchangé.
+- **Barre latérale** (`components/Barre.tsx`) : rail de 68 px avec les icônes des 7 espaces ; **se déplie au survol** (court délai pour ne pas s'ouvrir quand la souris ne fait que passer, court délai à la fermeture pour éviter le clignotement), par-dessus la page avec une ombre, en 220 ms ; aussi au clavier ; bouton « **Garder ouverte** » (mémorisé sur cet appareil) qui pousse alors la page. Pastilles : point sur le rail, nombre une fois dépliée (À traiter : certifications + litiges + signalements ; Opérations : livreurs à valider + espèces au-dessus du plafond + colis bloqués). Mouvements réduits si le téléphone ou l'ordinateur le demande. Sur téléphone : menu en tiroir.
+- **En-tête** : recherche (Ctrl K), date, cloche des notifications ; **onglets de l'espace** sous l'en-tête.
+- **Recherche Ctrl K** (`components/Palette.tsx`, aussi ⌘K ou « / ») : pages (mots-clés, accents ignorés) et personnes ou boutiques (`fn_console_acteurs`) → dossier ; ↑ ↓, Entrée, Échap ; message clair si la recherche échoue.
+- **Organisation** : `lib/espaces.ts` (espaces, onglets, `situer`, `chercherPages`) ; test `lib/espaces.test.ts` : 7 espaces, aucune page oubliée, sous-pages situées, recherche sans accents.
+- Vérifié : `npm run lint`, tests ✅ (662), build de la Console ✅ ; captures avec données simulées (rail, barre dépliée, recherche, Direction).
+
+**Prochaine étape** : R2 (Aujourd'hui + À traiter).

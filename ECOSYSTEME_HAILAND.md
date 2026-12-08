@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 201** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 202** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 201).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 202).**
+
+- **Fait (2026-12-08, `HAILANDX.md` §105)** : **refonte de la Console** proposée (canevas Artifact) et **validée par le fondateur** : 7 espaces (Aujourd'hui, À traiter, Opérations, Commerce, Argent, Pilotage, Administration), 7 règles, plan R1–R6. **R1 fait** (branche `claude/busy-cerf-cd22ke`, pas encore de PR) : nouveau style (Geist, citron réservé à la marque), barre latérale qui se déplie au survol et peut rester ouverte, onglets par espace, recherche Ctrl K. Aucune migration. **Prochaine étape** : R2 (Aujourd'hui + À traiter, avec une petite table des prises en charge « Je m'en occupe » — migration à faire valider), puis R3–R6. Ensuite : tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
 
 - **Fait (2026-12-08)** : PR HailandX_Scorpion#144 **fusionnée par le fondateur**, les 4 applications (HailandX, Vendeur, Flotte, Console) **en ligne** ; `2026-12-30_versement_direct_ferme.sql` ✅ appliquée et vérifiée (versements et retraits seulement après approbation du rôle finance ; `BASE_DE_DONNEES.md` révision 79). PR **HailandMap_EMC#135** ouverte (Revue → Chemins, DK2). **Prochaines étapes, dans l'ordre du fondateur** : tests sur téléphone (V6), étude des points économiques (tarification par zone, frais de paiement, commission par catégorie), mise en ligne progressive (V7).
 
