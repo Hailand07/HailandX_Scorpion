@@ -102,6 +102,17 @@ export function journalText(e: Pick<JournalEntry, 'action' | 'target_id' | 'deta
       return `Certification ${quoted(d.boutique)} refusée`;
     case 'equipe_modifiee':
       return `Équipe : ${str(d.nom) || 'un membre'} ${d.actif === false ? 'désactivé' : `(${d.role === 'fondateur' ? 'fondateur' : 'opérateur'})`}`;
+    // Lot C3 : comptabilité.
+    case 'tresorerie_compte':
+      return `Compte de trésorerie ${quoted(d.nom)} ouvert${Number(d.solde_ouverture) ? ` (solde ${formatGnf(Number(d.solde_ouverture))})` : ''}`;
+    case 'tresorerie_compte_ferme': return 'Compte de trésorerie fermé';
+    case 'tresorerie_compte_rouvert': return 'Compte de trésorerie rouvert';
+    case 'tresorerie_mouvement': return `Mouvement de trésorerie : ${formatGnf(Number(d.montant) || 0)}`;
+    case 'tresorerie_virement': return `Virement entre comptes : ${formatGnf(Number(d.montant) || 0)}`;
+    case 'tresorerie_annulation': return `Mouvement de trésorerie annulé (${formatGnf(Number(d.montant) || 0)})`;
+    case 'depense_ajout': return `Dépense enregistrée : ${formatGnf(Number(d.montant) || 0)}`;
+    case 'depense_annulation': return `Dépense annulée (${formatGnf(Number(d.montant) || 0)})`;
+    case 'rapprochement': return `Rapprochement : écart de ${formatGnf(Number(d.ecart) || 0)}`;
     default:
       return e.action.replace(/_/g, ' ');
   }
@@ -110,6 +121,7 @@ export function journalText(e: Pick<JournalEntry, 'action' | 'target_id' | 'deta
 export const TAG: Record<string, string> = {
   parametre: 'Paramètre', boutique: 'Boutique', livreur: 'Livreur', litige: 'Litige', avis: 'Avis', question: 'Question',
   acheteur: 'Argent', certification: 'Certification', compte: 'Équipe',
+  compte_tresorerie: 'Comptabilité', mouvement_tresorerie: 'Comptabilité', depense: 'Comptabilité', rapprochement: 'Comptabilité',
 };
 /** Étiquette d'une entrée (les versements à une boutique sont rangés sous « Argent »). */
 export const journalTag = (e: Pick<JournalEntry, 'action' | 'target_type'>) =>

@@ -676,6 +676,30 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.24 : lot L8 — onglet Aide (Appeler / WhatsApp Hailand, questions par moment), `NEXT_PUBLIC_SUPPORT_WHATSAPP` sur Vercel Flotte, nettoyage de `Frame.tsx`, liste des essais sur vrais téléphones. |
 | 2026-12-06 | §103.24 : écran Aide validé par le fondateur ; le numéro de support répond aux appels et à WhatsApp (bouton « Appeler » gardé). |
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
+| 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
+| 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-08 | §104.27 : lot C8 bis — demandes de retrait des vendeurs et livreurs : préparées par l'équipe, approuvées par le rôle finance (migration appliquée ; fermeture du retrait direct avec celle d'après fusion). |
+| 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
+| 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
+| 2026-12-08 | §104.24 : lots C11 et C12 (Console) — carte en direct (livreurs, colis en cours, boutiques, domiciles sur demande et notés au journal) et historique des trajets (un livreur, un jour, rejeu, missions) ; `fn_console_carte`, `fn_console_carte_domiciles`, `fn_console_trajet` (migration appliquée) ; `mapbox-gl` dans la Console. |
+| 2026-12-07 | §104.23 : lot C10 (Console) — Dossiers : recherche d'un acteur et dossier complet (adresses, commandes, boutiques, missions, argent, litiges, incidents, avis, journal), chaque ouverture notée au journal ; `fn_console_dossier`, `fn_console_acteurs` (migration appliquée). |
+| 2026-12-07 | §104.22 : lot C8 (Console) — versement préparé par l'équipe et approuvé par le rôle finance, page Contrôle et rapports (vérifications, 12 rapports mensuels, réglages modifiés, équipe), menu en 6 pôles ; table `versements_a_approuver` (migration appliquée ; fermeture de l'appel direct après fusion). |
+| 2026-12-07 | §104.21 : lot C9 (Console) — page Prévisions : seuil de rentabilité, simulations à 10 / 100 / 500 / 1 000 colis par jour, hypothèses préremplies et modifiables, réserve de sécurité. Aucune migration. |
+| 2026-12-07 | §104.20 : lots C5–C7 (Console) — pôles Commerce (boutiques, produits, catégories), Flotte et logistique (livreurs, rentabilité par quartier), Croissance (CAC, LTV, sources) ; `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (migration appliquée). |
+| 2026-12-07 | §104.19 : lot C4 (Console) — page Direction : les 5 questions, les 12 indicateurs, 5 périodes comparées à la précédente, détail de chaque chiffre, alertes ; `fn_console_direction`, `fn_console_detail` (migration appliquée). |
+| 2026-12-07 | §104.18 : lot V5 (Vendeur) — boutique prévenue quand un livreur accepte (« Un livreur arrive ») et retire le colis (migration appliquée) ; même règle d'actualisation sur tous les écrans (retour sur l'écran, réseau, 15 s, rien écran caché) ; pastille limitée aux colis réellement à préparer. Chantier Vendeur V1–V5 fait. |
+| 2026-12-07 | §104.17 : lot V4 (Vendeur) — « Où j'en suis » dans l'ouverture (ce qui bloque, à faire, côté Hailand), onglet Boutique en 4 groupes avec Argent, relevé de l'argent sur 7/30/90 jours avec la règle des 48 h, qualité de service dans les statistiques. |
+| 2026-12-07 | §104.16 : lot V3 (Vendeur) — publier / modifier un produit en une seule opération (`fn_produit_publier`, `fn_produit_modifier`, migration appliquée), états en stock / stock faible / rupture / masqué avec filtres, alerte « presque épuisés » sur l'accueil, bilan détaillé des modifications groupées. |
+| 2026-12-07 | §104.15 : lot V2 (Vendeur) — accueil en 5 blocs avec « À traiter maintenant » (commandes bloquées séparées), « En livraison » dès que le colis est prêt, commandes triées par urgence avec les bloquées à part et l'heure de réception, recherche dans tout l'historique, suivi en 8 étapes dans la fiche. |
+| 2026-12-07 | §104.14 : lot C3 — rôle finance (fondateur et associé), Console → Comptabilité (trésorerie réelle, argent des autres, argent libre, réserve cible ; comptes, mouvements, virements ; dépenses et investissements ; rapprochements avec les prestataires) ; migration appliquée. |
+| 2026-12-07 | §104.13 : lots T1 et DK1 — trajets des livreurs pendant le service (`trajets_points`, `fn_trajet_points`) et chemin du dernier kilomètre à chaque remise (`chemins_dernier_km`, `fn_dernier_km`) ; migration appliquée ; Aide de Flotte ; S1 : droits `TRUNCATE` à retirer sur 38 tables. |
+| 2026-12-07 | §104.12 : lot C2 — commission et marge de livraison séparées au grand livre, frais de paiement enregistrés en charge de Hailand, `fn_console_chiffres` / `fn_console_soldes`, Vue d'ensemble et Argent de la Console lus dans le grand livre ; migration `2026-12-22_chiffres_justes.sql` ✅ appliquée en production. |
+| 2026-12-07 | §104.11 : lot V1 (Vendeur) — erreurs et coupures jamais affichées comme vide ou zéro (boutique, commandes, fiche, tableau de bord, solde, produits, argent), bandeau « pas à jour » + Réessayer ; lecture commune `@hailandx/kit/lecture` partagée avec Flotte. Règle H4 gardée ; migrations du plan autorisées par le fondateur. |
+| 2026-12-07 | §104.10 : rapport C1 (audit du grand livre, lecture seule) — répartition équilibrée et écritures inverses ✅ ; commission et part de livraison mélangées dès l'écriture, frais de paiement jamais enregistrés (≈ 26 % du gain de Hailand sur une commande en ligne), Vue d'ensemble estimée ❌ ; trésorerie, dépenses, rapprochement, dû aux clients manquants. |
+| 2026-12-07 | §104.9 : décisions de la Phase 0 (commission provisoire puis par catégorie, livreur 90 %, zone et frais de paiement à étudier, réserve 3 mois, rôle « finance » au fondateur et à l'associé) ; `ECONOMIE_HAILAND.md` révision 2. |
+| 2026-12-07 | §104 : plan de travail validé — Économie (`ECONOMIE_HAILAND.md`, Phase 0), Console « centre de commandement » (C1–C12 : chiffres justes, dépenses, trésorerie, 6 pôles, dossier de chaque acteur, carte en direct, historique des trajets), HailandX Vendeur (V1–V7), trajets et dernier kilomètre (T1, DK1–DK3), sécurité (S1) ; ordre de travail et décisions du fondateur (trajets gardés pour toujours, domiciles visibles par les opérateurs). |
+| 2026-12-07 | §103.28 : nettoyage de toute l'activité de test (commandes, colis, paiements, écritures, notifications, litiges, avis) avec copie de secours `sauvegarde_20261206`, stock rendu, portefeuilles et espèces à zéro (accord du fondateur). |
+| 2026-12-06 | §103.26 et §103.27 abandonnés : le fondateur garde la carte Hailand Nuit actuelle ; laboratoire et modifications du style retirés de la branche (jamais en production). |
 | 2026-12-03 | §94 correctif : les codes d'accès des fondateurs sont les codes fixes de Supabase (numéros d'essai), plus des mots de passe ; l'écran fondateur les vérifie comme tels (HailandX, Vendeur, Flotte, Console, HailandMap). |
 | 2026-12-03 | §96 : l'étape « Votre numéro » a sa propre page entre le panier et la livraison, pour un nouveau client seulement (4 étapes) ; un client connu garde 3 étapes. |
 | 2026-12-03 | §94 phase 4 : ménage du code — anciens écrans et règles de mot de passe supprimés du kit, « E-mail (facultatif) » seul dans la sécurité du compte ; rien ne change pour les utilisateurs. |
@@ -2533,3 +2557,298 @@ et Activité ressemblait à Gains (et répétait la barre du haut de Missions). 
   mission). Gain du jour dans la capsule lu dans `ledger_entries` (même source que Gains).
 - L'argent est dans **Gains** seulement ; la jauge des espèces n'apparaît sur l'accueil qu'à partir de 80 % du plafond.
 - Écrans d'entrée (pas livreur, dossier en validation, suspendu) : sur l'accueil, comme avant. Aucune modification de la base.
+
+### 103.26 Laboratoire « Conakry vivante » — design de la carte (2026-12-06) — ❌ abandonné par le fondateur (« pas convaincu »), code retiré
+Demande du fondateur : une carte « stylée » et une ville « vivante ». Page de démonstration **`/labo-carte`** dans Flotte, reliée à
+aucun écran ni à la base (rien n'est lu ni écrit), pour juger sur un vrai téléphone avant d'appliquer quoi que ce soit.
+- Style Hailand écrit dans le dépôt (`apps/flotte/src/lib/carteVivante.ts`, sur Mapbox Streets v8) avec **4 ambiances** (aube,
+  jour, crépuscule, nuit) qui se fondent : sol, mer, routes, bâtiments, ciel et brume, lumière du soleil et ombres. « Heure
+  réelle » suit l'heure de Conakry ; « 24 h en 1 min » fait défiler une journée.
+- **Bâtiments en 3D** : Mapbox donne 3 m à presque tous les bâtiments de Conakry ; on leur donne une hauteur fixe tirée de leur
+  identifiant (surtout 1 à 2 niveaux). La nuit, environ un bâtiment sur trois est « allumé ».
+- **Ville vivante** : circulation animée sur les grands axes, 9 motos **simulées** sur de vraies routes (itinéraires Mapbox) avec
+  traînée citron, commandes qui s'allument chez des boutiques (ambre) et livraisons qui éclatent chez le client (citron), pluie,
+  survol lent de la caméra. Les compteurs (motos, commandes, livrées) sont simulés et l'écran le dit.
+- ⚠️ À vérifier sur un téléphone d'entrée de gamme : fluidité (3D, ombres, pluie) et données consommées.
+- 💡 Ensuite : choisir l'ambiance, puis l'appliquer à Flotte et au suivi du client (`@hailandx/ui`), avec nos propres bâtiments du
+  cadastre en 3D.
+
+### 103.27 Carte « Hailand Nuit » plus vivante (2026-12-06) — ❌ abandonné : décision du fondateur « on ne change plus rien », la carte Hailand Nuit reste telle quelle ; code retiré, jamais appliqué en production
+Retour du fondateur sur le labo (§103.26) : « pas convaincu » ; garder l'ambiance sombre actuelle de Flotte et lui donner de la vie.
+Modifications du style `packages/ui/src/carteNuit.ts` (Flotte et suivi du client HailandX) :
+- **Ciel** quand la carte s'incline (navigation) : dégradé bleu nuit vers l'horizon, quelques étoiles (`fog`).
+- **Bâtiments en relief** dès le zoom 15 : hauteurs variées (Mapbox donne 3 m partout à Conakry ; hauteur fixe tirée de
+  l'identifiant), ombre au pied des murs, clair de lune sur les façades (éclairage des bâtiments seulement : l'itinéraire citron et
+  le reste de la carte gardent leurs couleurs), environ un bâtiment sur six aux fenêtres allumées (lueur chaude).
+- **Routes** : lueur bleue sous les grands axes, **circulation animée** (tirets qui avancent, ~8 images/s, arrêtée quand l'écran
+  est caché) dans Flotte (`FlotteMap.tsx`) ; immobile sur HailandX.
+- **Rivage** : un liseré bleu dessine la côte.
+
+### 103.28 Nettoyage de l'activité de test (2026-12-07) — ✅ fait (accord du fondateur)
+Demande : « nettoyer toute l'activité actuelle dans les boutiques et sur Flotte, reprendre les tests proprement ». Choix : copie de
+secours, paiements effacés, portefeuilles à zéro, stock rendu. Une seule transaction sur la base de production :
+- **Copie de secours** : schéma `sauvegarde_20261206` (accès retiré à `anon` / `authenticated`), copie de orders, order_items,
+  parcels, delivery_events, payments, ledger_entries, sms_outbox, notifications, disputes, dispute_messages, retours, reviews,
+  review_reports, promo_uses, payout_requests, wallets, wallet_movements, shop_scores, couriers, offer_variants.
+- **Stock rendu** : quantités des articles des colis non annulés ajoutées à `offer_variants.stock` (667 → 715). Limite : une
+  annulation du vendeur sans remise en stock n'est pas compensée.
+- **Effacé** : 66 commandes, 68 colis, 240 événements de livraison, 20 paiements, 124 écritures, 229 SMS, 880 notifications,
+  5 litiges, 7 avis, 3 usages de codes promo, 1 demande de retrait, 30 mouvements de portefeuille.
+- **Remis à zéro** : soldes des portefeuilles, espèces du livreur (1 877 000 GNF), notes des boutiques (`fn_refresh_shop_score`).
+- **Gardé** : boutiques, produits, offres, comptes, livreur, adresses, `deliveries`, `console_journal`, `product_questions`,
+  `share_links`. Les photos du stockage (preuves, litiges) restent mais ne sont plus référencées.
+- Contrôle après coup ✅ : 0 commande, 0 colis, 0 paiement, 0 écriture, soldes et espèces à 0, copie de 66 commandes présente.
+
+## 104. Plan de travail : Économie, Console « centre de commandement », HailandX Vendeur, trajets et dernier kilomètre (2026-12-07) — 📄 plan validé par le fondateur ; ⏳ rien n'est codé
+
+**Origine** : audits de ChatGPT (conversation partagée par le fondateur, 2026-12-06) sur HailandX Vendeur, l'économie de Hailand et la Console. Le fondateur demande de **suivre ce plan à la lettre** (« tu suis ce plan à la lettre, pour HailandX vendeur pareil »), puis ajoute deux pages manuscrites (Drive, 2026-12-07) : **dossier de chaque acteur**, **carte en direct dans la Console**, **historique des trajets**, et une nouvelle grande fonctionnalité, le **dernier kilomètre**. Référentiel économique : [`ECONOMIE_HAILAND.md`](./ECONOMIE_HAILAND.md) (Phase 0). Résumé écosystème : `ECOSYSTEME_HAILAND.md` §23.
+
+### 104.1 Règles du plan (reprises de ChatGPT)
+- **Fondations avant le design** : fiabiliser les données avant de redessiner les écrans.
+- Chaque lot a : tâches, critères d'acceptation, tests, état d'avancement, **validation explicite du fondateur**. Un lot n'est pas terminé parce que son code est écrit.
+- **Aucune écriture dans la base sans l'accord du fondateur, opération par opération** (🔒 dans les tableaux).
+- Une PR et des captures par lot.
+
+### 104.2 Ce qui a été vérifié avant le plan (2026-12-07, lecture du code et de la base)
+| Constat de ChatGPT | État vérifié |
+|---|---|
+| Vendeur : une erreur réseau s'affiche comme « vide » ou « Commande introuvable » | ✅ vrai : `commandes/[id]/page.tsx` (toute erreur de `fn_seller_parcel` → « Commande introuvable »), `commandes/page.tsx` (erreur ignorée) |
+| Vendeur : l'accueil compte « à préparer » des colis bloqués (paiement, appel Hailand) | ✅ vrai : `Dashboard.tsx` compte tous les `attente_vendeur` ; seule la fiche bloque |
+| Vendeur : pas prévenu quand un livreur accepte ou retire | ✅ vrai : `notify_parcel_events` ne prévient que le client pour `accepte` et `retire` |
+| Vendeur : création d'un produit en 3 écritures séparées | ✅ vrai : `ProductEditor.tsx` insère `catalog_products`, `offers`, `offer_variants` l'un après l'autre |
+| Vendeur : recherche limitée aux 200 dernières commandes | ✅ vrai (`limit(200)`), sans effet au volume actuel |
+| Vendeur : message « livreurs prévenus » trop affirmatif | ❌ déjà corrigé (« la mission est proposée aux livreurs proches ») |
+| Console : « Ventes du jour » / « Commission du jour » comptent des colis non livrés | ✅ vrai : `fn_console_overview` additionne les colis créés aujourd'hui et non annulés × taux |
+| Console : « Commission Hailand (cumul) » mélange commission et part de livraison | ✅ vrai : `argent/page.tsx` additionne tout le compte `platform` |
+| Console : erreurs de la page Argent affichées comme 0 ; 20 000 mouvements au plus | ✅ vrai (`limit(20000)`) |
+| Console : aucun registre des dépenses | ✅ vrai (aucune table) |
+| Réglages économiques | ✅ commission 8 %, livreur 90 %, 4 500 + 1 500/km, minimum 6 000, annulation 50 % / 100 %, `chapchappay_test` |
+| Positions des livreurs | ✅ seule la dernière position est gardée (`couriers.last_lat/last_lng/last_seen_at`) : **aucun historique de trajet** |
+
+### 104.3 Phase 0 — Référentiel économique officiel (documentation + décisions)
+`ECONOMIE_HAILAND.md`, chapitres E1 à E12 : modèle économique · sources de revenus · classification des dépenses · commissions · tarification des livraisons · rémunération des livreurs · argent des vendeurs · comptabilité des transactions · tableau de bord · budget prévisionnel · trésorerie et réserve · contrôle interne, juridique et fiscal ; plus la stratégie en 4 phases et les 10 erreurs à éviter. **Décisions attendues** : commission, part du livreur, tarification par zone, qui paie les frais de paiement, réserve, rôle « finance ».
+
+### 104.4 Chantier Console — « le centre de commandement de toute l'entreprise »
+| Lot | Contenu | Base |
+|---|---|---|
+| **C1** | Audit économique approfondi (lecture seule) : 32 sortes d'écritures et 7 comptes du grand livre, contenu réel du compte `platform`, remplissage de `payments.provider_fee_gnf`, rapport juste / faux / manquant | — |
+| **C2** | Chiffres justes : Vue d'ensemble séparant commandes reçues, montant commandé, payé, **remis**, **commission réellement gagnée**, montants bloqués ; Argent séparant commission, revenus de livraison, frais de paiement, autres revenus ; erreurs visibles ; lecture page par page | 🔒 `fn_console_overview` |
+| **C3** | Comptabilité de l'entreprise : **registre des dépenses** (8 catégories) et des investissements (usure) ; **trésorerie** (caisse, Orange Money, banque, apports, réserve, 5 catégories d'argent) ; **rapprochement quotidien** base ↔ prestataire ; plus aucune suppression d'écriture (contre-passation) | 🔒 nouvelles tables |
+| **C4** | Pôle 1 Direction générale + Pôle 2 Finance et trésorerie : **tableau de bord des 5 questions**, 12 indicateurs, filtres (jour, semaine, mois, année, période), comparaison des périodes, objectifs, alertes ; chaque chiffre s'ouvre sur ses opérations | — |
+| **C5** | Pôle 3 Commerce : volume des ventes, commandes, boutiques inscrites / certifiées / actives, commissions, produits les plus vendus, performance de chaque vendeur (ventes, délai de préparation, ruptures, annulations), litiges | — |
+| **C6** | Pôle 4 Flotte et logistique : coût réel et revenus des livraisons, rémunération, carburant / entretien (dépenses), distance, temps moyen, réussites / échecs, incidents, par livreur (missions proposées / acceptées / terminées, espèces), **rentabilité par zone** | — |
+| **C7** | Pôle 5 Croissance et marketing : nouveaux clients, clients récurrents, fréquence, **CAC**, **LTV**, coût des campagnes, performance des liens partagés (`share_links` : clics et commandes par réseau) | — |
+| **C8** | Pôle 6 Administration et contrôle : équipe, journal, autorisations, **rôle « finance »**, **versement préparé par l'un et approuvé par l'autre** (cumul possible au début, tout est tracé), contrôle des dépenses, vérification des paiements, rapports financiers mensuels, audit interne | 🔒 rôle |
+| **C9** | Prévisions : budget prévisionnel, seuil de rentabilité, simulations à 10 / 100 / 500 / 1 000 commandes par jour | — |
+| **C10** | **Dossier de chaque acteur** (client, vendeur, livreur) — demande du fondateur : identité, adresses, commandes, argent (grand livre), litiges, avis, incidents, missions, trajets, journal ; tout ce qu'on sait d'un utilisateur, économie comprise | — |
+| **C11** | **Carte en direct dans la Console** — demande du fondateur : tous les livreurs en même temps ou un seul (position, mission en cours, retrait, dépôt, itinéraire), **toutes les boutiques**, **domiciles des clients** ; un clic ouvre le dossier (C10). **Domiciles visibles par les fondateurs et les opérateurs** (décision du 2026-12-07), chaque consultation notée au journal | — |
+| **C12** | **Historique des trajets** — demande du fondateur : choisir un livreur et une date (« le livreur X lundi dernier ») et rejouer ses trajets et toutes ses missions | dépend de T1 |
+
+**Navigation** : les 15 rubriques actuelles sont regroupées dans les 6 pôles, rien n'est supprimé (Confirmations, SMS, Incidents dans l'opérationnel ; Paramètres dans Administration).
+
+### 104.5 Chantier Vendeur — les 7 phases de ChatGPT (4 onglets gardés : Accueil, Commandes, Produits, Boutique)
+| Lot | Contenu | Base |
+|---|---|---|
+| **V1** | Fiabilité : corriger les erreurs silencieuses (liste et fiche des commandes, produits, tableau de bord, `useMyShop`, Argent) ; toujours distinguer **chargement / vide / erreur (Réessayer)** ; signaler une donnée qui n'est plus à jour | — |
+| **V2** | Accueil en 5 blocs (en-tête de boutique · **À traiter maintenant** : à confirmer par Hailand, paiements en attente, colis **réellement** à préparer, litiges, ruptures · commandes en cours · actions rapides · argent et ventes) ; Commandes : 4 catégories clarifiées, commandes bloquées visiblement à part, tri par urgence, cartes complètes (HX, produits, quantités, montant, paiement, statut, heure, date prévue), recherche au-delà de 200 ; fiche : suivi en 8 étapes, données du client toujours protégées | — |
+| **V3** | Produits : disponible / stock faible / rupture / masqué, alertes de stock, bilan des modifications groupées, **publication en une seule opération** | 🔒 fonction de publication |
+| **V4** | Ouverture (6 états : adresse enregistrée, certification en attente, refusée, adresse à corriger, suspendue, ouverte — « ce qui bloque, ce que je dois faire, ce qui dépend de Hailand ») et page Découverte ; Boutique en 4 groupes (Activité, Argent, Ma boutique, Mon compte), permissions des employés gardées ; **Argent = relevé** (commandé, remis, commission, disponible, bloqué, retraits, versements ; règle des 48 h expliquée) ; statistiques, avis et questions plus lisibles | — |
+| **V5** | Notifications et actualisation : **vendeur prévenu quand un livreur accepte ou retire** ; une même règle partout (mise à jour au retour sur l'écran, rafraîchissement de secours, SMS seulement si justifié) | 🔒 `notify_parcel_events` |
+| **V6** | Tests de bout en bout sur téléphone : A ouverture de boutique · B commande jusqu'au mouvement d'argent · C produits (réseau instable compris) · D argent (espèces, annulation, 48 h, retrait) · E fiabilité (coupure, session expirée, application installée, employé, deux appareils) | — |
+| **V7** | Mise en production progressive, sur autorisation explicite | — |
+
+### 104.6 Trajets et dernier kilomètre (pages manuscrites du fondateur, 2026-12-07)
+**Idée du fondateur** : Google et Mapbox s'arrêtent au bout de la route. Chaque mission de livraison devient aussi une **mission de collecte** : quand le livreur quitte la route, son trajet jusqu'à la porte du client est enregistré puis remonté vers **HailandMap**, qui le visualise, l'affine et l'enregistre. À la livraison suivante, l'itinéraire est complet jusqu'à la porte (Mapbox + Hailand). Sur 100, 1 000 ou 1 000 000 de maisons, Hailand détient une donnée que personne n'a.
+
+| Lot | Contenu | Application | Base |
+|---|---|---|---|
+| **T1** | Enregistrer le trajet GPS du livreur **pendant le service** (points envoyés par paquets, quelques kilo-octets par livraison) — fondation de C12 et du dernier kilomètre | Flotte | 🔒 nouvelle table |
+| **DK1** | Collecte : détecter le moment où le livreur quitte la route de Mapbox, garder le chemin jusqu'au point de remise, le rattacher à l'adresse / au bâtiment, avec un **niveau de confiance** qui monte à chaque passage | Flotte | 🔒 nouvelle table |
+| **DK2** | Vérification : afficher, superposer, affiner et **certifier** les chemins (seul HailandMap certifie, comme pour les adresses) | **HailandMap** | — |
+| **DK3** | Utilisation : itinéraire Mapbox + chemin Hailand en pointillé jusqu'à la porte | Flotte, suivi client HailandX | — |
+
+**Limites connues** : application web → la position n'est suivie que **écran allumé et application ouverte** (cas normal pendant la navigation, pas garanti si le téléphone est rangé) ; GPS imprécis de 5 à 15 m dans les ruelles → plusieurs passages nécessaires. **Vie privée** : enregistrement seulement en service, livreur informé.
+**Décisions du fondateur (2026-12-07)** : T1 et DK1 lancés tôt (chaque jour sans enregistrement est perdu) ; **trajets et chemins gardés pour toujours** ; domiciles des clients visibles dans la Console par les **fondateurs et les opérateurs**.
+
+### 104.7 Sécurité (lot séparé) — ✅ S1 fait le 2026-12-08 (§104.26)
+**S1** : ⚠️ **constaté le 2026-12-07** : 38 tables et vues publiques donnent le droit `TRUNCATE` (vider la table, ce qui ignore la sécurité par ligne) aux rôles `anon` et `authenticated` (droits par défaut de Supabase), dont `buildings`, `agents`, `profiles`, `wallets`, `payouts` ; l'API publique ne permet pas de l'utiliser, mais ces droits sont à retirer ; table `spatial_ref_sys` sans RLS (propriété de PostGIS, alerte acceptée jusqu'ici — vérifier avant toute correction, sinon la carte peut casser) ; revoir une par une les fonctions à privilèges signalées par l'audit de sécurité Supabase.
+
+### 104.8 Ordre de travail validé (2026-12-07)
+| Étape | Lots |
+|---|---|
+| 1 | **Phase 0** (référentiel économique, décisions) + **C1** (audit) |
+| 2 | **V1 + C2** (fiabilité), puis **T1 + DK1** (enregistrement des trajets et du dernier kilomètre) |
+| 3 | **C3** (dépenses, trésorerie, rapprochement) |
+| 4 | **V2 → V5** (Vendeur écran par écran) |
+| 5 | **C4 → C12** (6 pôles, dossiers, carte en direct, historique des trajets) + **DK2, DK3** |
+| 6 | **S1**, puis **V6 / V7** et tests de la Console |
+
+### 104.9 Décisions de la Phase 0 (fondateur, 2026-12-07)
+Commission 8 % **provisoire**, puis **taux par catégorie** ; abonnement plus tard · part du livreur **90 % gardée** (modifiable à tout moment) · tarification par zone et frais de paiement **à étudier réellement** · réserve de sécurité : **3 mois de charges fixes** (6 avant l'expansion), choix laissé à Claude · **rôle « finance » : le fondateur et son associé** (compte administrateur existant), validation croisée des versements (C8). Détail : `ECONOMIE_HAILAND.md` révision 2.
+
+### 104.10 Rapport C1 — audit économique du grand livre (2026-12-07, lecture seule) — ✅ fait
+Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund_if_cancelled`, `payer_retour`, `fn_payment_confirm`, `fn_place_order`, `fn_payout_record`, `fn_shop_payout`, `fn_refund_paid`, `fn_courier_cash_settle`, `hailandpay_after_ledger`, `wallet_move`, `private.provider_fee_gnf`), index `ledger_once`, et la copie des 124 écritures de test (`sauvegarde_20261206`). Rien n'a été modifié.
+
+**Ce qui est juste ✅**
+1. À la remise, la répartition est **équilibrée** : la libération du séquestre égale exactement vendeur + livreur + Hailand (sur les 11 colis remis : 7 031 560 + 302 000 + 686 940 = 8 020 500 GNF).
+2. Les écritures principales ne peuvent pas être passées deux fois (index unique `ledger_once`).
+3. Annulations, remboursements et litiges passent par des **écritures inverses** ; rien n'est effacé par l'application.
+4. Le séquestre suit l'argent payé en ligne et les espèces jusqu'à la remise ; l'argent du vendeur n'est disponible que 48 h après.
+
+**Ce qui est faux ou trompeur ❌**
+1. **Commission et part de livraison mélangées dès l'écriture** (pas seulement à l'affichage) : `parcel_money_after` écrit une seule ligne `platform / commission` = commission sur les articles + frais de livraison − gain du livreur.
+2. **Les frais de paiement ne sont jamais enregistrés sur une commande payée.** Ils ne sont calculés qu'en cas d'annulation (`private.provider_fee_gnf` : Chap Chap Pay **2 % + 200 GNF**, carte 2,5 % ; Djomy : frais réels s'ils sont transmis). Ordre de grandeur : commande de 212 000 GNF payée en ligne → ≈ 4 440 GNF de frais, soit **≈ 26 % des 17 200 GNF que Hailand gagne** sur cette commande. Les revenus de Hailand paraissent donc d'environ un quart plus élevés qu'en réalité pour les paiements en ligne. `payments.provider_fee_gnf` est vide partout (aucun vrai paiement Djomy encore).
+3. `frais_paiement_annulation` est rangé en **revenu** de Hailand, alors que cet argent repart chez le prestataire : il faut l'écrire face à la dépense correspondante.
+4. Les chiffres de la Vue d'ensemble de la Console sont **estimés** (colis créés × taux) au lieu d'être lus dans le grand livre.
+
+**Ce qui manque ⏳**
+1. **Aucun compte de trésorerie réelle** (caisse, Orange Money, banque) : le grand livre dit qui doit quoi à qui, pas où se trouve réellement l'argent → C3.
+2. **Aucune dépense ni investissement** → C3.
+3. **Aucun rapprochement** avec les relevés des prestataires → C3.
+4. Espèces des livreurs suivies **deux fois** (colonne `couriers.cash_balance_gnf` et compte `courier_cash`, commencé par un solde d'ouverture) : deux sources à garder identiques ; ⚠️ à vérifier par un essai réel.
+5. **Sommes dues aux clients** (remboursements accordés mais pas encore versés) : existent au compte `buyer` mais ne sont affichées nulle part comme une dette (au nettoyage : 6,64 M GNF dus, essais) → C4.
+6. Argent de test : `portefeuille_recharge_test` crée de l'argent sans contrepartie (5,4 M pendant les essais) ; ⚠️ vérifier qu'il est impossible hors du mode test.
+
+**Constat à confirmer par le fondateur** : quand un litige est tranché pour le client après la remise, la boutique rend les frais de livraison en entier alors que le livreur et Hailand gardent leur part (règle H4 du 2026-10-24).
+
+**Conséquences sur les lots**
+- **C2** (🔒 accord nécessaire) : écrire séparément `commission` et `marge_livraison` ; enregistrer les **frais de paiement** à la confirmation de chaque paiement en ligne (sorte `frais_paiement`, en charge de Hailand) ; Vue d'ensemble lue dans le grand livre ; « dû aux clients » affiché.
+- **C3** : comptes de trésorerie, dépenses, rapprochement ; une seule source pour les espèces des livreurs.
+
+**Pour les deux études demandées par le fondateur**
+- **Frais de paiement** : ils représentent environ un quart du gain de Hailand sur une commande en ligne. Options à comparer dans l'étude : Hailand les absorbe ; « frais de service » payés par le client ; intégrés au taux de commission. Il faut les **tarifs réels** de Chap Chap Pay et Djomy (Orange Money, MTN, carte) et les premiers vrais paiements.
+- **Commission par catégorie** : la base connaît les 31 catégories et, avec les vraies commandes, le volume vendu par catégorie ; **elle ne connaît pas la marge des vendeurs**. Il faudra la demander aux premiers vendeurs (petit questionnaire) et la comparer aux prix du marché.
+
+**Décisions du fondateur après C1 (2026-12-07)** : la règle H4 est **gardée** (litige tranché pour le client après la remise : la boutique rend les frais de livraison) ; **autorisation donnée pour toutes les migrations du plan**.
+
+### 104.11 Lot V1 — fiabilité des données de Vendeur (2026-12-07) — ✅ code ; ⏳ validation du fondateur
+**Règle** : une donnée qui n'a pas pu être lue n'est **jamais** affichée comme vide ou comme zéro ; on distingue toujours **chargement / réseau coupé / erreur du serveur** ; la dernière donnée reçue reste affichée avec « mis à jour il y a … » et un bouton **Réessayer**.
+- **Commun** : `packages/kit/src/lecture.ts` (`EtatChargement`, `estReseau`, `etatDe`, `premiereErreur`, `depuis`, testés dans `lecture.test.ts`) — Flotte (`lib/erreurs.ts`, lot L0) s'en sert aussi désormais. Vendeur : `lib/lecture.ts` (`useSuiviLecture`) et, dans `components/ui.tsx`, `ErreurLecture` (rien encore reçu), `PasAJour` (bandeau au-dessus de la dernière donnée) et `EtatLecture` (choisit l'un ou l'autre).
+- **Boutique** (`useMyShop`, `SellerGate`, accueil, `/ouvrir`, `/plus`) : une lecture ratée ne montre plus jamais « Ouvrez votre boutique » à un vendeur qui en a une (nouveaux états `hors_ligne` / `erreur`).
+- **Commandes** : la liste garde la dernière liste reçue (avant : remplacée par une liste vide, « Rien à préparer ») ; la **fiche** n'affiche « Commande introuvable » que quand la base le dit (`colis introuvable`), sinon « Pas de connexion » ou « Impossible d'afficher cette commande ».
+- **Tableau de bord** : plus de faux zéros (ventes, colis à préparer, litiges, solde) quand une lecture essentielle échoue ; **solde** (`SoldeCard`) : la dernière valeur reste, avec « Solde non mis à jour · Réessayer ».
+- **Produits** (liste et éditeur) : le catalogue n'est jamais vidé par une erreur ; plus de « Produit introuvable » sur une coupure. **Argent** : les mouvements ne sont plus « aucun mouvement » sur une erreur, et un chargement s'affiche.
+- Vérifié : `npm run lint`, 568 tests ✅ ; captures avec réseau coupé et serveur en panne simulés (6 écrans). Note : la bibliothèque Supabase réessaie seule les réponses 503 et 520 avant de signaler l'erreur.
+
+### 104.12 Lot C2 — chiffres justes dans la Console (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-22_chiffres_justes.sql` **appliquée en production le 2026-12-07** (accord du fondateur), vérifiée (4 fonctions, déclencheur, index, droits) ; `BASE_DE_DONNEES.md` révision 66
+- **Grand livre** (`parcel_money_after`) : à la remise, Hailand reçoit deux lignes, `commission` (8 % des articles) et **`marge_livraison`** (part des frais de livraison gardée) ; index `ledger_once` étendu.
+- **Frais de paiement** : déclencheur `payments_frais` → ligne `frais_paiement` (négative, charge de Hailand) dès qu'un paiement en ligne est payé : frais réels du prestataire sinon tarif Chap Chap Pay (2 % + 200 GNF, carte 2,5 % + 200) ; un changement des frais réels ajoute une ligne `frais_paiement_ajustement` (aucune écriture modifiée). La `frais_paiement_annulation` existante compense désormais cette charge (acheteur qui annule : Hailand ni gagne ni perd sur le paiement). HailandPay et espèces : aucun frais.
+- **`fn_console_chiffres(début, fin)`** (équipe) : commandes, montant commandé, payé en ligne, espèces encaissées, colis et montant **remis**, livraison facturée, commission, marge de livraison, frais de paiement, autres, **net gagné par Hailand**. **`fn_console_soldes()`** : soldes par compte et sorte, calculés par la base.
+- **Console** : Vue d'ensemble — « Commandé aujourd'hui » (avec le remis) et « Gagné par Hailand aujourd'hui » (commission · livraison · frais) remplacent « Ventes du jour / Commission » estimées ; Argent — « Gagné par Hailand (cumul) » détaillé au lieu de « Commission Hailand », soldes sans limite de 20 000 lignes, lectures ratées signalées avec Réessayer (`apps/console/src/lib/chiffres.ts`, testé).
+- **Correction du rapport C1** : les sommes dues aux clients étaient déjà affichées (tuile « À rembourser », `fn_refunds_due`).
+- Vérifié : `npm run lint`, **578 tests** ✅ (dont `supabase/tests/chiffresJustes.test.ts`, 8 cas).
+
+### 104.13 Lots T1 et DK1 — trajets des livreurs et dernier kilomètre (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-23_trajets_dernier_km.sql` appliquée en production (accord du fondateur)
+- **T1 — trajets** : Flotte (`lib/trajet.ts`, `useTrajet`) garde un point **pendant le service seulement** — en mission : toutes les 4 s au plus, si 8 m parcourus ou 30 s ; hors mission : toutes les 15 s au plus, si 25 m ou 2 min ; précision > 50 m écartée. Phase `libre` / `vers_retrait` / `vers_client` et colis en cours. Les points attendent sur le téléphone (jusqu'à 3 000) et partent par paquets de 300 toutes les 30 s, au retour du réseau et quand l'écran se cache → table **`trajets_points`** par **`fn_trajet_points`** (livreurs validés, 500 points au plus, sans doublon, colis rattaché seulement s'il est confié au livreur). Lecture : le livreur les siens, l'équipe tout.
+- **DK1 — dernier kilomètre** : la page de mission garde la **fin de l'itinéraire Mapbox vers le client** ; à la remise, Flotte envoie les derniers points puis appelle **`fn_dernier_km`** (n'empêche jamais la fin de la livraison). La base prend, parmi les points `vers_client`, le point le plus proche de la fin de route dans le **dernier passage à moins de 30 m** (sinon le plus proche à moins de 80 m) et garde le chemin jusqu'à la porte dans **`chemins_dernier_km`** (rattaché à l'adresse et au bâtiment certifié ; statut `a_verifier`, ou `bord_de_route` sous 15 m). Lecture : équipe et agents HailandMap. Données **gardées pour toujours**.
+- **Livreur informé** : Flotte → Aide → « Mon trajet est-il enregistré ? ».
+- **Sécurité** : les deux tables n'acceptent aucune écriture directe ; droits `TRUNCATE` et lecture des visiteurs retirés (migration complémentaire `2026_12_23b`).
+- Scripts de remise à zéro des comptes (`supabase/maintenance/2026-10-*_reinitialisation_comptes*.sql`) mis à jour pour les deux tables.
+- Vérifié : `npm run lint`, **589 tests** ✅ (dont `supabase/tests/trajets.test.ts`, 7 cas, et `apps/flotte/src/lib/trajet.test.ts`, 4 cas). Pas encore essayé sur un vrai téléphone.
+- **Limite connue** : Flotte est une application web : la position n'est suivie qu'écran allumé et application ouverte.
+
+### 104.14 Lot C3 — comptabilité de Hailand (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-24_comptabilite.sql` appliquée en production (accord du fondateur)
+- **Rôle finance** (décision Phase 0 n° 6) : colonne `agents.finance`, `fn_is_finance()` ; donné aux deux comptes du fondateur et à l'associé (vérifié en base). Seul ce rôle écrit en comptabilité ; toute l'équipe lit.
+- **Console → Comptabilité** (nouvelle page, `apps/console/src/app/comptabilite/page.tsx`, `lib/comptabilite.ts`) — en tête : **trésorerie réelle**, **argent des autres** (vendeurs, livreurs, clients, séquestre, portefeuilles), **argent libre de Hailand** (en rouge s'il est négatif), **réserve cible** (3 mois de charges fixes, atteinte ou ce qu'il manque), espèces à recevoir des livreurs, charges fixes et dépenses du mois. Trois onglets :
+  - **Trésorerie** : comptes réels (caisse, Orange Money, MTN, banque, solde chez Chap Chap Pay / Djomy) avec solde d'ouverture ; mouvements saisis à la main (apport, encaissement, espèces d'un livreur, versements faits, remboursements, frais, retrait des associés, ajustement) ; virements entre comptes ; annulation avec motif (mouvement inverse).
+  - **Dépenses** : par mois, total des charges et des investissements, détail par catégorie ; saisie charge fixe ou variable / investissement avec durée d'usure (usure mensuelle affichée) ; payée depuis un compte (sortie automatique) ou hors comptes ; annulation avec motif.
+  - **Rapprochements** : prestataire et période → reçu − frais = attendu (base) ; net du relevé saisi → écart ; écart expliqué par une note ou « à traiter » ; historique.
+- **Base** : tables `comptes_tresorerie`, `mouvements_tresorerie`, `depenses`, `rapprochements` (lecture équipe, aucune écriture directe, ni vidage), 11 fonctions ; journal de la Console (étiquette « Comptabilité »). `BASE_DE_DONNEES.md` révision 68.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/comptabilite.test.ts`, 7 cas, et `apps/console/src/lib/comptabilite.test.ts`) ; captures des trois onglets avec données simulées.
+- **À faire par le fondateur** : ajouter les comptes réels de Hailand avec leur solde du jour, puis saisir les dépenses fixes (hébergement, loyer…) pour que la réserve cible se calcule.
+
+### 104.15 Lot V2 — accueil en 5 blocs, commandes par urgence, suivi en 8 étapes (2026-12-07) — ✅ code ; ⏳ validation du fondateur
+- **Logique commune** (`apps/vendeur/src/lib/orders.ts`, testée) : `blocage` (Hailand confirme avec le client / paiement en ligne en attente), `etape` (à préparer, bloquée, attend un livreur, livreur en route, vers le client), `parUrgence`, `suivi` (8 étapes). Libellés de statut précisés : « prêt · attend un livreur », « livreur en route vers vous », « en route vers le client ».
+- **Onglets** (`sellerTab`, `packages/commerce`) : « À préparer » = en attente du vendeur seulement ; **« En livraison » = préparé, mission proposée, livreur en route, colis retiré** (avant : tout restait dans « À préparer » jusqu'au retrait).
+- **Accueil** (`Dashboard.tsx`) : 1. en-tête et notification ; 2. **À traiter maintenant** — le colis réellement à préparer en carte pleine, puis « Commande que Hailand confirme », « Paiement en ligne en attente », litiges, avis, questions, ruptures (avant : les commandes bloquées comptaient comme « à préparer ») ; 3. **commandes en cours** (à préparer · en attente · prêts · livreur en route · vers le client) ; 4. Nouveau produit / Partager ; 5. solde et ventes. Puis « Bien démarrer » et l'installation.
+- **Commandes** : tri par urgence (le plus ancien à préparer d'abord) ; dans « À préparer », les commandes bloquées sont **à part** (« En attente · ne préparez pas encore », bordure en pointillé, motif) ; chaque carte montre numéro, **heure de réception**, montant, produits, étape, paiement, code promo, jour de livraison ; **recherche dans toute l'historique** (numéro HX ou nom de produit cherchés dans la base au-delà des 200 dernières commandes). Une seule lecture par actualisation (avant : trois).
+- **Fiche** : suivi en **8 étapes** — commande reçue, paiement (en ligne confirmé / espèces à la remise), préparation autorisée (sinon « Hailand appelle le client »), colis prêt, mission proposée, livreur en route, colis retiré, remis — avec l'étape en cours en bleu.
+- Vérifié : `npm run lint`, tests ✅ ; captures (accueil, À préparer, En livraison, fiche) avec données simulées. Aucune migration.
+
+### 104.16 Lot V3 — produits fiables et lisibles (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-25_produit_en_une_operation.sql` appliquée en production (accord du fondateur)
+- **Publication en une seule opération** : `fn_produit_publier` (fiche + offre + variantes) et `fn_produit_modifier` (offre, fiche commune si le vendeur en est le créateur, variantes modifiées, ajoutées, supprimées) — **tout ou rien** ; exécutées avec les droits du vendeur (`security invoker`), donc mêmes règles d'accès qu'avant. Messages clairs : produit déjà proposé, deux variantes du même nom, variante déjà commandée (mettre son stock à 0). Avant : jusqu'à 5 écritures successives depuis le téléphone, une coupure pouvait laisser un produit à moitié créé.
+- **États visibles** (`apps/vendeur/src/lib/stock.ts`, testé) : pastille **en stock / stock faible (moins de 5 pièces) / rupture / masqué** sur chaque produit ; filtres « Rupture », « Stock faible », « Masqués » (lien direct `/produits?filtre=…`).
+- **Alertes de stock** : l'accueil ajoute « X produits presque épuisés » (avec les quantités) après les ruptures, dans « À traiter maintenant ».
+- **Bilan des modifications groupées** : « N modifiés · N sans changement (pas en promotion) : noms · N non modifiés, réessayez : noms ».
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/produits.test.ts`, 7 cas : tout ou rien, doublon, droits ; `lib/stock.test.ts`) ; captures (accueil, produits, filtre stock faible).
+
+### 104.17 Lot V4 — ouverture, Boutique, Argent, statistiques (2026-12-07) — ✅ code ; ⏳ validation du fondateur
+- **Ouverture de boutique** : carte **« Où j'en suis »** en tête — ce qui bloque, ce que le vendeur doit faire, ce qui dépend de Hailand — pour chaque situation : adresse à localiser, boutique à créer, adresse à rattacher, certification à demander, demande en vérification (sous 24 h), visite de l'agent, demande refusée (avec le motif), adresse certifiée (ouvrir la vente), boutique suspendue, boutique ouverte (`lib/ouverture.ts`, testé). Les étapes détaillées existantes restent dessous.
+- **Onglet Boutique en 4 groupes** : Activité (ventes et visites, avis, questions) · **Argent** (solde et retrait avec le montant, relevé, où recevoir mon argent — propriétaire seulement) · Ma boutique · Mon compte. Les permissions des employés sont inchangées.
+- **Argent = relevé** (`lib/argent.ts`, testé) : sur 7, 30 ou 90 jours — commandé par les clients, remis aux clients, commission Hailand, **reçu par la boutique**, repris après un litige, retraits demandés, versé sur le compte — et la règle des **48 h** expliquée ; ancres `#releve` et `#versement`.
+- **Statistiques** : section **« Qualité de service »** — commandes reçues et remises, panier moyen, délai moyen de préparation (conseil sous 1 h), taux d'annulation (dont par la boutique) ; une lecture ratée est signalée.
+- Vérifié : `npm run lint`, tests ✅ ; captures (ouverture en vérification, onglet Boutique, relevé, qualité). Aucune migration.
+
+### 104.18 Lot V5 — vendeur prévenu, actualisation uniforme (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-26_vendeur_prevenu.sql` appliquée en production (accord du fondateur)
+- **Vendeur prévenu** (`notify_parcel_events`, reprise à l'identique — empreinte vérifiée avant — plus deux notifications) : « **Un livreur arrive · HX-…** — <prénom> vient retirer le colis : gardez-le prêt et montrez le QR. » quand un livreur accepte ; « **Colis retiré · HX-…** — En route vers le client. » au retrait. Notification dans l'application seulement (pas de SMS). Avant : seul le client était prévenu.
+- **Une seule règle d'actualisation** (`apps/vendeur/src/lib/actualisation.ts`, `useActualisation`) : tout de suite à l'ouverture, **dès le retour sur l'écran**, au retour du réseau, puis toutes les 15 s tant que l'écran est visible ; **rien quand l'écran est caché**. Appliquée à l'accueil, à la liste et à la fiche des commandes, et à la pastille de la barre du bas (60 s). Avant : 10 s, 15 s, 30 s ou 60 s selon l'écran, même écran caché.
+- **Pastille « Commandes »** de la barre du bas : ne compte plus que les colis réellement à préparer (cohérente avec V2).
+- Vérifié : `npm run lint`, **616 tests** ✅ (dont `supabase/tests/vendeurPrevenu.test.ts`). `BASE_DE_DONNEES.md` révision 70.
+- **Chantier Vendeur V1 → V5 terminé** côté code ; restent V6 (tests de bout en bout sur téléphone) et V7 (mise en production), après le chantier Console.
+
+### 104.19 Lot C4 — Direction : les 5 questions et les 12 indicateurs (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-27_direction.sql` appliquée en production (accord du fondateur)
+- **Console → Direction** (nouvelle page en tête du menu, `apps/console/src/app/direction/page.tsx`, `lib/direction.ts` testé) : périodes **Aujourd'hui / Cette semaine / Ce mois / Cette année / Période au choix**, chaque chiffre **comparé à la période précédente** (variation en %).
+- **Les 5 questions** : 1. généré (commission + marge de livraison) ; 2. dépensé (charges fixes + variables + **usure des investissements** + frais de paiement) ; 3. dû aux autres (vendeurs, livreurs, clients, séquestre) ; 4. possédé réellement (argent libre) ; 5. **gagne ou perd** (résultat, en vert ou en rouge).
+- **Les 12 indicateurs** (ECONOMIE_HAILAND.md E9) : chiffre d'affaires, dépenses, résultat net, trésorerie, à recevoir (espèces chez les livreurs), dettes, volume des ventes, marge par commande, coût d'une livraison, coût d'un client (CAC), clients actifs, seuil de rentabilité (colis par mois et par jour).
+- **Chaque chiffre s'ouvre** sur les opérations qui le composent (`fn_console_detail` : revenus du grand livre, dépenses, commandes, livraisons, clients) ou mène à la page qui les détaille (Argent, Comptabilité, Livreurs).
+- **Alertes** : argent libre négatif, perte sur la période, réserve non atteinte, frais de paiement au-delà de 25 % de ce qui est généré, annulations au-delà de 15 %, rapprochements à traiter, espèces chez les livreurs.
+- **Base** : `fn_console_direction(début, fin)` (tous les calculs dans la base, définitions en tête de la migration), `fn_console_detail(quoi, début, fin)` ; équipe seulement. `BASE_DE_DONNEES.md` révision 71.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/direction.test.ts`) ; capture avec données simulées.
+
+### 104.20 Lots C5, C6, C7 — pôles Commerce, Flotte et logistique, Croissance (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-28_poles.sql` appliquée en production (accord du fondateur)
+- **Période commune** à Direction, Commerce, Logistique et Croissance (`components/Periode.tsx` : Aujourd'hui / semaine / mois / année / au choix, comparaison à la période précédente).
+- **Commerce** (`/commerce`) : volume des ventes, colis, commandes, commission, boutiques inscrites / ouvertes / actives, litiges ; 10 produits les plus vendus ; ventes par catégorie ; **chaque boutique** : ventes, colis, annulations (dont par la boutique), délai moyen de préparation, litiges, produits actifs, ruptures, commission.
+- **Flotte et logistique** (`/logistique`) : missions proposées / acceptées / remises / échouées, incidents par type, livraison facturée, part des livreurs, marge de livraison, dépenses de transport (charges + usure), distance, durée moyenne ; **chaque livreur** (missions, gains, distance, durée, espèces encaissées / reversées / en main) ; **rentabilité par quartier** (livraisons, frais moyens, distance, durée, marge).
+- **Croissance** (`/croissance`) : nouveaux clients, clients actifs et récurrents, commandes par client, coût du marketing, **CAC**, **LTV** (marge Hailand par client depuis le début), campagnes (dépenses marketing), commandes et liens partagés par source (application, WhatsApp, TikTok, Facebook, autre).
+- **Base** : `fn_console_commerce`, `fn_console_logistique`, `fn_console_croissance` (début, fin) — lecture seule, équipe seulement. `BASE_DE_DONNEES.md` révision 72.
+- Vérifié : `npm run lint`, **625 tests** ✅ (dont `supabase/tests/poles.test.ts`).
+
+### 104.21 Lot C9 — Prévisions (2026-12-07) — ✅ code et tests ; aucune migration
+- **Console → Prévisions** (`/previsions`, `lib/prevision.ts` testé) : **seuil de rentabilité** (colis par jour et par mois), **marge par colis remis** (après livreur, frais de paiement et coûts variables), charges fixes du mois, **réserve de sécurité** (3 mois ; 6 avant une expansion).
+- **Simulations sur un mois** à **10 / 100 / 500 / 1 000 colis par jour** (+ un palier au choix) : colis remis, ventes, commission, marge de livraison, frais de paiement, autres coûts, charges fixes, **résultat** (vert / rouge).
+- **Hypothèses modifiables**, préremplies avec les réglages (`commission_bps`, `courier_share_bps`) et les moyennes des 90 derniers jours (`fn_console_direction` : panier, livraison, annulations, coûts variables, usure) ; part payée en ligne et frais du prestataire à saisir ; **charges en plus par tranche de 100 colis / jour** (la structure grandit avec le volume). Rien n'est enregistré, les réglages réels ne changent pas.
+- Vérifié : `npm run lint`, tests ✅ (dont `apps/console/src/lib/prevision.test.ts`) ; capture avec données simulées.
+
+### 104.22 Lot C8 — Administration et contrôle (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-29_controle.sql` appliquée en production (accord du fondateur) ; ⏳ `2026-12-30_versement_direct_ferme.sql` après la fusion
+- **Versement en deux temps** (Console → Argent) : « Préparer le versement » (toute l'équipe) → panneau **Versements à approuver** : le **rôle finance** approuve après l'envoi réel (référence), ou refuse avec un motif ; celui qui a préparé peut retirer. Un seul versement en attente par destinataire ; **cumul permis au début** (même personne), marqué et signalé. Derniers versements traités visibles (qui a préparé, qui a décidé).
+- **Contrôle et rapports** (`/controle`) : versements à approuver, approuvés par la même personne, **hors approbation** ; dépenses sans fournisseur ou sans compte ; paiements en ligne sans frais réels du prestataire ; rapprochements en écart ; **rapports financiers des 12 derniers mois** (généré, dépensé, résultat, colis, ventes, clients, marge par colis) ; réglages modifiés (avant → après, motif) ; équipe et rôle finance.
+- **Menu regroupé en 6 pôles** : Direction générale · Finance et trésorerie · Commerce · Flotte et logistique · Croissance et marketing · Administration et contrôle (aucune rubrique supprimée ; le menu défile sur ordinateur).
+- **Base** : table `versements_a_approuver`, `fn_versement_preparer`, `fn_versement_decider` (rôle finance), `fn_versement_annuler`, `fn_versements_liste`, `fn_console_controle`. `BASE_DE_DONNEES.md` révision 73.
+- ⚠️ **À faire après la fusion et la mise en ligne de la Console** : appliquer `2026-12-30_versement_direct_ferme.sql` (l'ancienne Console appelle encore `fn_payout_record` directement ; le fermer avant casserait son bouton « Versé »). Les **demandes de retrait** des vendeurs (`fn_withdraw_done`) ne passent pas encore par l'approbation (💡 étape suivante si le fondateur le souhaite).
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/controle.test.ts`, `versements.test.ts` adapté, `apps/console/src/lib/controle.test.ts`) ; captures avec données simulées.
+
+### 104.23 Lot C10 — Dossier de chaque acteur (2026-12-07) — ✅ code et tests ; ✅ migration `2026-12-31_dossier.sql` appliquée en production (accord du fondateur), vérifiée sur la vraie base (transaction annulée)
+- **Console → Dossiers** (`/dossiers`) : recherche par numéro, nom ou nom de boutique ; **dossier** (`/dossiers/[id]`) en 6 parties : vue d'ensemble · commandes (adresses et domiciles avec coordonnées, fiche client et paiement à la livraison, 50 dernières commandes, boutiques) · argent (soldes et 100 dernières écritures du grand livre, versements reçus) · missions (statut, espèces en main, dernière position, missions, **jours de trajets** → C12, chemins du dernier kilomètre collectés) · litiges, incidents et avis · journal de l'équipe.
+- Accès depuis la fiche client (« Ouvrir le dossier complet »), la liste des livreurs (nom) et des boutiques (« Dossier du vendeur »).
+- **Chaque ouverture est notée au journal** (`dossier_consulte`), le dossier affiche combien de fois il a été ouvert (domiciles visibles par fondateurs et opérateurs, décision du 2026-12-07).
+- **Base** : `fn_console_dossier(utilisateur)`, `fn_console_acteurs(recherche)` ; équipe seulement. Coordonnées lues avec `st_y`/`st_x` (géométrie PostGIS en production). `BASE_DE_DONNEES.md` révision 74.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/dossier.test.ts`) ; capture avec données simulées.
+
+### 104.24 Lots C11 et C12 — Carte en direct et historique des trajets (2026-12-08) — ✅ code et tests ; ✅ migration `2027-01-01_carte_trajets.sql` appliquée en production (accord du fondateur), vérifiée sur la vraie base (transaction annulée)
+- **Carte en direct** (`/carte`, pôle Flotte et logistique) : tous les livreurs (bleu en mission, vert libre, gris foncé sans position depuis 10 min), les colis en cours (pointillé retrait → dépôt, point rouge au dépôt), les boutiques ; **domiciles des clients** sur demande (bouton) — visibles par les fondateurs et les opérateurs, **chaque affichage noté au journal**. Filtre « un seul livreur », « Tout voir », actualisation toutes les 20 s (onglet visible). Toucher un point ouvre son détail et le **dossier** (C10), les trajets du jour d'un livreur, ou « ne voir que lui ».
+- **Historique des trajets** (`/trajets`) : choisir un livreur et un jour (ou un des jours enregistrés) → trajet sur la carte (bleu en mission, gris libre ; coupé aux trous de plus de 10 min), retraits et dépôts, **curseur pour rejouer** heure par heure, résumé (heures de service, distance sans les sauts de plus de 2 km, temps en mission / libre, missions, frais), tableau des missions (acceptée, retirée, remise) avec « Voir » pour isoler une mission. Accessible aussi depuis le dossier d'un livreur (jours de trajets).
+- **Carte** : composant `components/CarteConsole.tsx` (Mapbox, fond clair « streets », points et tracés en couches GeoJSON — des milliers de domiciles restent fluides), `mapbox-gl` ajouté à la Console ; message de repli sans clé `NEXT_PUBLIC_MAPBOX_TOKEN`. Logique testée dans `lib/carte.ts`.
+- **Base** : `fn_console_carte()`, `fn_console_carte_domiciles()`, `fn_console_trajet(livreur, jour)` ; équipe seulement. `BASE_DE_DONNEES.md` révision 75.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/carte.test.ts`, `apps/console/src/lib/carte.test.ts`) ; captures avec données simulées sur fond Mapbox réel.
+
+### 104.25 Lots DK2 et DK3 — chemins vérifiés dans HailandMap, réutilisés jusqu'à la porte (2026-12-08) — ✅ code et tests ; ✅ migration `2027-01-02_chemins_decision.sql` appliquée en production (accord du fondateur)
+- **DK2 — HailandMap, Revue → Chemins** (dépôt HailandMap_EMC, `src/v2/views/CheminsPanel.tsx`, `src/lib/chemins.ts` testé) : chemins « À vérifier », « Bord de route », « Certifiés », « Rejetés » ; plan schématique (bâtiments du registre autour, chemin brut avec les points imprécis en rouge, **autres passages** vers la même adresse, fin de route, porte) ; **affiner** (retirer les points moins précis que N m, lisser le tracé, finir exactement à la porte) puis **Certifier ce chemin**, **Porte au bord de la route**, ou **Rejeter…** (motif de 10 caractères). Le chemin brut n'est jamais modifié. Banc e2e : parcours « Revue → Chemins » (31/31 contrôles, dont les corrections du banc : onglet Demandes, lectures `rpc`, journal de connexion §94).
+- **DK3 — livraison suivante** : `fn_chemin_porte(colis)` rend le chemin certifié le plus récent de l'adresse ; **Flotte** (mission) dessine après l'itinéraire un **pointillé blanc jusqu'à la porte** (aperçu et guidage vers le client) et l'annonce (« Chemin Hailand jusqu'à la porte · 47 m · vérifié 2 fois ») ; le **suivi du client** dans HailandX fait de même. Partagé : `packages/kit/src/cheminPorte.ts` (testé).
+- **Garde-fous** (base) : seuls les agents HailandMap et l'équipe décident ; un tracé affiné doit finir à moins de 40 m de la porte et ne pas dépasser 1,5 fois la longueur parcourue ; le livreur et le client ne lisent que le chemin de leur propre colis.
+- **Base** : `chemins_dernier_km.points_certifies`, `longueur_certifiee_m` ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`. `BASE_DE_DONNEES.md` révision 76.
+- Vérifié : `npm run lint`, tests ✅ (dont `supabase/tests/trajets.test.ts` DK2/DK3, `packages/kit/src/cheminPorte.test.ts`) ; HailandMap : `npm run lint`, 92 tests, e2e 31/31, capture.
+
+### 104.26 Lot S1 — sécurité de la base partagée (2026-12-08) — ✅ migration `2027-01-03_securite_truncate.sql` appliquée en production (accord du fondateur), vérifiée
+- **Constat précis du 2026-12-08** : **29 tables** pouvaient être **vidées d'un coup** (`TRUNCATE`) par n'importe quel compte connecté et **27 par un visiteur anonyme** — dont `buildings`, `declarations`, `agents`, `payouts`, `wallets`, `profiles` ; `TRUNCATE` ignore les règles d'accès (RLS) et la base n'a pas de sauvegarde. 54 tables donnaient aussi `TRIGGER` / `REFERENCES` aux anonymes.
+- **Corrigé** : `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés à `anon` et `authenticated` sur toutes les tables des schémas `public` et `private` ; **privilèges par défaut** corrigés (les tables créées ensuite n'auront plus ces droits) ; `notify_new_parcel` (fonction de déclencheur) n'est plus appelable directement. Lecture et écriture normales inchangées ; les fonctions de la base (propriétaire, dont la remise à zéro) gardent leurs droits.
+- **Vérifié en production** : plus aucune table vidable sauf `spatial_ref_sys` (table de référence de l'extension PostGIS, propriété de Supabase, hors de portée d'une migration ; aucune donnée Hailand). Fonctions privilégiées ouvertes aux anonymes passées en revue : toutes voulues (liens partagés, pages boutique, demande d'adresse par lien, reconnaissance du fondateur à la connexion).
+- Test : `supabase/tests/securite.test.ts`. `BASE_DE_DONNEES.md` révision 77.
+
+### 104.27 Lot C8 bis — demandes de retrait approuvées par le rôle finance (2026-12-08, demande du fondateur) — ✅ code et tests ; ✅ migration `2027-01-04_retrait_approbation.sql` appliquée en production
+- **Console → Argent → Demandes de retrait** : « **Préparer l'envoi** » (toute l'équipe, avec la référence) → la demande affiche « Envoi préparé par X le … — attend l'approbation du rôle finance » → « **Approuver** » (rôle finance seulement, une fois l'argent réellement envoyé : versement enregistré, demandeur prévenu) ou « Retirer la préparation » ; « Refuser » reste possible pour toute l'équipe (motif montré au vendeur). Même circuit que les versements de la semaine (§104.22) ; cumul permis au début, marqué « même personne ».
+- **Ce que voit le vendeur ne change pas** : sa demande reste « en cours » jusqu'à l'approbation.
+- **Contrôle** : la tuile compte versements **et** retraits à approuver, et les retraits à préparer ; un retrait approuvé n'est pas compté « hors approbation » ; « même personne » compte aussi les retraits.
+- **Base** : `payout_requests.prepare_par`, `prepare_le`, `prepare_ref`, `meme_personne` ; `fn_withdraw_preparer`, `fn_withdraw_approuver`, `fn_withdraw_preparation_retirer` ; `fn_withdraw_requests` (état de la préparation), `fn_console_controle`. `BASE_DE_DONNEES.md` révision 78. La migration d'après fusion `2026-12-30_versement_direct_ferme.sql` ferme aussi `fn_withdraw_done`.
+- Vérifié : `npm run lint`, tests ✅ (`supabase/tests/retraits.test.ts` adapté : préparation, approbation, refus des non-finance, référence reportée) ; capture avec données simulées.
+
+**Prochaine étape** : PR unique de tout le plan §104, puis tests sur téléphone (V6, V7) avec le fondateur ; après la fusion et la mise en ligne de la Console : appliquer `2026-12-30_versement_direct_ferme.sql` (§104.22).

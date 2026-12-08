@@ -22,22 +22,33 @@ export function useConsole(): Ctx {
   return c;
 }
 
-const NAV: { href: string; label: string; icon: keyof typeof ICONS; badge?: (o: Overview) => number }[] = [
-  { href: '/', label: 'Vue d’ensemble', icon: 'home' },
-  { href: '/notifications', label: 'Notifications', icon: 'bell' },
-  { href: '/confirmations', label: 'Commandes à confirmer', icon: 'phone' },
-  { href: '/sms', label: 'SMS', icon: 'send' },
-  { href: '/incidents', label: 'Incidents de livraison', icon: 'alert' },
-  { href: '/certifications', label: 'Certifications', icon: 'shield', badge: (o) => o.certifs_pending },
-  { href: '/boutiques', label: 'Boutiques', icon: 'shop' },
-  { href: '/livreurs', label: 'Livreurs', icon: 'truck', badge: (o) => o.couriers_pending + o.cash_over_limit },
-  { href: '/litiges', label: 'Litiges, avis, questions', icon: 'alert', badge: (o) => o.disputes_open + o.reports_open },
-  { href: '/clients', label: 'Clients', icon: 'users' },
-  { href: '/garanties', label: 'Garanties', icon: 'refresh' },
-  { href: '/argent', label: 'Argent', icon: 'wallet' },
-  { href: '/equipe', label: 'Comptes et équipe', icon: 'user' },
-  { href: '/parametres', label: 'Paramètres', icon: 'sliders' },
-  { href: '/journal', label: 'Journal', icon: 'clock' },
+/** Menu regroupé en 6 pôles (lot C8, `HAILANDX.md` §104.4) ; aucune rubrique supprimée. */
+const NAV: { href: string; label: string; icon: keyof typeof ICONS; pole: string; badge?: (o: Overview) => number }[] = [
+  { href: '/', label: 'Vue d’ensemble', icon: 'home', pole: 'Direction générale' },
+  { href: '/direction', label: 'Direction', icon: 'chart', pole: 'Direction générale' },
+  { href: '/previsions', label: 'Prévisions', icon: 'chart', pole: 'Direction générale' },
+  { href: '/dossiers', label: 'Dossiers', icon: 'users', pole: 'Direction générale' },
+  { href: '/notifications', label: 'Notifications', icon: 'bell', pole: 'Direction générale' },
+  { href: '/argent', label: 'Argent', icon: 'wallet', pole: 'Finance et trésorerie' },
+  { href: '/comptabilite', label: 'Comptabilité', icon: 'bank', pole: 'Finance et trésorerie' },
+  { href: '/garanties', label: 'Garanties', icon: 'refresh', pole: 'Finance et trésorerie' },
+  { href: '/commerce', label: 'Commerce', icon: 'tag', pole: 'Commerce' },
+  { href: '/boutiques', label: 'Boutiques', icon: 'shop', pole: 'Commerce' },
+  { href: '/certifications', label: 'Certifications', icon: 'shield', pole: 'Commerce', badge: (o) => o.certifs_pending },
+  { href: '/clients', label: 'Clients', icon: 'users', pole: 'Commerce' },
+  { href: '/litiges', label: 'Litiges, avis, questions', icon: 'alert', pole: 'Commerce', badge: (o) => o.disputes_open + o.reports_open },
+  { href: '/logistique', label: 'Flotte et logistique', icon: 'truck', pole: 'Flotte et logistique' },
+  { href: '/carte', label: 'Carte en direct', icon: 'pin', pole: 'Flotte et logistique' },
+  { href: '/trajets', label: 'Historique des trajets', icon: 'clock', pole: 'Flotte et logistique' },
+  { href: '/livreurs', label: 'Livreurs', icon: 'truck', pole: 'Flotte et logistique', badge: (o) => o.couriers_pending + o.cash_over_limit },
+  { href: '/confirmations', label: 'Commandes à confirmer', icon: 'phone', pole: 'Flotte et logistique' },
+  { href: '/incidents', label: 'Incidents de livraison', icon: 'alert', pole: 'Flotte et logistique' },
+  { href: '/sms', label: 'SMS', icon: 'send', pole: 'Flotte et logistique' },
+  { href: '/croissance', label: 'Croissance', icon: 'mega', pole: 'Croissance et marketing' },
+  { href: '/controle', label: 'Contrôle et rapports', icon: 'shield', pole: 'Administration et contrôle' },
+  { href: '/equipe', label: 'Comptes et équipe', icon: 'user', pole: 'Administration et contrôle' },
+  { href: '/parametres', label: 'Paramètres', icon: 'sliders', pole: 'Administration et contrôle' },
+  { href: '/journal', label: 'Journal', icon: 'clock', pole: 'Administration et contrôle' },
 ];
 
 const isActive = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
@@ -97,21 +108,25 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-lime text-ink"><Icon name="shield" size={18} stroke={2.2} /></span>
             <span className="flex flex-col"><span className="font-display text-[16px] font-semibold">Hailand Console</span><span className="text-[11.5px] font-semibold text-night-muted">Équipe Hailand</span></span>
           </div>
-          <div className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0">
-            {NAV.map((n) => {
+          <div className="flex gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:px-0 lg:pb-3">
+            {NAV.map((n, i) => {
               const on = isActive(path, n.href);
               const b = n.href === '/notifications' ? unread : overview && n.badge ? n.badge(overview) : 0;
+              const titre = i === 0 || NAV[i - 1]!.pole !== n.pole;
               return (
-                <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined}
+                <div key={n.href} className="contents">
+                {titre && <span className="hidden px-3 pb-1 pt-3 text-[10.5px] font-extrabold uppercase tracking-[0.08em] text-night-muted first:pt-0 lg:block">{n.pole}</span>}
+                <Link href={n.href} aria-current={on ? 'page' : undefined}
                   className={`flex h-[42px] shrink-0 items-center gap-2.5 rounded-xl px-3 text-[14px] ${on ? 'bg-lime font-extrabold text-ink' : 'font-bold text-[#c9cede] hover:bg-night-card'}`}>
                   <Icon name={n.icon} size={18} className="hidden lg:block" />
                   <span className="lg:flex-1">{n.label}</span>
                   {b > 0 && <span className={`flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[11.5px] font-extrabold ${on ? 'bg-ink text-white' : 'bg-night-line text-white'}`}>{b > 99 ? '99+' : b}</span>}
                 </Link>
+                </div>
               );
             })}
           </div>
-          <div className="mt-auto hidden flex-col gap-0.5 rounded-[14px] bg-night-card p-3 lg:flex">
+          <div className="mt-3 hidden shrink-0 flex-col gap-0.5 rounded-[14px] bg-night-card p-3 lg:flex">
             <span className="text-[13px] font-extrabold">{phoneText(phone)}</span>
             <span className="text-[11.5px] font-bold text-lime">Rôle : {role === 'fondateur' ? 'fondateur' : 'opérateur'}</span>
             <button type="button" onClick={async () => { await signOutHailand(sb); window.location.replace('/connexion'); }} className="mt-1.5 h-9 self-start rounded-lg text-[12.5px] font-bold text-night-muted hover:text-white">Se déconnecter</button>

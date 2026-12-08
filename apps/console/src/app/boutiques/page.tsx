@@ -1,9 +1,10 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HAILANDX_URL } from '@hailandx/kit';
 import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components/ConsoleShell';
 
-interface Shop { id: string; name: string; slug: string; status: string; created_at: string; shop_scores: { trust: number } | { trust: number }[] | null }
+interface Shop { id: string; name: string; slug: string; status: string; created_at: string; owner_id: string; shop_scores: { trust: number } | { trust: number }[] | null }
 const trustOf = (s: Shop) => (Array.isArray(s.shop_scores) ? s.shop_scores[0]?.trust : s.shop_scores?.trust) ?? 0;
 type Filter = 'toutes' | 'ouverte' | 'preparation' | 'suspendue';
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'toutes', label: 'Toutes' }, { id: 'ouverte', label: 'Ouvertes' }, { id: 'preparation', label: 'En préparation' }, { id: 'suspendue', label: 'Suspendues' }];
@@ -22,7 +23,7 @@ export default function ShopsPage() {
   const [confirm, setConfirm] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await sb.from('shops').select('id,name,slug,status,created_at,shop_scores(trust)').order('created_at', { ascending: false }).limit(500);
+    const { data } = await sb.from('shops').select('id,name,slug,status,created_at,owner_id,shop_scores(trust)').order('created_at', { ascending: false }).limit(500);
     setShops((data as unknown as Shop[]) ?? []);
   }, [sb]);
   useEffect(() => { void load(); }, [load]);
@@ -53,7 +54,7 @@ export default function ShopsPage() {
             return (
               <li key={s.id} className={`flex flex-wrap items-center gap-3 px-[18px] py-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <a href={`${HAILANDX_URL}/b/${s.slug}`} target="_blank" rel="noreferrer" className="truncate text-[14.5px] font-extrabold hover:text-blue">{s.name}</a>
+                  <a href={`${HAILANDX_URL}/b/${s.slug}`} target="_blank" rel="noreferrer" className="truncate text-[14.5px] font-extrabold hover:text-blue">{s.name}</a> <Link href={`/dossiers/${s.owner_id}`} className="shrink-0 text-[12px] font-extrabold text-blue underline">Dossier du vendeur</Link>
                   <span className="text-[12.5px] font-semibold text-muted">Créée le {new Date(s.created_at).toLocaleDateString('fr-FR')} · indice de confiance {trustOf(s)}</span>
                 </span>
                 <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${st.c}`}>{st.t}</span>

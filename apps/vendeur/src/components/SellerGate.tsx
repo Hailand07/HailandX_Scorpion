@@ -1,5 +1,5 @@
 'use client';
-import { BtnLink, EmptyState } from '@/components/ui';
+import { BtnLink, EmptyState, ErreurLecture } from '@/components/ui';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useMyShop, type MyDecl, type MyShop } from '@/lib/useMyShop';
@@ -17,6 +17,7 @@ export function SellerGate({ title, allowClosed = false, ownerOnly = false, chil
   const { state, shop, decls, decl, uid, reload } = useMyShop();
   const path = usePathname() ?? '/';
   if (state === 'chargement') return <Screen><BackHeader href="/" title={title} label="Retour au tableau de bord" /><Chargement /></Screen>;
+  if (state === 'hors_ligne' || state === 'erreur') return <Screen><BackHeader href="/" title={title} label="Retour au tableau de bord" /><ErreurLecture etat={state} quoi="votre boutique" onReessayer={() => void reload()} /></Screen>;
   if (state === 'visiteur' || !uid) {
     return (
       <Screen><BackHeader href="/" title={title} label="Retour" />

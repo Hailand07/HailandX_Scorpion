@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { barHeights, formatGnf, periodStats, type SalesDay } from '@hailandx/commerce';
 import { BackHeader, browserClient, Chips, Screen, SOURCES } from '@hailandx/kit';
 import { SellerGate } from '@/components/SellerGate';
+import { PasAJour } from '@/components/ui';
+import { duree, qualite, type ColisArgent, type Qualite } from '@/lib/argent';
 
 interface Src { source: string; parcels: number; revenue_gnf: number }
 interface ShareLink { id: string; code: string; kind: string; source: string | null; clicks: number }
@@ -22,16 +24,22 @@ function Stats({ shopId }: { shopId: string }) {
   const [sources, setSources] = useState<Src[]>([]);
   const [sold, setSold] = useState<Sold[]>([]);
   const [links, setLinks] = useState<ShareLink[]>([]);
+  const [q, setQ] = useState<Qualite | null>(null);
+  const [echec, setEchec] = useState(false);
 
   const load = useCallback(async () => {
     if (!sb) return;
     const days = Number(period);
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
-    const [a, b, c, l] = await Promise.all([
+    const [a, b, c, l, q] = await Promise.all([
       sb.rpc('fn_shop_sales', { p_shop: shopId, p_days: days }), sb.rpc('fn_shop_sources', { p_shop: shopId, p_days: days }),
       sb.from('order_items').select('name_snapshot,quantity,price_gnf_snapshot,parcels!inner(shop_id,status,created_at)').eq('parcels.shop_id', shopId).neq('parcels.status', 'annule').gte('parcels.created_at', since).limit(1000),
       sb.from('share_links').select('id,code,kind,source,clicks').eq('shop_id', shopId),
+      sb.from('parcels').select('id,status,subtotal_gnf,created_at,ready_at,cancelled_by').eq('shop_id', shopId).gte('created_at', since).limit(2000),
     ]);
+    // Lot V1/V4 : une lecture ratée est signalée, jamais affichée comme « pas de vente ».
+    setEchec(Boolean(a.error || c.error || q.error));
+    if (!q.error) setQ(qualite((q.data as ColisArgent[]) ?? [], since));
     setSold((c.data as unknown as Sold[]) ?? []);
     setSeries(((a.data as SalesDay[]) ?? []).map((x) => ({ ...x, revenue_gnf: Number(x.revenue_gnf), delivered_gnf: Number(x.delivered_gnf ?? 0) })));
     setSources(((b.data as Src[]) ?? []).map((x) => ({ ...x, revenue_gnf: Number(x.revenue_gnf) })));
@@ -51,6 +59,7 @@ function Stats({ shopId }: { shopId: string }) {
   return (
     <Screen>
       <BackHeader href="/plus" title="Ventes et visites" label="Retour" />
+      {echec && <PasAJour etat="erreur" majLe="" onReessayer={() => void load()} />}
       <Chips label="Période" value={period} onChange={setPeriod} items={[{ id: '7', label: '7 jours' }, { id: '30', label: '30 jours' }, { id: '90', label: '90 jours' }]} />
 
       <section aria-label="Ventes par jour" className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-card p-4">
@@ -62,6 +71,26 @@ function Stats({ shopId }: { shopId: string }) {
           ? <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-bold text-muted">{series.map((d) => <span key={d.day}>{new Date(d.day).toLocaleDateString('fr-FR', { weekday: 'short' })}</span>)}</div>
           : <div className="flex justify-between text-[11px] font-bold text-muted"><span>{new Date(series[0]!.day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span><span>Aujourd’hui</span></div>)}
         {stats && <p className="text-[13px] font-semibold text-muted">{stats.parcels} commande{stats.parcels > 1 ? 's' : ''} sur la période.</p>}
+      </section>
+
+      {/* Lot V4 (§104.5) : la qualité du service sur la période (indicateurs du plan économique : annulations, délai de préparation). */}
+      <section aria-label="Qualité de service" className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-card p-4">
+        <h2 className="text-[15px] font-extrabold">Qualité de service</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {([
+            ['Commandes reçues', q ? String(q.recues) : '…', q ? `${q.remises} remise${q.remises > 1 ? 's' : ''} au client` : ''],
+            ['Panier moyen', q?.panierMoyen != null ? formatGnf(q.panierMoyen) : '—', 'Articles par commande'],
+            ['Préparation', q?.preparationMin != null ? duree(q.preparationMin) : '—', 'De la commande au colis prêt'],
+            ['Annulations', q?.tauxAnnulation != null ? `${q.tauxAnnulation} %` : '—', q ? `${q.annulees} annulée${q.annulees > 1 ? 's' : ''}${q.annuleesParVous ? `, dont ${q.annuleesParVous} par vous` : ''}` : ''],
+          ] as const).map(([l, v, sub]) => (
+            <div key={l} className="flex flex-col gap-0.5 rounded-[14px] bg-bg px-3 py-2.5">
+              <span className="text-[11.5px] font-bold text-muted">{l}</span>
+              <span className="font-display text-[17px] font-semibold">{v}</span>
+              <span className="text-[11px] font-semibold leading-tight text-muted">{sub}</span>
+            </div>
+          ))}
+        </div>
+        {q?.preparationMin != null && q.preparationMin > 60 && <p className="text-[12px] font-semibold text-[#7a5500]">Préparez en moins d’une heure : le client attend moins et les livreurs passent plus vite.</p>}
       </section>
 
       <section aria-label="Produits les plus vendus" className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-card p-4">

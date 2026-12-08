@@ -130,6 +130,20 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2026-12-19_une_seule_mission.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-20_reversements_livreur.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2026-12-21_sms_nouvelle_mission.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-22_chiffres_justes.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-23_trajets_dernier_km.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-24_comptabilite.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-25_produit_en_une_operation.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-26_vendeur_prevenu.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-27_direction.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-28_poles.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-29_controle.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-30_versement_direct_ferme.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2026-12-31_dossier.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2027-01-01_carte_trajets.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2027-01-02_chemins_decision.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2027-01-03_securite_truncate.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2027-01-04_retrait_approbation.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Icon } from '@hailandx/kit';
 import { btn, useAction, useConsole } from '@/components/ConsoleShell';
 
@@ -48,6 +49,7 @@ export function ClientFiche({ userId, phone, onLoaded }: { userId?: string; phon
           {f.a_surveiller && <span className="flex items-center gap-1 rounded-full bg-[#fde8e4] px-2.5 py-1 text-[12px] font-extrabold text-[#a3321f]"><Icon name="alert" size={13} stroke={2.4} />À surveiller</span>}
         </div>
         <span className="text-[14px] font-extrabold">{f.nom || 'Sans nom'}</span>
+        <Link href={`/dossiers/${f.id}`} className="pb-1 text-[12.5px] font-extrabold text-blue underline">Ouvrir le dossier complet</Link>
         <span className="pb-2 text-[12.5px] font-bold text-muted">{tel(f.phone)} · client depuis {new Date(f.depuis).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
         <div className="divide-y divide-[#f0ede6]">
           {ligne('Commandes', `${f.commandes} (${f.remises} remises)`)}

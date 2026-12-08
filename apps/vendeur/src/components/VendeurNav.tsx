@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { browserClient, useSession } from '@hailandx/kit';
+import { useActualisation } from '@/lib/actualisation';
+import { etape, type CommandeVendeur } from '@/lib/orders';
 
 /** Écrans plein écran ou de démarrage : pas de barre du bas. */
 const HIDDEN = ['/connexion', '/mot-de-passe', '/ouvrir', '/produits/', '/commandes/', '/compte/supprimer', '/boutique'];
@@ -32,12 +34,13 @@ export function VendeurNav() {
     const s = (data as unknown as { shops: { id: string; status: string } | null } | null)?.shops ?? null;
     setOpen(s?.status === 'ouverte');
     if (s?.status === 'ouverte') {
-      const { count } = await sb.from('parcels').select('id', { count: 'exact', head: true }).eq('shop_id', s.id).eq('status', 'attente_vendeur');
-      setToPrepare(count ?? 0);
+      // Lot V2/V5 : la pastille ne compte que les colis réellement à préparer (pas ceux que Hailand confirme ou dont le paiement attend).
+      const { data: a, error } = await sb.from('parcels').select('status,created_at,orders(payment_method,payment_status,confirmation)').eq('shop_id', s.id).eq('status', 'attente_vendeur');
+      if (!error) setToPrepare(((a as unknown as CommandeVendeur[]) ?? []).filter((c) => etape(c) === 'a_preparer').length);
     }
   }, [session]);
   useEffect(() => { void refresh(); }, [refresh, path]);
-  useEffect(() => { const t = setInterval(refresh, 60_000); return () => clearInterval(t); }, [refresh]);
+  useActualisation(refresh, 60_000); // lot V5 : aussi au retour sur l'écran et au retour du réseau
 
   if (!open || HIDDEN.some((h) => (h.endsWith('/') ? path.startsWith(h) : path === h || path.startsWith(`${h}/`)))) return null;
   return (

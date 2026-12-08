@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { formatGnf, maskAccount, payoutMethodLabel } from '@hailandx/commerce';
 import { browserClient, confirmerCodeSecret, Icon } from '@hailandx/kit';
+import { PasAJour } from './ui';
 
 export interface Balance {
   balance_gnf: number; payable_gnf: number; waiting_gnf: number; pending_gnf: number; withdrawable_gnf: number;
@@ -37,6 +38,8 @@ export function useRetrait(shopId: string, onChange?: () => void) {
   const [montant, setMontant] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Lot V1 : un solde qui n'a pas pu être lu garde la dernière valeur reçue et le signale (jamais remplacé par « … » ou 0).
+  const [echec, setEchec] = useState(false);
 
   const load = useCallback(async () => {
     if (!sb) return;
@@ -44,6 +47,8 @@ export function useRetrait(shopId: string, onChange?: () => void) {
       sb.rpc('fn_my_balance', { p_shop: shopId }),
       sb.from('payout_requests').select('id,amount_gnf,status,reason,method,account_number,created_at').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(1),
     ]);
+    if (a.error || r.error) { setEchec(true); return; }
+    setEchec(false);
     setB(((a.data as Balance[] | null) ?? [])[0] ?? null);
     const req = ((r.data as Request[] | null) ?? [])[0] ?? null;
     setOpen(req?.status === 'demande' ? req : null);
@@ -83,7 +88,7 @@ export function useRetrait(shopId: string, onChange?: () => void) {
     : b.usable_from && new Date(b.usable_from).getTime() > Date.now() ? `Nouveau compte de réception : retrait possible ${quand(b.usable_from)}.`
     : open ? null
     : b.withdrawable_gnf < b.min_gnf ? `Retrait possible dès ${formatGnf(b.min_gnf)} disponibles.` : null;
-  return { b, open, last, sheet, setSheet, montant, setMontant, busy, msg, setMsg, retirer, annuler, ouvrir, peut, pourquoi };
+  return { b, open, last, sheet, setSheet, montant, setMontant, busy, msg, setMsg, retirer, annuler, ouvrir, peut, pourquoi, echec, load };
 }
 type Retrait = ReturnType<typeof useRetrait>;
 
@@ -134,7 +139,7 @@ function Suite({ r }: { r: Retrait }) {
  */
 export function SoldeAccueil({ shopId, nom, children }: { shopId: string; nom: string; children?: ReactNode }) {
   const r = useRetrait(shopId);
-  const { b, open, busy, annuler, ouvrir, peut, pourquoi } = r;
+  const { b, open, busy, annuler, ouvrir, peut, pourquoi, echec, load } = r;
   return (
     <>
       <section aria-label="Solde et ventes" className="relative flex flex-col gap-3 overflow-hidden rounded-[26px] bg-ink p-[18px] text-white">
@@ -149,6 +154,7 @@ export function SoldeAccueil({ shopId, nom, children }: { shopId: string; nom: s
           <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lime" /><span className="text-white/60">Disponible</span> {b ? formatGnf(b.withdrawable_gnf, false) : '…'}</span>
           <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white/40" /><span className="text-white/60">En attente</span> {b ? formatGnf(b.waiting_gnf, false) : '…'}</span>
         </span>
+        {echec && <button type="button" onClick={() => void load()} className="relative self-start text-[12px] font-bold text-[#ffcf9e]">{b ? 'Solde non mis à jour' : 'Solde indisponible'} · Réessayer</button>}
         {open ? (
           <span className="relative flex items-center gap-3 rounded-[16px] bg-lime/10 px-3 py-2.5">
             <span className="flex min-w-0 flex-1 flex-col"><span className="text-[13.5px] font-extrabold text-lime">Retrait de {formatGnf(open.amount_gnf)} en cours</span><span className="truncate text-[12px] font-semibold text-white/65">Vers {payoutMethodLabel(open.method)} {maskAccount(open.method, open.account_number)}</span></span>
@@ -172,7 +178,7 @@ export function SoldeAccueil({ shopId, nom, children }: { shopId: string; nom: s
  */
 export function SoldeArgent({ shopId, onChange }: { shopId: string; onChange?: () => void }) {
   const r = useRetrait(shopId, onChange);
-  const { b, open, busy, annuler, ouvrir, peut, pourquoi } = r;
+  const { b, open, busy, annuler, ouvrir, peut, pourquoi, echec, load } = r;
   const ligne = (label: ReactNode, valeur: ReactNode, sub?: ReactNode, last = false) => (
     <div className={`flex items-center justify-between gap-3 px-4 py-3 ${last ? '' : 'border-b border-line-soft'}`}>
       <span className="flex min-w-0 flex-col"><span className="text-[14px] font-bold">{label}</span>{sub && <span className="text-[12px] font-semibold text-muted">{sub}</span>}</span>
@@ -186,6 +192,7 @@ export function SoldeArgent({ shopId, onChange }: { shopId: string; onChange?: (
           <span className="text-[13px] font-bold text-muted">Solde</span>
           <span className="font-display text-[34px] font-semibold leading-tight tracking-tight">{b ? formatGnf(b.balance_gnf, false) : '…'} <span className="text-[16px] text-muted">GNF</span></span>
         </div>
+        {echec && <PasAJour etat="erreur" majLe="" onReessayer={() => void load()} />}
         <div className="overflow-hidden rounded-[20px] border border-line-soft bg-card">
           {ligne(<span className="flex items-center gap-2"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-ok" />Disponible</span>, b ? formatGnf(b.withdrawable_gnf) : '…', 'Retirable maintenant')}
           {ligne(<span className="flex items-center gap-2"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#c9c4b6]" />En attente</span>, b ? formatGnf(b.waiting_gnf) : '…',

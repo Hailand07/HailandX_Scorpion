@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { browserClient, relancerSms } from '@hailandx/kit';
+import { browserClient, relancerSms, ligneJusquaPorte, lireCheminPorte, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
 import { HAILAND_NUIT, NUIT } from '@hailandx/ui';
 import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
@@ -57,6 +57,9 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
   const [t, setT] = useState<Tracking | null>(null);
   const [route, setRoute] = useState<LngLat[] | null>(null);
   const [pret, setPret] = useState(false);
+  // DK3 (§104.6) : chemin certifié dans HailandMap jusqu'à la porte, en pointillé après l'itinéraire.
+  const [chemin, setChemin] = useState<CheminPorte | null>(null);
+  useEffect(() => { const sb = browserClient(); if (sb) void lireCheminPorte(sb, parcelId).then(setChemin); }, [parcelId]);
   const [failed, setFailed] = useState(false);
 
   const poll = useCallback(async () => {
@@ -84,6 +87,8 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
         mp.addLayer({ id: 'hx-route-glow', type: 'line', source: 'hx-route', filter: ['==', ['get', 'reste'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.itineraire, 'line-width': 18, 'line-blur': 9, 'line-opacity': 0.4 } });
         mp.addLayer({ id: 'hx-route-bord', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.halo, 'line-width': 9, 'line-opacity': 0.7 } });
         mp.addLayer({ id: 'hx-route', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['get', 'reste'], NUIT.itineraire, NUIT.parcouru], 'line-width': 5 } });
+        mp.addSource('hx-porte', { type: 'geojson', data: EMPTY });
+        mp.addLayer({ id: 'hx-porte', type: 'line', source: 'hx-porte', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3.5, 'line-dasharray': [0.1, 2] } });
         setPret(false); setPret(true);
       });
       // Carte Hailand Nuit inaccessible : style sombre de Mapbox (une fois), comme dans Flotte.
@@ -136,11 +141,13 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
         ...(reste.length > 1 ? [{ type: 'Feature' as const, properties: { reste: true }, geometry: { type: 'LineString' as const, coordinates: reste } }] : []),
       ] });
     }
+    const porte = ligneJusquaPorte(route?.length ? route[route.length - 1]! : null, chemin);
+    (mp.getSource('hx-porte') as import('mapbox-gl').GeoJSONSource | undefined)?.setData(porte.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: porte } } : EMPTY);
     if (!fitted.current) {
       const pts = [shop, dest, pos].filter((p): p is LngLat => p !== null);
       if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 40, maxZoom: 15, duration: 0 }); fitted.current = true; }
     }
-  }, [t, route, pret]);
+  }, [t, route, pret, chemin]);
 
   if (!TOKEN || failed) return null;
   const seen = t?.courier_seen_at ? Math.max(0, Math.round((Date.now() - new Date(t.courier_seen_at).getTime()) / 60_000)) : null;
@@ -154,6 +161,7 @@ export function TrackingMap({ parcelId }: { parcelId: string }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-bold text-muted">
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ffb547] text-[9px] font-extrabold text-ink">R</span>Boutique</span>
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-lime text-[9px] font-extrabold text-ink">D</span>Chez vous</span>
+        {chemin && <span className="flex items-center gap-1"><span aria-hidden="true" className="h-0 w-4 border-t-2 border-dashed border-ink" />{texteCheminPorte(chemin)}</span>}
         {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink"><span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
       </p>
     </div>

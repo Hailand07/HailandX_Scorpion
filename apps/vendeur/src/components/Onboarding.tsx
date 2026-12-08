@@ -9,6 +9,7 @@ import { BackHeader, browserClient, errText, Icon, Notice, Screen, uploadPhoto }
 import { AdresseBoutique } from './AdresseBoutique';
 import { declLabel, type MyCert, type MyDecl, type MyShop } from '@/lib/useMyShop';
 import { Brand } from './Brand';
+import { situationOuverture, type Situation } from '@/lib/ouverture';
 
 import { Certification } from './onboarding/Certification';
 import { Done, Locked, MapArt, Open } from './onboarding/parts';
@@ -79,6 +80,7 @@ export function Onboarding({ shop, decls, decl, cert, uid, reload, back, recue =
         : <header className="flex flex-col gap-3 pt-1"><div className="flex items-center justify-between"><Brand /><Link href="/plus" className="flex h-11 items-center rounded-2xl border border-line bg-card px-3.5 text-[13px] font-extrabold">Mon compte</Link></div><div className="flex items-center justify-between"><h1 className="font-display text-[20px] font-semibold tracking-tight">Ouvrir ma boutique</h1><span className="text-[13px] font-extrabold text-muted">{doneAll ? 'Prête' : `Étape ${step} sur 3`}</span></div></header>}
       <div className="mb-1.5 grid grid-cols-3 gap-1.5" aria-hidden="true"><span className={bar(step > 1)} /><span className={bar(step > 2)} /><span className={bar(doneAll)} /></div>
       <Notice msg={msg} />
+      <OuJenSuis s={situationOuverture({ aUneAdresse: decls.length > 0, boutique: shop, adresseRattachee: Boolean(decl), niveau: decl?.level ?? null, certification: cert?.status ?? null, statutHailandMap: decl?.certification_status ?? null })} />
 
       {/* Étape 1 — adresse */}
       {step === 1 ? (
@@ -107,5 +109,20 @@ export function Onboarding({ shop, decls, decl, cert, uid, reload, back, recue =
 
       <p className="mx-1 mt-1.5 flex gap-2 text-[13px] font-semibold leading-snug text-muted"><Icon name="info" size={16} stroke={2} className="mt-px" />Vos produits s’ajoutent dans votre tableau de bord, dès que la vente est ouverte.</p>
     </Screen>
+  );
+}
+
+/** Lot V4 (§104.5) : où en est l'ouverture — ce qui bloque, ce que le vendeur fait, ce qui dépend de Hailand. */
+function OuJenSuis({ s }: { s: Situation }) {
+  const ligne = (label: string, texte: string) => (
+    <p className="flex gap-2 text-[13px] leading-snug"><span className="w-[92px] shrink-0 font-extrabold text-muted">{label}</span><span className="font-semibold">{texte}</span></p>
+  );
+  return (
+    <section aria-label="Où j’en suis" className={`flex flex-col gap-1.5 rounded-[20px] border px-4 py-3.5 ${s.cle === 'refusee' || s.cle === 'suspendue' ? 'border-danger/30 bg-[#fbeae5]' : s.cle === 'prete' ? 'border-ok/30 bg-ok-soft' : 'border-line-soft bg-card'}`}>
+      <h2 className="text-[14.5px] font-extrabold">Où j’en suis · {s.titre}</h2>
+      {ligne('Ce qui bloque', s.bloque)}
+      {ligne('À faire', s.aFaire)}
+      {ligne('Côté Hailand', s.hailand)}
+    </section>
   );
 }

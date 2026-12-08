@@ -100,12 +100,18 @@ describe('versements de la semaine (§48)', () => {
     let s = await summary(U.vendeur, shop);
     expect(s.waiting_gnf).toBeGreaterThanOrEqual(net);
     const due = async () => (await as(db, U.admin, () => db.query<{ kind: string; target_id: string; payable_gnf: number }>('select * from fn_payouts_due()'))).rows;
-    await db.exec(`insert into agents (id, full_name, role) values ('${U.admin}', 'Équipe', 'admin') on conflict (id) do nothing`);
+    await db.exec(`insert into agents (id, full_name, role) values ('${U.admin}', 'Équipe', 'admin') on conflict (id) do nothing; update agents set finance = true where id = '${U.admin}'`);
+    // Lot C8 : un versement est préparé, puis approuvé par le rôle finance (fn_payout_record n'est plus appelable directement).
+    const verser = async (kind: string, target: string, montant: number, ref: string | null = null) => as(db, U.admin, async () => {
+      const v = (await one<{ id: string }>('select fn_versement_preparer($1, $2, $3) id', [kind, target, montant])).id;
+      await db.query('select fn_versement_decider($1, true, $2)', [v, ref]);
+    });
+    expect(await as(db, U.admin, () => refused(db.query(`select fn_payout_record('boutique', $1, 1000)`, [shop])))).toMatch(/permission/);
     expect(await as(db, U.vendeur, () => refused(db.query('select * from fn_payouts_due()')))).toMatch(/équipe/);
     // moyen changé il y a moins de 48 h : versement refusé
-    expect(await as(db, U.admin, () => refused(db.query(`select fn_payout_record('boutique', $1, 1000)`, [shop])))).toMatch(/modifié récemment/);
+    expect(await as(db, U.admin, () => refused(db.query(`select fn_versement_preparer('boutique', $1, 1000)`, [shop])))).toMatch(/modifié récemment/);
     await db.exec(`update payout_methods set usable_from = now() - interval '1 hour'`);
-    expect(await as(db, U.admin, () => refused(db.query(`select fn_payout_record('boutique', $1, $2)`, [shop, s.balance_gnf])))).toMatch(/supérieur au disponible/);
+    expect(await as(db, U.admin, () => refused(db.query(`select fn_versement_preparer('boutique', $1, $2)`, [shop, s.balance_gnf])))).toMatch(/supérieur au disponible/);
     await age();
     // §50 : un litige ouvert retient la part du vendeur, même après 48 h, jusqu'à la décision de l'équipe.
     await db.exec(`update parcels set status = 'litige' where id = '${p.id}'`);
@@ -115,13 +121,13 @@ describe('versements de la semaine (§48)', () => {
     expect(s.payable_gnf).toBe(s.balance_gnf);
     const row = (await due()).find((r) => r.target_id === shop)!;
     expect(row.payable_gnf).toBe(s.balance_gnf);
-    await as(db, U.admin, () => db.query(`select fn_payout_record('boutique', $1, $2, 'OM-123')`, [shop, s.payable_gnf]));
+    await verser('boutique', shop, s.payable_gnf, 'OM-123');
     expect((await summary(U.vendeur, shop)).balance_gnf).toBe(0);
     expect(await as(db, U.vendeur, () => one('select method, account_number, amount_gnf, provider_ref from payouts where shop_id = $1', [shop]))).toEqual({ method: 'kulu', account_number: '224620111111', amount_gnf: s.payable_gnf, provider_ref: 'OM-123' });
     // le livreur : gain d'une commande payée en ligne, versé sur son MTN
     const c = await summary(U.livreur, null);
     expect(c.payable_gnf).toBeGreaterThan(0);
-    await as(db, U.admin, () => db.query(`select fn_payout_record('livreur', $1, $2)`, [U.livreur, c.payable_gnf]));
+    await verser('livreur', U.livreur, c.payable_gnf);
     expect((await summary(U.livreur, null)).payable_gnf).toBe(0);
     expect(await as(db, U.acheteur, () => db.query('select * from payouts'))).toMatchObject({ rows: [] });
   });

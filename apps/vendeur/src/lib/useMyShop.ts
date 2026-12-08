@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { browserClient, useSession } from '@hailandx/kit';
+import { browserClient, etatDe, useSession } from '@hailandx/kit';
 
 export interface MyShop {
   id: string; slug: string; name: string; tagline: string | null; status: string; declaration_id: string | null; category_id: string | null;
@@ -25,7 +25,8 @@ export const declLabel = (d: Pick<MyDecl, 'declared_label' | 'hailand_code'> & P
 
 /**
  * Boutique du compte connecté et ses adresses (avec leur niveau réel, 3 = certifié par Hailand).
- * `state` : 'chargement', 'visiteur' (pas connecté) ou 'pret'.
+ * `state` : 'chargement', 'visiteur' (pas connecté), 'pret', ou 'hors_ligne' / 'erreur' (lot V1 : la boutique n'a pas pu être lue ;
+ * on ne montre jamais « Ouvrez votre boutique » à un vendeur dont la lecture a échoué).
  */
 const SHOP_COLS = 'id,slug,name,tagline,status,declaration_id,category_id,logo_path,cover_path,whatsapp,hours,vacation_until,vacation_note,policy';
 /** Boutique dont le compte est membre (propriétaire d'abord). Avec `category_ids` quand la colonne existe (migration 2026-11-12). */
@@ -42,6 +43,7 @@ export function useMyShop() {
   const [decls, setDecls] = useState<MyDecl[]>([]);
   const [certs, setCerts] = useState<MyCert[]>([]);
   const [ready, setReady] = useState(false);
+  const [echec, setEchec] = useState<'hors_ligne' | 'erreur' | null>(null);
 
   const reload = useCallback(async () => {
     const sb = browserClient();
@@ -51,6 +53,10 @@ export function useMyShop() {
       shopOf(sb, uid),
       sb.from('declarations').select('id,declared_label,hailand_code,detected_level,certification_status,quartiers(nom),communes(nom)').eq('user_id', uid).order('created_at', { ascending: false }),
     ]);
+    // Lot V1 : une lecture ratée garde la dernière boutique reçue et le dit, au lieu de faire croire qu'il n'y a pas de boutique.
+    const e = s.error ?? d.error;
+    if (e) { setEchec(etatDe(e) === 'hors_ligne' ? 'hors_ligne' : 'erreur'); return; }
+    setEchec(null);
     const list = ((d.data as unknown as (Omit<MyDecl, 'level' | 'quartier_nom' | 'commune_nom'> & { quartiers?: { nom: string } | null; communes?: { nom: string } | null })[]) ?? [])
       .map(({ quartiers, communes, ...x }) => ({ ...x, quartier_nom: quartiers?.nom ?? null, commune_nom: communes?.nom ?? null }));
     const withLevel = await Promise.all(list.map(async (x) => {
@@ -68,8 +74,8 @@ export function useMyShop() {
 
   useEffect(() => { if (uid) void reload(); }, [uid, reload]);
 
-  const state: 'chargement' | 'visiteur' | 'pret' = session === null || (session !== undefined && !browserClient()) ? 'visiteur' : ready ? 'pret' : 'chargement';
+  const state: 'chargement' | 'visiteur' | 'pret' | 'hors_ligne' | 'erreur' = session === null || (session !== undefined && !browserClient()) ? 'visiteur' : ready ? 'pret' : echec ?? 'chargement';
   const decl = decls.find((x) => x.id === shop?.declaration_id) ?? null;
   const cert = certs.find((x) => x.declaration_id === decl?.id) ?? null;
-  return { state, session, uid, shop, decls, decl, cert, reload };
+  return { state, session, uid, shop, decls, decl, cert, reload, echec };
 }

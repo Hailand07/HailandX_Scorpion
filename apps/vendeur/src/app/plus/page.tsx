@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatGnf, maskPhone } from '@hailandx/commerce';
 import { BackHeader, browserClient, GroupTitle, Installer, HAILANDX_URL, Icon, LienHailand, ListRow, Screen, unreadNotifications, signOutHailand } from '@hailandx/kit';
 import { useMyShop } from '@/lib/useMyShop';
-import { Btn, BtnLink, PageTitle } from '@/components/ui';
+import { Btn, BtnLink, ErreurLecture, PageTitle } from '@/components/ui';
 import { Chargement } from '@hailandx/ui';
 
 /**
@@ -14,7 +14,7 @@ import { Chargement } from '@hailandx/ui';
  */
 export default function PlusPage() {
   const router = useRouter();
-  const { state, session, shop } = useMyShop();
+  const { state, session, shop, reload } = useMyShop();
   const [unread, setUnread] = useState(0);
   const [balance, setBalance] = useState<number | null>(null);
   /** Déconnexion en deux temps : un toucher par erreur ne ferme pas la session. */
@@ -31,6 +31,7 @@ export default function PlusPage() {
       .then(({ data }) => setBalance(((data as { amount_gnf: number }[] | null) ?? []).reduce((n, e) => n + e.amount_gnf, 0)));
   }, [shop, open, owner]);
 
+  if (state === 'hors_ligne' || state === 'erreur') return <Screen className="pt-6"><ErreurLecture etat={state} quoi="votre boutique" onReessayer={() => void reload()} /></Screen>;
   if (state !== 'pret' || !session) return <Screen className="pt-6"><Chargement /></Screen>;
   const since = new Date(session.user.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   const hint = (t: string) => <span className="text-[12px] font-bold text-muted">{t}</span>;
@@ -40,16 +41,6 @@ export default function PlusPage() {
     <Screen className="gap-4 pt-5">
       {open ? <PageTitle>{shop!.name}</PageTitle> : <BackHeader href="/" title="Mon compte" label="Retour" />}
 
-      {open && owner && (
-        <Link href="/argent" className="flex items-end justify-between gap-3 rounded-[24px] bg-ink p-5 text-white">
-          <span className="flex flex-col gap-1">
-            <span className="text-[12px] font-bold text-white/65">Solde</span>
-            <span className="font-display text-[30px] font-semibold leading-none tracking-tight">{balance === null ? '…' : formatGnf(balance, false)} <span className="text-[14px] text-white/65">GNF</span></span>
-          </span>
-          <span className="flex h-10 items-center gap-1 rounded-full bg-white/10 px-3.5 text-[13px] font-extrabold">Retirer<Icon name="chevron" size={15} stroke={2.2} /></span>
-        </Link>
-      )}
-
       {open && (
         <section aria-label="Activité" className="flex flex-col gap-2">
           <GroupTitle>Activité</GroupTitle>
@@ -57,6 +48,18 @@ export default function PlusPage() {
             <ListRow href="/statistiques" icon="chart" label="Ventes et visites" />
             <ListRow href="/avis" icon="star" label="Avis des clients" />
             <ListRow href="/questions" icon="help" label="Questions des clients" last />
+          </div>
+        </section>
+      )}
+
+      {/* Lot V4 (§104.5) : l'onglet Boutique en 4 groupes — Activité, Argent, Ma boutique, Mon compte. L'argent reste réservé au propriétaire. */}
+      {open && owner && (
+        <section aria-label="Argent" className="flex flex-col gap-2">
+          <GroupTitle>Argent</GroupTitle>
+          <div className={group}>
+            <ListRow href="/argent" icon="wallet" label="Solde et retrait" value={<span className="font-display text-[14px] font-semibold">{balance === null ? '…' : formatGnf(balance)}</span>} />
+            <ListRow href="/argent#releve" icon="chart" label="Relevé : commandé, remis, commission, versé" />
+            <ListRow href="/argent#versement" icon="bank" label="Où recevoir mon argent" last />
           </div>
         </section>
       )}

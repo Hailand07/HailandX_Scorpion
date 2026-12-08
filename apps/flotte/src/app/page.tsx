@@ -9,6 +9,7 @@ import { useCourierShare, useCreneauHeures } from '@/lib/useCourierShare';
 import { browserClient, signOutFlotte } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
+import { useTrajet } from '@/lib/trajet';
 import { directionsUrl, legCoords, meters, minutes, profileOf, type LngLat, type Route } from '@/lib/nav';
 import { NUIT } from '@/lib/hailandNuit';
 import { newMissionIds, playMissionAlert, unlockAlert, useHeight, useMissionAlert, useWakeLock } from '@/lib/device';
@@ -81,6 +82,9 @@ export default function Accueil() {
   const [busy, setBusy] = useState(false);
   const enServiceNow = courier?.status === 'valide' && courier.available;
   const { fix, error: geoError } = useGeo(enServiceNow);
+  // Lot T1 (§104.6) : trajet enregistré pendant le service (phase selon la livraison en cours), envoyé par paquets.
+  const enCours = mine[0];
+  useTrajet(sb, fix, Boolean(enServiceNow), enCours ? (enCours.status === 'retire' ? 'vers_client' : 'vers_retrait') : 'libre', enCours?.id ?? null);
   const lastPing = useRef(0);
   const [sheetRef, sheetH] = useHeight<HTMLElement>();
   // En service, l'écran reste allumé et une nouvelle mission sonne et vibre (§73).
