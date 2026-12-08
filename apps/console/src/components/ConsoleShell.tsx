@@ -8,6 +8,7 @@ import { Barre, IconeEspaceSvg, useBarre, type Pastille } from '@/components/Bar
 import { Palette } from '@/components/Palette';
 import { ESPACES, situer } from '@/lib/espaces';
 import { trier, type Element, type Evalue } from '@/lib/file';
+import { pire, services, type Sante } from '@/lib/sante';
 import { phoneText } from '@/lib/format';
 import { Chargement } from '@hailandx/ui';
 
@@ -18,7 +19,7 @@ export interface Overview {
 }
 
 /** file : la file « À traiter » triée (null = pas encore lue) ; fileErreur : la lecture a échoué (jamais confondu avec « rien à faire »). */
-interface Ctx { sb: SupabaseClient; uid: string; role: 'fondateur' | 'operateur'; phone: string | null; overview: Overview | null; file: Evalue[] | null; fileErreur: boolean; refresh: () => Promise<void> }
+interface Ctx { sb: SupabaseClient; uid: string; role: 'fondateur' | 'operateur'; phone: string | null; overview: Overview | null; file: Evalue[] | null; fileErreur: boolean; sante: Sante | null; refresh: () => Promise<void> }
 const ConsoleCtx = createContext<Ctx | null>(null);
 /** Accès à la console depuis une page : client Supabase, rôle de la personne connectée, chiffres du jour. */
 export function useConsole(): Ctx {
@@ -28,13 +29,16 @@ export function useConsole(): Ctx {
 }
 
 /** Pastilles de la barre : ce qui attend une action, par espace (rouge = urgent, orange = à décider). */
-function pastilles(o: Overview | null, file: Evalue[] | null): Partial<Record<string, Pastille>> {
+function pastilles(o: Overview | null, file: Evalue[] | null, sante: Sante | null): Partial<Record<string, Pastille>> {
   if (!o) return {};
+  const etat = sante ? pire(services(sante)) : 'ok';
+  const admin: Pastille | undefined = sante ? { n: sante.anomalies.length + services(sante).filter((x) => x.etat === 'panne').length, ton: etat === 'panne' ? 'rouge' : 'orange' } : undefined;
   const urgent = o.disputes_open + o.parcels_stuck;
   return {
     traiter: file ? { n: file.length, ton: file.some((e) => e.priorite === 1) ? 'rouge' : 'orange' }
       : { n: o.certifs_pending + o.disputes_open + o.reports_open, ton: urgent > 0 ? 'rouge' : 'orange' },
     operations: { n: o.couriers_pending + o.cash_over_limit + o.parcels_stuck, ton: o.parcels_stuck > 0 ? 'rouge' : 'orange' },
+    ...(admin && admin.n > 0 ? { admin } : {}),
   };
 }
 
@@ -59,18 +63,20 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [unread, setUnread] = useState(0);
   const [file, setFile] = useState<Evalue[] | null>(null);
   const [fileErreur, setFileErreur] = useState(false);
+  const [sante, setSante] = useState<Sante | null>(null);
   const [palette, setPalette] = useState(false);
   const [tiroir, setTiroir] = useState(false);
   const barre = useBarre();
 
   const refresh = useCallback(async () => {
     if (!sb) return;
-    const [{ data }, n, f] = await Promise.all([sb.rpc('fn_console_overview'), unreadNotifications(sb, 'console'), sb.rpc('fn_console_a_traiter')]);
+    const [{ data }, n, f, sa] = await Promise.all([sb.rpc('fn_console_overview'), unreadNotifications(sb, 'console'), sb.rpc('fn_console_a_traiter'), sb.rpc('fn_console_sante')]);
     const row = Array.isArray(data) ? data[0] : data;
     if (row) setOverview(row as Overview);
     setUnread(n);
     setFileErreur(Boolean(f.error));
     if (!f.error) setFile(trier((f.data as Element[]) ?? []));
+    if (!sa.error) setSante(sa.data as Sante);
   }, [sb]);
 
   useEffect(() => {
@@ -110,7 +116,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   const phone = session.user.phone ?? null;
   const { espace, onglet } = situer(path);
-  const pts = pastilles(overview, file);
+  const pts = pastilles(overview, file, sante);
+  const etatSysteme = sante ? pire(services(sante)) : null;
   const sortir = async () => { await signOutHailand(sb); window.location.replace('/connexion'); };
   const pied = (
     <div className="flex items-center gap-3 rounded-[10px] py-1.5 pl-[9px]">
@@ -122,7 +129,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     </div>
   );
   return (
-    <ConsoleCtx.Provider value={{ sb, uid: session.user.id, role, phone, overview, file, fileErreur, refresh }}>
+    <ConsoleCtx.Provider value={{ sb, uid: session.user.id, role, phone, overview, file, fileErreur, sante, refresh }}>
       <Barre courant={espace?.id ?? null} pastilles={pts} ouverte={barre.ouverte} epinglee={barre.epinglee} onEpingler={barre.epingler}
         onEntrer={barre.entrer} onSortir={barre.sortir} onFocus={barre.setFocus} pied={pied} />
       {/* Téléphone : menu en tiroir */}
@@ -150,6 +157,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <kbd className="hidden rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[12px] sm:block">Ctrl K</kbd>
           </button>
           <span className="ml-auto hidden text-[13.5px] text-muted first-letter:uppercase md:block">{dateDuJour()}</span>
+          {etatSysteme && (
+            <Link href="/systeme" title="Santé du système" aria-label={`Santé du système : ${etatSysteme === 'ok' ? 'tout fonctionne' : etatSysteme === 'panne' ? 'un service est en panne' : 'un point à surveiller'}`}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-[10px] border border-line bg-card px-2.5 text-[13px] text-muted hover:border-faint">
+              <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${etatSysteme === 'ok' ? 'bg-ok' : etatSysteme === 'panne' ? 'animate-pulse bg-danger' : 'bg-warn'}`} />
+              <span className="hidden xl:inline">{etatSysteme === 'ok' ? 'Système' : etatSysteme === 'panne' ? 'Panne' : 'À surveiller'}</span>
+            </Link>
+          )}
           <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} non lues` : 'Notifications'} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-line bg-card hover:border-faint">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" /></svg>
             {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />}

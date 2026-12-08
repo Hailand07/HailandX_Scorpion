@@ -18,7 +18,9 @@ const quand = (d: string) => new Date(d).toDateString() === new Date().toDateStr
  * (le haut de la file « À traiter »), et ce qui a changé depuis la dernière visite de cette personne sur cet appareil.
  */
 export default function AujourdhuiPage() {
-  const { sb, overview: o, file, fileErreur } = useConsole();
+  const { sb, overview: o, file, fileErreur, sante, role } = useConsole();
+  const fondateur = role === 'fondateur';
+  const soir = new Date().getHours() >= 17;
   const [log, setLog] = useState<JournalEntry[] | null>(null);
   const [logErreur, setLogErreur] = useState(false);
   const [jour, setJour] = useState<Chiffres | null>(null);
@@ -45,10 +47,12 @@ export default function AujourdhuiPage() {
     <>
       <PageHead title="Aujourd’hui" sub={`${date[0]!.toUpperCase()}${date.slice(1)} · ${file ? resume(file) : fileErreur ? 'la file n’a pas pu être lue' : '…'}`} />
       {jourErreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres d’argent du jour n’ont pas pu être lus : les montants ci-dessous ne sont pas à jour.</p>}
+      {soir && <Link href="/cloture" className="order-1 flex items-center justify-between gap-3 rounded-[12px] border border-line-soft bg-card px-4 py-3 text-[13.5px] hover:border-faint md:order-none"><span><strong className="font-semibold">Fin de journée.</strong> <span className="text-muted">Vérifiez ce qui reste ouvert et clôturez la journée.</span></span><span aria-hidden="true" className="text-faint">→</span></Link>}
       <section aria-label="Chiffres du jour" className="order-2 grid grid-cols-2 gap-3 md:order-none md:grid-cols-3 xl:grid-cols-5">
         <Tuile href="/commerce" label="Commandes" value={o ? String(o.orders_today) : '…'} sub={o ? `${o.shops_open} boutique${o.shops_open > 1 ? 's' : ''} ouverte${o.shops_open > 1 ? 's' : ''}` : ''} />
-        <Tuile href="/commerce" label="Commandé" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `${jour.colis_remis} colis remis · ${formatGnf(jour.remis_gnf, false)}` : ''} />
-        <Tuile href="/direction" label="Gagné par Hailand" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub="commission + livraison − frais" />
+        {fondateur && <Tuile href="/commerce" label="Commandé" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `${jour.colis_remis} colis remis · ${formatGnf(jour.remis_gnf, false)}` : ''} />}
+        {fondateur && <Tuile href="/direction" label="Gagné par Hailand" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub="commission + livraison − frais" />}
+        {!fondateur && <Tuile href="/colis" label="Colis remis" value={jour ? String(jour.colis_remis) : '…'} sub="aujourd’hui" />}
         <Tuile href="/carte" label="Livreurs en service" value={o ? `${o.couriers_online} / ${o.couriers_valid}` : '…'} sub="vus dans le dernier quart d’heure" />
         <Tuile href="/colis" label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub={o?.parcels_stuck ? 'prêts depuis plus de 45 min' : 'aucun colis n’attend'} alerte={Boolean(o?.parcels_stuck)} large />
       </section>
@@ -78,6 +82,17 @@ export default function AujourdhuiPage() {
           </ul>
         </Panel>
       </div>
+      {sante && sante.anomalies.length > 0 && (
+        <Panel title={`Anomalies repérées · ${sante.anomalies.length}`} className="order-1 overflow-hidden md:order-none" right={<Link href="/systeme" className="text-[13.5px] font-semibold text-info">Santé du système</Link>}>
+          <ul>
+            {sante.anomalies.slice(0, 5).map((a) => (
+              <li key={`${a.regle}:${a.id}`} className="border-t border-line-soft">
+                <Link href={a.lien} className="flex items-center gap-3 px-[18px] py-2.5 text-[13.5px] hover:bg-[#fafaf8]"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-warn" /><span className="flex-1">{a.texte}</span><span aria-hidden="true" className="text-faint">→</span></Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </>
   );
 }

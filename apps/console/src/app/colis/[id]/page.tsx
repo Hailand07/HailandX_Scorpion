@@ -7,6 +7,7 @@ import { btn, Flash, PageHead, Panel, useAction, useConsole } from '@/components
 import { ETAPE_HISTORIQUE, INCIDENT, STATUT } from '@/lib/colis';
 import { duree, lisible } from '@/lib/file';
 import { phoneText } from '@/lib/format';
+import { Notes } from '@/components/Notes';
 
 interface Personne { id: string | null; nom: string; telephone: string | null }
 interface Fiche {
@@ -104,6 +105,7 @@ export default function FicheColisPage() {
               ))}
             </ul>
           </Panel>
+          <Notes cible={`colis:${f.id}`} />
         </div>
         <div className="flex flex-col gap-4">
           <Panel title="Personnes">

@@ -10,6 +10,7 @@ export const ESPACES: Espace[] = [
   { id: 'jour', label: 'Aujourd’hui', icone: 'jour', href: '/', onglets: [
     { href: '/', label: 'Aujourd’hui', motsCles: 'accueil tableau de bord vue ensemble' },
     { href: '/notifications', label: 'Notifications', motsCles: 'alertes messages' },
+    { href: '/cloture', label: 'Clôture de la journée', motsCles: 'clôture fin de journée bilan soir fermer la journée' },
   ] },
   { id: 'traiter', label: 'À traiter', icone: 'traiter', href: '/a-traiter', onglets: [
     { href: '/a-traiter', label: 'Toute la file', motsCles: 'file priorité urgent retard je m’en occupe prise en charge' },
@@ -47,6 +48,7 @@ export const ESPACES: Espace[] = [
   ] },
   { id: 'admin', label: 'Administration', icone: 'admin', href: '/controle', enBas: true, onglets: [
     { href: '/controle', label: 'Contrôle et rapports', motsCles: 'contrôle rapports mensuels audit' },
+    { href: '/systeme', label: 'Santé du système', motsCles: 'santé système panne sms passerelle paiement tâches anomalies' },
     { href: '/equipe', label: 'Équipe et accès', motsCles: 'équipe comptes opérateur rôle accès' },
     { href: '/parametres', label: 'Paramètres', motsCles: 'paramètres réglages commission livraison' },
     { href: '/journal', label: 'Journal', motsCles: 'journal historique actions' },

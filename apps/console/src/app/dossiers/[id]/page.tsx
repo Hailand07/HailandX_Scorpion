@@ -7,6 +7,7 @@ import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 import { ClientFiche } from '@/components/ClientFiche';
 import { Chiffre, Tableau } from '@/components/Periode';
 import { phoneText } from '@/lib/format';
+import { Notes } from '@/components/Notes';
 import { SORTE, type Dossier } from '@/lib/dossier';
 
 const g = (n: number | string | null | undefined) => formatGnf(Number(n ?? 0), false);
@@ -120,6 +121,7 @@ export default function DossierPage() {
             lignes={d.journal.map((j) => [j.action.replace(/_/g, ' '), jour(j.le), j.qui, j.motif ?? '—'])} />
         </Panel>
       )}
+      {(onglet === 'tout' || onglet === 'journal') && <Notes cible={`personne:${id}`} />}
     </>
   );
 }
