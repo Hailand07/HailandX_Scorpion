@@ -8,7 +8,7 @@ import type { Direction } from '@/lib/direction';
 import { moisPrecedents } from '@/lib/controle';
 
 interface Controle {
-  versements_en_attente: number; versements_en_attente_gnf: number; versements_meme_personne: number; versements_hors_circuit: number;
+  versements_en_attente: number; versements_en_attente_gnf: number; retraits_a_preparer?: number; versements_meme_personne: number; versements_hors_circuit: number;
   depenses_sans_fournisseur: { id: string; date: string; libelle: string; montant_gnf: number; sans_compte: boolean }[];
   paiements_sans_frais_reels: number; rapprochements_en_ecart: number;
   reglages_modifies: { at: string; qui: string; cle: string; detail: { avant?: unknown; apres?: unknown }; motif: string | null }[];
@@ -35,7 +35,7 @@ export default function ControlePage() {
       <PageHead title="Administration et contrôle" sub="Vérifications des 30 derniers jours, équipe, rapports financiers mensuels" />
       {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Le contrôle n’a pas pu être lu.</p>}
       <section aria-label="Vérifications" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Chiffre l="Versements à approuver" v={c ? String(c.versements_en_attente) : '…'} sub={c ? `${g(c.versements_en_attente_gnf)} · Argent` : ''} />
+        <Chiffre l="Versements et retraits à approuver" v={c ? String(c.versements_en_attente) : '…'} sub={c ? `${g(c.versements_en_attente_gnf)} · ${c.retraits_a_preparer ?? 0} retrait${(c.retraits_a_preparer ?? 0) > 1 ? 's' : ''} à préparer · Argent` : ''} />
         <Chiffre l="Préparés et approuvés par la même personne" v={c ? String(c.versements_meme_personne) : '…'} sub="Permis au début, à éviter ensuite" rouge={Boolean(c?.versements_meme_personne)} />
         <Chiffre l="Versements hors approbation" v={c ? String(c.versements_hors_circuit) : '…'} sub="Enregistrés sans passer par l’approbation" rouge={Boolean(c?.versements_hors_circuit)} />
         <Chiffre l="Rapprochements en écart" v={c ? String(c.rapprochements_en_ecart) : '…'} sub={c ? `${c.paiements_sans_frais_reels} paiement${c.paiements_sans_frais_reels > 1 ? 's' : ''} sans frais réels du prestataire` : ''} rouge={Boolean(c?.rapprochements_en_ecart)} />

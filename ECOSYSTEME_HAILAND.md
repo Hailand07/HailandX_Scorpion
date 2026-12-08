@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 199** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 200** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 199).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 200).**
+
+- **Fait (2026-12-08, `HAILANDX.md` §104.27)** : PR [Hailand07/HailandX_Scorpion#144](https://github.com/Hailand07/HailandX_Scorpion/pull/144) ouverte (tout le plan §104) et surveillée. **Demandes de retrait** des vendeurs et livreurs désormais **préparées par l'équipe puis approuvées par le rôle finance** (comme les versements). **Base partagée** : `payout_requests.prepare_par` / `prepare_le` / `prepare_ref` / `meme_personne`, fonctions `fn_withdraw_preparer`, `fn_withdraw_approuver`, `fn_withdraw_preparation_retirer` (migration `2027-01-04_retrait_approbation.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 78). ⏳ Après fusion et mise en ligne de la Console : `2026-12-30_versement_direct_ferme.sql` (ferme `fn_payout_record` et `fn_withdraw_done` aux applications).
 
 - **Fait (2026-12-07 → 08, `HAILANDX.md` §104.19–§104.26) — plan §23 terminé côté code** : **Console** — Direction (5 questions, 12 indicateurs, périodes comparées, détail de chaque chiffre), pôles **Commerce**, **Flotte et logistique**, **Croissance**, **Prévisions** (seuil, simulations 10 → 1 000 colis/jour), **Administration et contrôle** (versement préparé par l'équipe puis **approuvé par le rôle finance**, contrôles, 12 rapports mensuels), **Dossiers** de chaque acteur, **carte en direct** (domiciles sur demande, notés au journal), **historique des trajets** ; menu en 6 pôles. **HailandMap** — **Revue → Chemins** (DK2 : affiner, certifier, rejeter les chemins du dernier kilomètre ; `HAILANDMAP.md` §13). **Flotte et suivi HailandX** — chemin certifié en pointillé jusqu'à la porte (DK3). **Sécurité S1** — 29 tables pouvaient être vidées par n'importe quel compte connecté (`TRUNCATE`) : corrigé.
   - **Base partagée** (accord du fondateur pour toutes les migrations du plan) : `2026-12-27_direction` → `2027-01-03_securite_truncate` ✅ appliquées et vérifiées sur la vraie base ; nouvelle table `versements_a_approuver`, colonnes `chemins_dernier_km.points_certifies` / `longueur_certifiee_m` ; `BASE_DE_DONNEES.md` révision 77. NavigationX : rien à changer.
@@ -1227,6 +1229,7 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 | 2026-12-06 | Révision 191 : §14 — plan de refonte de Hailand Flotte (ChatGPT) adopté par le fondateur (`HAILANDX.md` §103) ; production remise à jour ; piège Vercel noté — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-06 | Révision 192 : §14 — refonte de Flotte, lots L0 et L1 ; règle « une seule mission » dans la base partagée (`fn_courier_accept`, `fn_retour_accepter`) — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-08 | Révision 199 : §14 — plan §23 terminé côté code (Console C4 → C12, HailandMap DK2, chemin jusqu'à la porte DK3, sécurité S1 : `TRUNCATE` retiré aux visiteurs et comptes connectés) ; nouvelle table `versements_a_approuver` ; `BASE_DE_DONNEES.md` révision 77 — impacte : HailandMap (Revue → Chemins) / NavigationX (rien). |
+| 2026-12-08 | Révision 200 : §14 — PR #144 ouverte ; demandes de retrait approuvées par le rôle finance (`payout_requests` : 4 colonnes) ; `BASE_DE_DONNEES.md` révision 78 — impacte : HailandMap / NavigationX (rien). |
 
 ---
 

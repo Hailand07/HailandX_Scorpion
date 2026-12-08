@@ -6,7 +6,7 @@ import { phoneText } from '@/lib/format';
 import { totaux, type Solde } from '@/lib/chiffres';
 
 interface Due { kind: 'boutique' | 'livreur'; target_id: string; name: string; phone: string | null; balance_gnf: number; payable_gnf: number; method: string | null; account_number: string | null; holder_name: string | null; usable_from: string | null }
-interface Withdraw { id: string; kind: 'boutique' | 'livreur'; target_id: string; name: string; amount_gnf: number; payable_gnf: number; method: string; account_number: string; holder_name: string; created_at: string }
+interface Withdraw { id: string; kind: 'boutique' | 'livreur'; target_id: string; name: string; amount_gnf: number; payable_gnf: number; method: string; account_number: string; holder_name: string; created_at: string; prepare_le: string | null; prepare_par: string | null; prepare_par_nom: string | null; prepare_ref: string | null }
 interface Versement { id: string; kind: 'boutique' | 'livreur'; target_id: string; nom: string; montant_gnf: number; reference: string | null; statut: 'a_approuver' | 'approuve' | 'refuse' | 'annule'; motif: string | null; meme_personne: boolean; prepare_le: string; prepare_par_nom: string; decide_le: string | null; decide_par_nom: string | null; moyen: string | null; compte: string | null; titulaire: string | null }
 interface Refund { buyer_id: string; amount_gnf: number; buyer_phone: string | null }
 
@@ -84,11 +84,15 @@ export default function MoneyPage() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[14.5px] font-extrabold">{formatGnf(w.amount_gnf)} · {w.name} <span className="text-[11.5px] font-bold text-muted">· {w.kind}</span></span>
                     <span className="text-[12.5px] font-semibold text-muted">{payoutMethodLabel(w.method)} {w.method === 'banque' ? w.account_number : phoneText(w.account_number)} · {w.holder_name} · demandé le {when(w.created_at)}</span>
+                    {w.prepare_le && <span className="text-[12.5px] font-bold text-[#7a5500]">Envoi préparé par {w.prepare_par_nom} le {when(w.prepare_le)}{w.prepare_ref ? ` · réf. ${w.prepare_ref}` : ''} — attend l’approbation du rôle finance</span>}
                     {trop && <span className="text-[12px] font-bold text-[#a3321f]">Le disponible n’est plus que de {formatGnf(w.payable_gnf)} (litige ou versement entre-temps) : refusez la demande.</span>}
                   </span>
                   {confirm !== key && confirm !== `x${w.id}` && (
                     <span className="flex gap-2">
-                      {!trop && <button type="button" onClick={() => { setConfirm(key); setRef(''); }} className={`${btn.small} bg-ink text-white`}>Envoyé</button>}
+                      {/* Lot C8 bis : l'équipe prépare l'envoi, le rôle finance l'approuve une fois l'argent envoyé. */}
+                      {!trop && !w.prepare_le && <button type="button" onClick={() => { setConfirm(key); setRef(''); }} className={`${btn.small} bg-ink text-white`}>Préparer l’envoi</button>}
+                      {!trop && w.prepare_le && finance && <button type="button" onClick={() => { setConfirm(key); setRef(w.prepare_ref ?? ''); }} className={`${btn.small} bg-ink text-white`}>Approuver</button>}
+                      {w.prepare_le && <button type="button" disabled={busy} onClick={() => run(sb.rpc('fn_withdraw_preparation_retirer', { p_request: w.id }), 'Préparation retirée.', after)} className={btn.small}>Retirer la préparation</button>}
                       <button type="button" onClick={() => { setConfirm(`x${w.id}`); setReason(''); }} className={btn.small}>Refuser</button>
                     </span>
                   )}
@@ -96,7 +100,9 @@ export default function MoneyPage() {
                 {confirm === key && (
                   <div className="flex flex-wrap items-center gap-2">
                     <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Référence de l’envoi Chap Chap Pay / Orange Money (facultatif)" aria-label="Référence de l’envoi" className="h-10 min-w-0 flex-1 rounded-[10px] border border-line px-3 text-[13px] font-semibold outline-none focus:border-blue" />
-                    <button type="button" disabled={busy} onClick={() => run(sb.rpc('fn_withdraw_done', { p_request: w.id, p_ref: ref }), `Retrait de ${formatGnf(w.amount_gnf)} pour « ${w.name} » marqué envoyé.`, after)} className={`${btn.small} bg-ink text-white`}>Confirmer l’envoi de {formatGnf(w.amount_gnf)}</button>
+                    {w.prepare_le
+                      ? <button type="button" disabled={busy} onClick={() => run(sb.rpc('fn_withdraw_approuver', { p_request: w.id, p_ref: ref }), `Retrait de ${formatGnf(w.amount_gnf)} pour « ${w.name} » approuvé et enregistré ; le demandeur est prévenu.`, after)} className={`${btn.small} bg-ink text-white`}>Approuver {formatGnf(w.amount_gnf)} (envoi fait)</button>
+                      : <button type="button" disabled={busy} onClick={() => run(sb.rpc('fn_withdraw_preparer', { p_request: w.id, p_ref: ref }), `Envoi de ${formatGnf(w.amount_gnf)} pour « ${w.name} » préparé : il attend l’approbation du rôle finance.`, after)} className={`${btn.small} bg-ink text-white`}>Préparer l’envoi de {formatGnf(w.amount_gnf)}</button>}
                     <button type="button" onClick={() => setConfirm(null)} className={btn.small}>Annuler</button>
                   </div>
                 )}
@@ -212,7 +218,7 @@ export default function MoneyPage() {
           </ul>
         </Panel>
       </div>
-      <p className="text-[12.5px] font-semibold text-muted">« Envoyé », « Approuver » et « Remboursé » enregistrent un envoi déjà fait (Orange Money, MTN, Kulu… frais à la charge de Hailand) : la console ne déplace pas d’argent elle-même. Rappel automatique chaque lundi matin.</p>
+      <p className="text-[12.5px] font-semibold text-muted">« Approuver » (versements et retraits) et « Remboursé » enregistrent un envoi déjà fait (Orange Money, MTN, Kulu… frais à la charge de Hailand) : la console ne déplace pas d’argent elle-même. Rappel automatique chaque lundi matin.</p>
     </>
   );
 }

@@ -108,13 +108,26 @@ describe('retraits à la demande (§62)', () => {
     expect(await as(db, U.vendeur, () => refused(db.query('select * from fn_withdraw_requests()')))).toMatch(/équipe/);
     const list = (await as(db, U.admin, () => db.query<{ id: string; amount_gnf: number; account_number: string }>('select * from fn_withdraw_requests()'))).rows;
     expect(list).toHaveLength(1); expect(list[0]!.amount_gnf).toBe(60000); expect(list[0]!.account_number).toBe('224620000009');
-    await as(db, U.admin, () => db.query(`select fn_withdraw_done($1, 'CCP-42')`, [r.id]));
+    // Lot C8 bis : l'équipe prépare l'envoi, le rôle finance l'approuve ; le retrait direct n'est plus possible.
+    expect(await as(db, U.admin, () => refused(db.query(`select fn_withdraw_done($1, 'CCP-42')`, [r.id])))).toMatch(/permission/);
+    await db.exec(`insert into agents (id, full_name, role, console_role) values ('88888888-8888-4888-8888-888888888888', 'Opérateur', 'admin', 'operateur') on conflict (id) do nothing;
+      insert into auth.users (id) values ('88888888-8888-4888-8888-888888888888') on conflict (id) do nothing; update agents set finance = true where id = '${U.admin}'`);
+    const OP = '88888888-8888-4888-8888-888888888888';
+    expect(await as(db, U.admin, () => refused(db.query('select fn_withdraw_approuver($1)', [r.id])))).toMatch(/préparez d'abord/);
+    await as(db, OP, () => db.query(`select fn_withdraw_preparer($1, 'CCP-42')`, [r.id]));
+    expect((await as(db, U.admin, () => one<{ prepare_par_nom: string; prepare_ref: string }>('select prepare_par_nom, prepare_ref from fn_withdraw_requests() where id = $1', [r.id])))).toEqual({ prepare_par_nom: 'Opérateur', prepare_ref: 'CCP-42' });
+    expect(await as(db, OP, () => refused(db.query('select fn_withdraw_preparer($1)', [r.id])))).toMatch(/déjà préparé/);
+    expect(await as(db, OP, () => refused(db.query('select fn_withdraw_approuver($1)', [r.id])))).toMatch(/rôle finance/);
+    expect((await as(db, U.vendeur, () => one<{ status: string }>('select status from payout_requests where id = $1', [r.id]))).status).toBe('demande');
+    await as(db, U.admin, () => db.query('select fn_withdraw_approuver($1)', [r.id]));
     const after = await balance();
     expect(after.balance_gnf).toBe(before.balance_gnf - 60000);
     expect(after.pending_gnf).toBe(0);
     expect(await as(db, U.vendeur, () => one('select status, (payout_id is not null) payee from payout_requests where id = $1', [r.id]))).toEqual({ status: 'envoye', payee: true });
     expect((await one<{ n: number }>(`select count(*)::int n from notifications where title = 'Versement envoyé'`)).n).toBeGreaterThan(0);
-    expect(await as(db, U.admin, () => refused(db.query('select fn_withdraw_done($1)', [r.id])))).toMatch(/déjà traitée/);
+    expect(await as(db, U.admin, () => refused(db.query('select fn_withdraw_approuver($1)', [r.id])))).toMatch(/déjà traitée/);
+    expect((await one<{ provider_ref: string }>('select provider_ref from payouts p join payout_requests q on q.payout_id = p.id where q.id = $1', [r.id])).provider_ref).toBe('CCP-42');
+    expect((await as(db, OP, () => one<{ c: { versements_hors_circuit: number } }>('select fn_console_controle() c'))).c.versements_hors_circuit).toBe(0);
     const r2 = await ask(10000);
     expect(await as(db, U.admin, () => refused(db.query(`select fn_withdraw_refuse($1, '')`, [r2.id])))).toMatch(/motif/);
     await as(db, U.admin, () => db.query(`select fn_withdraw_refuse($1, 'Numéro Orange Money injoignable')`, [r2.id]));
