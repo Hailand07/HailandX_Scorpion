@@ -21,7 +21,7 @@ export default function CroissancePage() {
   const ratio = c?.ltv_gnf && c?.cac_gnf ? Math.round((c.ltv_gnf / c.cac_gnf) * 10) / 10 : null;
   return (
     <>
-      <PageHead title="Croissance et marketing" sub={`${p.libelle} · clients, campagnes et réseaux`} />
+      <PageHead title="Clients et marketing" sub={c ? `${p.libelle} : ${c.nouveaux_clients} nouveau${c.nouveaux_clients > 1 ? 'x' : ''} client${c.nouveaux_clients > 1 ? 's' : ''}, ${c.clients_actifs} actif${c.clients_actifs > 1 ? 's' : ''} dont ${c.clients_recurrents} fidèle${c.clients_recurrents > 1 ? 's' : ''}${c.cac_gnf != null ? ` · un nouveau client coûte ${formatGnf(c.cac_gnf)}` : ''}${c.ltv_gnf != null ? ` et rapporte ${formatGnf(c.ltv_gnf)} sur sa vie` : ''}.` : `${p.libelle} · lecture des clients…`} />
       {selecteur}
       {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres de la croissance n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

@@ -39,7 +39,7 @@ export const ESPACES: Espace[] = [
     { href: '/argent/rapprochements', label: 'Rapprochements', motsCles: 'rapprochement relevé prestataire écart chap chap pay djomy' },
   ] },
   { id: 'pilotage', label: 'Pilotage', icone: 'pilotage', href: '/direction', onglets: [
-    { href: '/direction', label: 'Direction', motsCles: 'résultat indicateurs gagné dépensé seuil' },
+    { href: '/direction', label: 'Synthèse', motsCles: 'direction synthèse résultat indicateurs gagné perd dépensé seuil objectif rentabilité' },
     { href: '/commerce', label: 'Ventes', motsCles: 'ventes boutiques produits catégories commission' },
     { href: '/logistique', label: 'Livraison', motsCles: 'logistique livraison quartier rentabilité livreurs' },
     { href: '/croissance', label: 'Clients et marketing', motsCles: 'croissance marketing cac ltv sources' },

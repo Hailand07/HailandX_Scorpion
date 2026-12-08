@@ -17,10 +17,11 @@ export default function CommercePage() {
   const [c, setC] = useState<Commerce | null>(null);
   const [erreur, setErreur] = useState(false);
   useEffect(() => { void sb.rpc('fn_console_commerce', { p_debut: p.debut, p_fin: p.fin }).then(({ data, error }) => { setErreur(Boolean(error)); if (!error) setC(data as Commerce); }); }, [sb, p.debut, p.fin]);
+  const tete = [...(c?.boutiques ?? [])].sort((x, y) => y.gmv_gnf - x.gmv_gnf).find((b) => b.gmv_gnf > 0);
   const totalCat = (c?.categories ?? []).reduce((n, x) => n + x.gmv_gnf, 0);
   return (
     <>
-      <PageHead title="Commerce" sub={`${p.libelle} · ventes, boutiques et produits`} />
+      <PageHead title="Ventes" sub={c ? (c.colis === 0 ? `${p.libelle} : aucune vente pour l’instant · ${c.boutiques_ouvertes} boutique${c.boutiques_ouvertes > 1 ? 's' : ''} ouverte${c.boutiques_ouvertes > 1 ? 's' : ''}.` : `${p.libelle} : ${formatGnf(c.gmv_gnf)} de ventes sur ${c.colis} colis, ${formatGnf(c.commission_gnf)} de commissions pour Hailand · ${c.boutiques_actives} boutique${c.boutiques_actives > 1 ? 's' : ''} active${c.boutiques_actives > 1 ? 's' : ''} sur ${c.boutiques_ouvertes} ouverte${c.boutiques_ouvertes > 1 ? 's' : ''}${tete ? ` · en tête : ${tete.nom}` : ''}.`) : `${p.libelle} · lecture des ventes…`} />
       {selecteur}
       {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres du commerce n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

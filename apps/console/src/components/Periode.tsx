@@ -23,10 +23,10 @@ export function usePeriode(initiale: Choix = 'mois') {
 /** Petite tuile de chiffre. */
 export function Chiffre({ l, v, sub, rouge }: { l: string; v: string; sub?: string; rouge?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[18px] border border-line-soft bg-card px-4 py-3">
-      <span className="text-[12px] font-bold text-muted">{l}</span>
-      <span className={`font-display text-[18px] font-semibold ${rouge ? 'text-danger-ink' : ''}`}>{v}</span>
-      {sub && <span className="text-[11.5px] font-semibold leading-snug text-muted">{sub}</span>}
+    <div className={`flex min-w-0 flex-col gap-1 rounded-[16px] border bg-card px-4 py-3.5 ${rouge ? 'border-danger/40' : 'border-line-soft'}`}>
+      <span className="text-[12.5px] font-medium text-muted">{l}</span>
+      <span className={`font-mono text-[18px] font-semibold tracking-[-0.02em] ${rouge ? 'text-danger' : ''}`}>{v}</span>
+      {sub && <span className="text-[12px] leading-snug text-muted">{sub}</span>}
     </div>
   );
 }
@@ -36,9 +36,10 @@ export function Tableau({ entetes, lignes, vide }: { entetes: string[]; lignes: 
   if (lignes.length === 0) return <p className="border-t border-line-soft px-[18px] py-4 text-[13.5px] font-semibold text-muted">{vide}</p>;
   return (
     <div className="overflow-x-auto border-t border-line-soft">
-      <table className="w-full min-w-[640px] text-left text-[13px]">
+      {/* Largeur minimale selon le nombre de colonnes : un petit tableau tient sans défiler, un grand défile dans son cadre. */}
+      <table className="w-full text-left text-[13px]" style={{ minWidth: entetes.length * 105 }}>
         <thead><tr className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-muted">{entetes.map((e, i) => <th key={e} className={`px-[18px] py-2.5 ${i ? 'text-right' : ''}`}>{e}</th>)}</tr></thead>
-        <tbody>{lignes.map((l, i) => <tr key={i} className="border-t border-line-soft">{l.map((c, j) => <td key={j} className={`px-[18px] py-2.5 font-semibold ${j ? 'whitespace-nowrap text-right' : 'font-semibold'}`}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{lignes.map((l, i) => <tr key={i} className="border-t border-line-soft">{l.map((c, j) => <td key={j} className={`px-[18px] py-2.5 ${j ? 'whitespace-nowrap text-right' : 'font-medium'}`}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );

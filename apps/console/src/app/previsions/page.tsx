@@ -62,7 +62,7 @@ export default function PrevisionsPage() {
   const un = simuler(h, 1);
   return (
     <>
-      <PageHead title="Prévisions" sub="Combien de colis pour être rentable ? Que se passe-t-il à 10, 100, 500, 1 000 colis par jour ?" />
+      <PageHead title="Prévisions" sub={seuil === null ? 'Avec les hypothèses actuelles, chaque colis fait perdre de l’argent : Hailand n’est jamais rentable. Revoyez les hypothèses ci-dessous.' : `Hailand est rentable à partir de ${seuil} colis remis par jour (${seuil * 30} par mois), avec ${g(un.margeParColisGnf)} de marge par colis. Simulations de 10 à 1 000 colis par jour ci-dessous.`} />
       <section aria-label="Repères" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre l="Seuil de rentabilité" v={seuil === null ? 'Jamais' : `${seuil} colis / jour`} sub={seuil === null ? 'Chaque colis fait perdre de l’argent : revoir les hypothèses' : `${seuil * 30} colis par mois`} rouge={seuil === null} />
         <Chiffre l="Marge par colis remis" v={g(un.margeParColisGnf)} sub="Après livreur, paiement et coûts variables" rouge={un.margeParColisGnf < 0} />

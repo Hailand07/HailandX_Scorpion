@@ -25,7 +25,7 @@ export default function LogistiquePage() {
   const incidents = l ? Object.entries(l.incidents).map(([k, n]) => `${n} ${INCIDENT[k] ?? k}`).join(' · ') : '';
   return (
     <>
-      <PageHead title="Flotte et logistique" sub={`${p.libelle} · livraisons, livreurs et zones`} />
+      <PageHead title="Livraison" sub={l ? (l.acceptees === 0 ? `${p.libelle} : aucune livraison pour l’instant.` : `${p.libelle} : ${l.remises} colis remis sur ${l.acceptees} acceptés (${Math.round((l.remises / l.acceptees) * 100)} % de réussite)${l.echouees ? `, ${l.echouees} échec${l.echouees > 1 ? 's' : ''}` : ''} · durée moyenne ${min(l.duree_moy_min)} · la livraison rapporte ${formatGnf(l.marge_livraison_gnf)} à Hailand.`) : `${p.libelle} · lecture des livraisons…`} />
       {selecteur}
       {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres de la flotte n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
