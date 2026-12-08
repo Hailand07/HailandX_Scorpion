@@ -71,8 +71,8 @@ export default function GarantiesPage() {
             {cats.map((c, i) => {
               const h = c.garantie_heures ?? defaut;
               return (
-                <li key={c.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-[18px] py-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
-                  <span className="min-w-[170px] flex-1 text-[14.5px] font-extrabold">{c.name}{c.garantie_heures === null && <span className="ml-2 text-[12px] font-bold text-muted">défaut</span>}</span>
+                <li key={c.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-[18px] py-3 ${i ? 'border-t border-line-soft' : ''}`}>
+                  <span className="min-w-[170px] flex-1 text-[14.5px] font-semibold">{c.name}{c.garantie_heures === null && <span className="ml-2 text-[12px] font-bold text-muted">défaut</span>}</span>
                   <Choix valeur={h} disabled={busy} onChoix={(v) => void setCat(c, v, c.garantie_non_ouvert)} />
                   <NonOuvert on={c.garantie_non_ouvert} disabled={busy || h === 0} onClick={() => void setCat(c, h, !c.garantie_non_ouvert)} />
                 </li>
@@ -90,14 +90,14 @@ export default function GarantiesPage() {
           </label>
         </div>
         {[...produits, ...exceptions.filter((x) => !produits.some((p) => p.id === x.id))].map((p, i) => (
-          <div key={p.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-[18px] pt-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+          <div key={p.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-[18px] pt-3 ${i ? 'border-t border-line-soft' : ''}`}>
             <span className="flex min-w-[200px] flex-1 flex-col">
-              <span className="text-[14.5px] font-extrabold">{p.name}</span>
+              <span className="text-[14.5px] font-semibold">{p.name}</span>
               <span className="text-[12.5px] font-bold text-muted">{nomCat(p.category_id)} · {p.garantie_heures === null ? `suit sa catégorie (${label(heuresCat(p.category_id))})` : 'réglage propre'}</span>
             </span>
             <Choix valeur={p.garantie_heures} disabled={busy} onChoix={(v) => void setProd(p, v, !!p.garantie_non_ouvert)} />
             {p.garantie_heures !== null && <NonOuvert on={!!p.garantie_non_ouvert} disabled={busy || p.garantie_heures === 0} onClick={() => void setProd(p, p.garantie_heures, !p.garantie_non_ouvert)} />}
-            {p.garantie_heures !== null && <button type="button" disabled={busy} onClick={() => void setProd(p, null, false)} className="h-9 rounded-[11px] px-2 text-[13px] font-extrabold text-blue-ink disabled:opacity-50">Suivre la catégorie</button>}
+            {p.garantie_heures !== null && <button type="button" disabled={busy} onClick={() => void setProd(p, null, false)} className="h-9 rounded-[11px] px-2 text-[13px] font-semibold text-blue-ink disabled:opacity-50">Suivre la catégorie</button>}
           </div>
         ))}
         {texte.trim().length >= 2 && produits.length === 0 && <p className="px-[18px] text-[13.5px] font-semibold text-muted">Aucun produit trouvé.</p>}
@@ -112,7 +112,7 @@ function Choix({ valeur, onChoix, disabled }: { valeur: number | null; onChoix: 
     <span role="radiogroup" aria-label="Durée de garantie" className="flex flex-wrap gap-1.5">
       {DUREES.map(([v, l]) => (
         <button key={v} type="button" role="radio" aria-checked={valeur === v} disabled={disabled} onClick={() => valeur !== v && onChoix(v)}
-          className={`h-9 rounded-full px-3.5 text-[13px] font-extrabold disabled:opacity-60 ${valeur === v ? (v === 0 ? 'bg-[#a3321f] text-white' : 'bg-ink text-white') : 'border border-line bg-card'}`}>{l}</button>
+          className={`h-9 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-60 ${valeur === v ? (v === 0 ? 'bg-[#a3321f] text-white' : 'bg-ink text-white') : 'border border-line bg-card'}`}>{l}</button>
       ))}
     </span>
   );
@@ -121,7 +121,7 @@ function Choix({ valeur, onChoix, disabled }: { valeur: number | null; onChoix: 
 function NonOuvert({ on, onClick, disabled }: { on: boolean; onClick: () => void; disabled: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={onClick}
-      className={`flex h-9 items-center gap-2 rounded-full px-3 text-[13px] font-extrabold disabled:opacity-40 ${on ? 'bg-amber-soft text-[#7a5500]' : 'border border-line bg-card text-muted'}`}>
+      className={`flex h-9 items-center gap-2 rounded-full px-3 text-[13px] font-semibold disabled:opacity-40 ${on ? 'bg-amber-soft text-warn-ink' : 'border border-line bg-card text-muted'}`}>
       <span aria-hidden="true" className={`h-3.5 w-3.5 rounded-[4px] border-2 ${on ? 'border-[#7a5500] bg-[#7a5500]' : 'border-line'}`} />Non ouvert seulement
     </button>
   );

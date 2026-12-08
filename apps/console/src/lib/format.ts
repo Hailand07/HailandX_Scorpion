@@ -113,6 +113,7 @@ export function journalText(e: Pick<JournalEntry, 'action' | 'target_id' | 'deta
     case 'depense_ajout': return `Dépense enregistrée : ${formatGnf(Number(d.montant) || 0)}`;
     case 'depense_annulation': return `Dépense annulée (${formatGnf(Number(d.montant) || 0)})`;
     case 'rapprochement': return `Rapprochement : écart de ${formatGnf(Number(d.ecart) || 0)}`;
+    case 'journee_cloturee': return `Journée du ${str(e.target_id).split('-').reverse().slice(0, 2).join('/')} clôturée${Number(d.colis_en_cours) ? ` (${Number(d.colis_en_cours)} colis encore en cours)` : ''}`;
     default:
       return e.action.replace(/_/g, ' ');
   }

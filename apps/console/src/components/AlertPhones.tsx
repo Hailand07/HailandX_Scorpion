@@ -41,12 +41,12 @@ export function AlertPhones() {
         : (
           <ul className="flex flex-col">
             {list.map((p, i) => (
-              <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 px-[18px] py-2.5 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
-                <span className="flex min-w-0 flex-col"><span className={`text-[14px] font-extrabold ${p.active ? '' : 'text-muted line-through'}`}>{p.label}</span><span className="text-[12.5px] font-semibold tabular-nums text-muted">{lisible(p.phone)}{p.active ? '' : ' · coupé'}</span></span>
+              <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 px-[18px] py-2.5 ${i ? 'border-t border-line-soft' : ''}`}>
+                <span className="flex min-w-0 flex-col"><span className={`text-[14px] font-semibold ${p.active ? '' : 'text-muted line-through'}`}>{p.label}</span><span className="text-[12.5px] font-semibold tabular-nums text-muted">{lisible(p.phone)}{p.active ? '' : ' · coupé'}</span></span>
                 {fondateur && (
                   <span className="flex gap-2">
                     <button type="button" disabled={busy} onClick={() => void act(() => sb.rpc('fn_console_alert_phone_set', { p_id: p.id, p_active: !p.active }), p.active ? 'Alertes coupées pour ce numéro.' : 'Alertes réactivées.')} className={btn.small}>{p.active ? 'Couper' : 'Réactiver'}</button>
-                    <button type="button" disabled={busy} onClick={() => void act(() => sb.rpc('fn_console_alert_phone_remove', { p_id: p.id }), 'Numéro retiré.')} className={`${btn.small} text-[#a3321f]`}>Retirer</button>
+                    <button type="button" disabled={busy} onClick={() => void act(() => sb.rpc('fn_console_alert_phone_remove', { p_id: p.id }), 'Numéro retiré.')} className={`${btn.small} text-danger-ink`}>Retirer</button>
                   </span>
                 )}
               </li>
@@ -55,8 +55,8 @@ export function AlertPhones() {
         )}
       {fondateur ? (
         <div className="flex flex-wrap gap-2 px-[18px]">
-          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Nom (ex. Fondateur, Admin Awa)" aria-label="Nom" className="h-11 min-w-[160px] flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Numéro (ex. 620 00 00 00)" aria-label="Numéro" className="h-11 min-w-[160px] flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Nom (ex. Fondateur, Admin Awa)" aria-label="Nom" className="h-11 min-w-[160px] flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="Numéro (ex. 620 00 00 00)" aria-label="Numéro" className="h-11 min-w-[160px] flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
           <button type="button" disabled={busy || !label.trim() || phone.replace(/\D/g, '').length < 9} onClick={() => void ajouter()} className={btn.dark}>Ajouter</button>
         </div>
       ) : <p className="px-[18px] text-[12.5px] font-semibold text-muted">Seul le fondateur modifie cette liste.</p>}

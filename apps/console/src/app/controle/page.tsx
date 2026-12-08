@@ -33,7 +33,7 @@ export default function ControlePage() {
   return (
     <>
       <PageHead title="Administration et contrôle" sub="Vérifications des 30 derniers jours, équipe, rapports financiers mensuels" />
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Le contrôle n’a pas pu être lu.</p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Le contrôle n’a pas pu être lu.</p>}
       <section aria-label="Vérifications" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre l="Versements et retraits à approuver" v={c ? String(c.versements_en_attente) : '…'} sub={c ? `${g(c.versements_en_attente_gnf)} · ${c.retraits_a_preparer ?? 0} retrait${(c.retraits_a_preparer ?? 0) > 1 ? 's' : ''} à préparer · Argent` : ''} />
         <Chiffre l="Préparés et approuvés par la même personne" v={c ? String(c.versements_meme_personne) : '…'} sub="Permis au début, à éviter ensuite" rouge={Boolean(c?.versements_meme_personne)} />
@@ -44,14 +44,14 @@ export default function ControlePage() {
       <Panel title="Dépenses à compléter" className="overflow-hidden">
         <Tableau entetes={['Dépense', 'Date', 'Manque', 'Montant']} vide="Toutes les dépenses des 30 derniers jours ont un fournisseur et un compte."
           lignes={(c?.depenses_sans_fournisseur ?? []).map((d) => [d.libelle, jour(`${d.date}T12:00:00Z`), d.sans_compte ? 'compte payeur' : 'fournisseur', g(d.montant_gnf)])} />
-        <p className="border-t border-[#f0ede6] px-[18px] py-3 text-[12.5px] font-semibold text-muted">À corriger dans <Link href="/comptabilite" className="underline">Comptabilité</Link> (annuler puis saisir de nouveau : une écriture ne se modifie pas).</p>
+        <p className="border-t border-line-soft px-[18px] py-3 text-[12.5px] font-semibold text-muted">À corriger dans <Link href="/argent/depenses" className="underline">Argent → Dépenses</Link> (annuler puis saisir de nouveau : une écriture ne se modifie pas).</p>
       </Panel>
       <Panel title="Rapports financiers mensuels" className="overflow-hidden">
         <Tableau entetes={['Mois', 'Généré', 'Dépensé', 'Résultat', 'Colis remis', 'Ventes', 'Clients actifs', 'Marge par colis']} vide="Lecture en cours…"
           lignes={(rapports ?? []).map(({ libelle, d }) => d ? [libelle, g(d.genere_gnf), g(d.depense_gnf),
-            <span key="r" className={d.resultat_gnf < 0 ? 'text-[#a3321f]' : 'text-[#1f6b3a]'}>{d.resultat_gnf > 0 ? '+' : ''}{g(d.resultat_gnf)}</span>,
+            <span key="r" className={d.resultat_gnf < 0 ? 'text-danger-ink' : 'text-[#1f6b3a]'}>{d.resultat_gnf > 0 ? '+' : ''}{g(d.resultat_gnf)}</span>,
             d.colis_remis, g(d.gmv_gnf), d.clients_actifs, d.marge_par_colis_gnf == null ? '—' : g(d.marge_par_colis_gnf)] : [libelle, 'lecture impossible', '', '', '', '', '', ''])} />
-        <p className="border-t border-[#f0ede6] px-[18px] py-3 text-[12.5px] font-semibold text-muted">Chaque mois se détaille dans <Link href="/direction" className="underline">Direction</Link> (Période… du 1er au dernier jour).</p>
+        <p className="border-t border-line-soft px-[18px] py-3 text-[12.5px] font-semibold text-muted">Chaque mois se détaille dans <Link href="/direction" className="underline">Direction</Link> (Période… du 1er au dernier jour).</p>
       </Panel>
       <Panel title="Réglages modifiés (30 jours)" className="overflow-hidden">
         <Tableau entetes={['Réglage', 'Quand', 'Qui', 'Avant → après', 'Motif']} vide="Aucun réglage modifié."
@@ -60,7 +60,7 @@ export default function ControlePage() {
       <Panel title="Équipe et autorisations" className="overflow-hidden">
         <Tableau entetes={['Membre', 'Rôle', 'Finance', 'Compte']} vide="—"
           lignes={(c?.equipe ?? []).map((a) => [a.nom, a.role, a.finance ? 'oui' : '—', a.actif ? 'actif' : 'désactivé'])} />
-        <p className="border-t border-[#f0ede6] px-[18px] py-3 text-[12.5px] font-semibold text-muted">Le rôle finance (comptabilité, approbation des versements) est réservé au fondateur et à son associé. Comptes : <Link href="/equipe" className="underline">Comptes et équipe</Link> · historique complet : <Link href="/journal" className="underline">Journal</Link>.</p>
+        <p className="border-t border-line-soft px-[18px] py-3 text-[12.5px] font-semibold text-muted">Le rôle finance (comptabilité, approbation des versements) est réservé au fondateur et à son associé. Comptes : <Link href="/equipe" className="underline">Comptes et équipe</Link> · historique complet : <Link href="/journal" className="underline">Journal</Link>.</p>
       </Panel>
     </>
   );

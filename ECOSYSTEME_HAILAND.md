@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 200** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 208** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,23 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 200).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 208).**
+
+- **Fait (2026-12-08)** : `2027-01-07_console_partout.sql` ✅ appliquée (accord du fondateur) et vérifiée ; `BASE_DE_DONNEES.md` révision 83. **Refonte de la Console R1–R6 terminée**, PR unique ouverte sur HailandX_Scorpion (à fusionner par le fondateur). Constat réel : téléphone SMS hors ligne depuis 15 h 26 (signalé par la nouvelle page Santé). **Prochaine étape** : fusion, tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
+
+- **Fait (2026-12-08, `HAILANDX.md` §105.6)** : **R6** — Console : santé du système (point de couleur dans l'en-tête), anomalies repérées, clôture de la journée, notes internes, accueil selon le rôle. **Refonte de la Console R1–R6 terminée côté code** (branche `claude/busy-cerf-cd22ke`, pas encore de PR). **Bloqué** : `2027-01-07_console_partout.sql` (table `notes_internes`, fonctions de santé, de clôture et de notes ; `BASE_DE_DONNEES.md` révision 82) **attend l'accord du fondateur** avant d'être appliquée. **Prochaine étape** : accord → appliquer la migration → PR unique de la refonte → tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
+
+- **Fait (2026-12-08, `HAILANDX.md` §105.5)** : **R5** — Console, Pilotage : « Direction » devient **Synthèse** et répond (phrase-verdict, généré − dépensé = résultat, objectif de rentabilité en jauge) ; phrase-réponse en tête de Ventes, Livraison, Clients et marketing, Prévisions. Aucune migration. Branche `claude/busy-cerf-cd22ke`, pas encore de PR. **Prochaine étape** : R6 (santé du système, clôture de journée, résumé du soir, anomalies, accueil selon le rôle).
+
+- **Fait (2026-12-08, `HAILANDX.md` §105.4)** : **R4** — Console, espace **Argent en 5 onglets** (Position : phrase-réponse et barre de la trésorerie ; À payer ; Comptes ; Dépenses ; Rapprochements), nouveau langage visuel sur toute la Console. Aucune migration. Branche `claude/busy-cerf-cd22ke`, pas encore de PR. **Prochaine étape** : R5 (Pilotage), puis R6 (partout : santé du système, clôture de journée, résumé du soir, anomalies).
+
+- **Fait (2026-12-08, `HAILANDX.md` §105.3)** : **R3** — Console, espace Opérations : **Colis en direct** (5 étapes avec délai, retards en rouge), **fiche colis** (historique, personnes, adresse, argent, annulation), page **Livreurs** refaite. **Base partagée** : `fn_console_colis_direct`, `fn_console_colis_fiche` (lecture seule, migration `2027-01-06_colis_direct.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 81). NavigationX et HailandMap : rien à changer. Branche `claude/busy-cerf-cd22ke`, pas encore de PR. **Prochaine étape** : R4 (Argent), puis R5 (Pilotage), R6 (partout).
+
+- **Fait (2026-12-08, `HAILANDX.md` §105.2)** : **R2** — file unique « À traiter » de la Console (urgence, délai, « Je m'en occupe »), accueil « Aujourd'hui » refait, **Console optimisée pour le téléphone** (barre d'onglets en bas, 27 pages vérifiées à 390 px). **Base partagée** : table `prises_en_charge` + `fn_console_a_traiter` / `fn_console_prendre` / `fn_console_lacher` (migration `2027-01-05_file_a_traiter.sql` ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 80). NavigationX et HailandMap : rien à changer. Branche `claude/busy-cerf-cd22ke`, pas encore de PR (la Console en ligne lit déjà la nouvelle fonction sans risque : l'ancienne Console ne l'appelle pas). **Prochaine étape** : R3 (Opérations), puis R4–R6.
+
+- **Fait (2026-12-08, `HAILANDX.md` §105)** : **refonte de la Console** proposée (canevas Artifact) et **validée par le fondateur** : 7 espaces (Aujourd'hui, À traiter, Opérations, Commerce, Argent, Pilotage, Administration), 7 règles, plan R1–R6. **R1 fait** (branche `claude/busy-cerf-cd22ke`, pas encore de PR) : nouveau style (Geist, citron réservé à la marque), barre latérale qui se déplie au survol et peut rester ouverte, onglets par espace, recherche Ctrl K. Aucune migration. **Prochaine étape** : R2 (Aujourd'hui + À traiter, avec une petite table des prises en charge « Je m'en occupe » — migration à faire valider), puis R3–R6. Ensuite : tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
+
+- **Fait (2026-12-08)** : PR HailandX_Scorpion#144 **fusionnée par le fondateur**, les 4 applications (HailandX, Vendeur, Flotte, Console) **en ligne** ; `2026-12-30_versement_direct_ferme.sql` ✅ appliquée et vérifiée (versements et retraits seulement après approbation du rôle finance ; `BASE_DE_DONNEES.md` révision 79). PR **HailandMap_EMC#135** ouverte (Revue → Chemins, DK2). **Prochaines étapes, dans l'ordre du fondateur** : tests sur téléphone (V6), étude des points économiques (tarification par zone, frais de paiement, commission par catégorie), mise en ligne progressive (V7).
 
 - **Fait (2026-12-08, `HAILANDX.md` §104.27)** : PR [Hailand07/HailandX_Scorpion#144](https://github.com/Hailand07/HailandX_Scorpion/pull/144) ouverte (tout le plan §104) et surveillée. **Demandes de retrait** des vendeurs et livreurs désormais **préparées par l'équipe puis approuvées par le rôle finance** (comme les versements). **Base partagée** : `payout_requests.prepare_par` / `prepare_le` / `prepare_ref` / `meme_personne`, fonctions `fn_withdraw_preparer`, `fn_withdraw_approuver`, `fn_withdraw_preparation_retirer` (migration `2027-01-04_retrait_approbation.sql` ✅ appliquée ; `BASE_DE_DONNEES.md` révision 78). ⏳ Après fusion et mise en ligne de la Console : `2026-12-30_versement_direct_ferme.sql` (ferme `fn_payout_record` et `fn_withdraw_done` aux applications).
 
@@ -1230,6 +1246,7 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 | 2026-12-06 | Révision 192 : §14 — refonte de Flotte, lots L0 et L1 ; règle « une seule mission » dans la base partagée (`fn_courier_accept`, `fn_retour_accepter`) — impacte : HailandX / NavigationX / HailandMap. |
 | 2026-12-08 | Révision 199 : §14 — plan §23 terminé côté code (Console C4 → C12, HailandMap DK2, chemin jusqu'à la porte DK3, sécurité S1 : `TRUNCATE` retiré aux visiteurs et comptes connectés) ; nouvelle table `versements_a_approuver` ; `BASE_DE_DONNEES.md` révision 77 — impacte : HailandMap (Revue → Chemins) / NavigationX (rien). |
 | 2026-12-08 | Révision 200 : §14 — PR #144 ouverte ; demandes de retrait approuvées par le rôle finance (`payout_requests` : 4 colonnes) ; `BASE_DE_DONNEES.md` révision 78 — impacte : HailandMap / NavigationX (rien). |
+| 2026-12-08 | Révision 201 : §14 — PR #144 fusionnée et en ligne, versement/retrait directs fermés (`BASE_DE_DONNEES.md` révision 79), PR HailandMap_EMC#135 ouverte — impacte : HailandMap (PR à fusionner) / NavigationX (rien). |
 
 ---
 

@@ -12,7 +12,7 @@ interface Etat { mode?: string; secours?: boolean; telephones?: { nom: string; v
 
 const STATUS: Record<string, [string, string]> = {
   a_envoyer: ['En attente', 'bg-sand'], envoi: ['Envoi…', 'bg-sand'], envoye: ['Envoyé', 'bg-blue-soft text-blue-ink'], remis: ['Remis au téléphone', 'bg-ok-soft text-ok'],
-  simule: ['Simulé (essai)', 'bg-sand text-muted'], echec: ['Échec, nouvel essai', 'bg-amber-soft text-[#7a5500]'], abandonne: ['Abandonné', 'bg-[#fde8e4] text-[#a3321f]'],
+  simule: ['Simulé (essai)', 'bg-sand text-muted'], echec: ['Échec, nouvel essai', 'bg-amber-soft text-warn-ink'], abandonne: ['Abandonné', 'bg-danger-soft text-danger-ink'],
 };
 const FILTRES: { id: 'tous' | Groupe; label: string }[] = [
   { id: 'tous', label: 'Tous' }, { id: 'echec', label: 'Échecs' }, { id: 'attente', label: 'En attente' }, { id: 'envoye', label: 'Envoyés' }, { id: 'remis', label: 'Remis' },
@@ -70,7 +70,7 @@ export default function SmsPage() {
     { label: 'Remis', value: String(c.remis), tone: 'text-ok' },
     { label: 'Envoyés, remise non confirmée', value: String(c.envoye) },
     { label: 'En attente', value: String(c.attente) },
-    { label: 'Échecs', value: String(c.echec), tone: c.echec ? 'text-[#a3321f]' : undefined },
+    { label: 'Échecs', value: String(c.echec), tone: c.echec ? 'text-danger-ink' : undefined },
     { label: 'Taux de remise', value: c.tauxRemise === null ? '—' : `${c.tauxRemise} %` },
   ];
 
@@ -85,16 +85,16 @@ export default function SmsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className={`h-3 w-3 shrink-0 rounded-full ${etat.erreur ? 'bg-[#a3321f]' : enligne ? 'bg-ok' : 'bg-[#e0a100]'}`} aria-hidden="true" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-extrabold">Téléphone Android Hailand · puce guinéenne</span>
+                <span className="text-[15px] font-semibold">Téléphone Android Hailand · puce guinéenne</span>
                 <span className="text-[13px] font-semibold text-muted">
                   {etat.erreur ? etat.erreur : tel ? `${tel.nom} · ${enligne ? 'en ligne' : 'hors ligne'} · vu ${tel.vu ? ago(tel.vu) : 'jamais'}` : 'Aucun téléphone relié'}
                   {etat.secours ? ' · Twilio en secours' : ''}
                 </span>
               </span>
-              <span className={`rounded-full px-3 py-1.5 text-[12.5px] font-extrabold ${etat.remise ? 'bg-ok-soft text-ok' : 'bg-amber-soft text-[#7a5500]'}`}>{etat.remise ? 'Confirmations de remise branchées' : 'Confirmations de remise à brancher'}</span>
+              <span className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold ${etat.remise ? 'bg-ok-soft text-ok' : 'bg-amber-soft text-warn-ink'}`}>{etat.remise ? 'Confirmations de remise branchées' : 'Confirmations de remise à brancher'}</span>
             </div>
           ) : (
-            <p className="text-[14px] font-extrabold">{etat.mode === 'twilio' ? 'Fournisseur : Twilio' : etat.erreur ?? 'Aucun fournisseur : les SMS sont seulement simulés'}</p>
+            <p className="text-[14px] font-semibold">{etat.mode === 'twilio' ? 'Fournisseur : Twilio' : etat.erreur ?? 'Aucun fournisseur : les SMS sont seulement simulés'}</p>
           )}
         {etat?.mode === 'passerelle' && !etat.erreur && tel && !enligne && (
           <p role="alert" className="rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[13px] font-bold leading-snug text-[#6b5317]">Le téléphone ne répond plus : vérifiez qu’il est allumé, branché, avec internet, et que l’application tourne. Les SMS attendent et partiront à son retour (24 h au plus).</p>
@@ -115,9 +115,9 @@ export default function SmsPage() {
 
       {/* Liste filtrable. */}
       <Panel label="SMS envoyés" className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#f0ede6] px-[18px] py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line-soft px-[18px] py-3">
           {FILTRES.map((f) => (
-            <button key={f.id} type="button" aria-pressed={filtre === f.id} onClick={() => setFiltre(f.id)} className={`h-9 rounded-full px-3.5 text-[13px] font-extrabold ${filtre === f.id ? 'bg-ink text-white' : 'border border-line'}`}>{f.label}</button>
+            <button key={f.id} type="button" aria-pressed={filtre === f.id} onClick={() => setFiltre(f.id)} className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${filtre === f.id ? 'bg-ink text-white' : 'border border-line'}`}>{f.label}</button>
           ))}
           <select value={sorte} onChange={(e) => setSorte(e.target.value)} aria-label="Sorte de SMS" className="ml-auto h-9 rounded-full border border-line bg-card px-3 text-[13px] font-bold">
             <option value="toutes">Toutes les sortes</option>
@@ -133,18 +133,18 @@ export default function SmsPage() {
                 const k = SMS_KIND[m.kind];
                 const open = ouvert === m.id;
                 return (
-                  <li key={m.id} className={`flex flex-col gap-1.5 px-[18px] py-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+                  <li key={m.id} className={`flex flex-col gap-1.5 px-[18px] py-3 ${i ? 'border-t border-line-soft' : ''}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button type="button" onClick={() => setOuvert(open ? null : m.id)} aria-expanded={open} className="flex min-w-0 flex-col text-left">
-                        <span className="text-[13.5px] font-extrabold">{k ? `${k.pour} · ${k.label}` : m.kind}</span>
+                        <span className="text-[13.5px] font-semibold">{k ? `${k.pour} · ${k.label}` : m.kind}</span>
                         <span className="text-[12.5px] font-semibold tabular-nums text-muted">{maskPhone(m.to_phone)} · {ago(m.created_at)}{m.delivered_at ? ` · remis ${ago(m.delivered_at)}` : ''}{m.attempts > 1 ? ` · ${m.attempts} essais` : ''}</span>
                       </button>
                       <span className="flex items-center gap-2">
-                        <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${tone}`}>{label}</span>
+                        <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${tone}`}>{label}</span>
                         {groupeOf(m.status) === 'echec' && <button type="button" disabled={busy} onClick={() => void relancer(m.id)} className={btn.small}>Relancer</button>}
                       </span>
                     </div>
-                    {m.error && <p className="text-[12px] font-bold text-[#a3321f]">{m.error}</p>}
+                    {m.error && <p className="text-[12px] font-bold text-danger-ink">{m.error}</p>}
                     {open && <p className="rounded-[12px] bg-bg px-3 py-2 text-[13px] font-medium leading-snug">{maskCode(m.body)}</p>}
                   </li>
                 );
@@ -156,20 +156,20 @@ export default function SmsPage() {
       <AlertPhones />
 
       {/* Outils. */}
-      <details className="group rounded-[22px] border border-line-soft bg-card">
-        <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between px-[18px] text-[14px] font-extrabold">Outils<span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">⌄</span></summary>
-        <div className="flex flex-col gap-3 border-t border-[#f0ede6] px-[18px] py-4">
+      <details className="group rounded-[16px] border border-line-soft bg-card">
+        <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between px-[18px] text-[14px] font-semibold">Outils<span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">⌄</span></summary>
+        <div className="flex flex-col gap-3 border-t border-line-soft px-[18px] py-4">
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-extrabold">SMS d’essai</span>
+            <span className="text-[13px] font-semibold">SMS d’essai</span>
             <span className="text-[12px] font-semibold text-muted">Vers un autre numéro que celui de la puce du téléphone passerelle.</span>
             <span className="flex flex-wrap gap-2">
-              <input value={essai} onChange={(e) => setEssai(e.target.value)} inputMode="tel" placeholder="Ex. 620 00 00 00" aria-label="Numéro pour le SMS d’essai" className="h-11 min-w-0 flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+              <input value={essai} onChange={(e) => setEssai(e.target.value)} inputMode="tel" placeholder="Ex. 620 00 00 00" aria-label="Numéro pour le SMS d’essai" className="h-11 min-w-0 flex-1 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
               <button type="button" disabled={busy || essai.replace(/\D/g, '').length < 9} onClick={() => void tester()} className={btn.line}>Envoyer l’essai</button>
             </span>
           </div>
           {etat?.mode === 'passerelle' && !etat.remise && <button type="button" disabled={busy} onClick={() => void brancher()} className={`${btn.line} self-start`}>Brancher les confirmations de remise</button>}
           <div className="flex flex-col gap-1">
-            <span className="text-[13px] font-extrabold">Quand part chaque SMS</span>
+            <span className="text-[13px] font-semibold">Quand part chaque SMS</span>
             <ul className="flex flex-col gap-0.5 text-[12.5px] font-semibold leading-snug text-muted">
               <li>Client · commande reçue : commande payable en espèces, avec le lien du suivi.</li>
               <li>Vendeur · nouvelle commande : après l’appel de confirmation.</li>

@@ -6,8 +6,8 @@ import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 interface Row { id: string; incident_kind: string; incident_note: string | null; incident_photo: string | null; incident_at: string; cancel_reason: string | null; shops: { name: string } | null }
 const KIND: Record<string, [string, string]> = {
   absent: ['Client absent', 'bg-sand'],
-  refuse: ['Colis refusé', 'bg-amber-soft text-[#7a5500]'],
-  abime: ['Colis abîmé', 'bg-[#fde8e4] text-[#a3321f]'],
+  refuse: ['Colis refusé', 'bg-amber-soft text-warn-ink'],
+  abime: ['Colis abîmé', 'bg-danger-soft text-danger-ink'],
 };
 
 /**
@@ -36,17 +36,17 @@ export default function IncidentsPage() {
     <>
       <PageHead title="Incidents de livraison" />
       <p className="text-[13.5px] font-semibold text-muted">Colis rapportés à la boutique par le livreur. Client absent ou refus : le déplacement du livreur est payé et retenu sur le remboursement (espèces : paiement à la livraison suspendu 30 jours). Colis abîmé : client remboursé en entier, à vous de décider pour le livreur et la boutique.</p>
-      {list?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun incident pour l’instant.</p>}
+      {list?.length === 0 && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun incident pour l’instant.</p>}
       {list && list.length > 0 && (
         <Panel label="Incidents de livraison" className="overflow-hidden">
           <ul>
             {list.map((r, i) => { const [label, tone] = KIND[r.incident_kind] ?? [r.incident_kind, 'bg-sand']; return (
-              <li key={r.id} className={`flex gap-3 px-[18px] py-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+              <li key={r.id} className={`flex gap-3 px-[18px] py-3 ${i ? 'border-t border-line-soft' : ''}`}>
                 {photos[r.id] && <a href={photos[r.id]} target="_blank" rel="noopener noreferrer" className="shrink-0">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={photos[r.id]} alt={`Photo : ${label}`} className="h-16 w-16 rounded-xl object-cover" /></a>}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[13.5px] font-extrabold">{r.shops?.name ?? 'Boutique'}</span>
-                    <span className="flex items-center gap-2 text-[12px] font-bold text-muted"><span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${tone}`}>{label}</span>{ago(r.incident_at)}</span>
+                    <span className="text-[13.5px] font-semibold">{r.shops?.name ?? 'Boutique'}</span>
+                    <span className="flex items-center gap-2 text-[12px] font-bold text-muted"><span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${tone}`}>{label}</span>{ago(r.incident_at)}</span>
                   </div>
                   <p className="text-[13px] font-semibold text-muted">{r.cancel_reason ?? r.incident_note}</p>
                 </div>

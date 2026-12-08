@@ -56,7 +56,7 @@ export default function ConfirmationsPage() {
       <PageHead title="Commandes à confirmer" />
       <p className="text-[13.5px] font-semibold text-muted">Appelez le client : vérifiez que c’est bien lui, l’adresse (et la personne sur place si l’adresse a été placée à distance), le jour de livraison. Le vendeur ne prépare qu’après « Confirmée ». Une commande payée en ligne se confirme après le paiement.</p>
       <Flash msg={msg} />
-      {list?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucune commande à confirmer.</p>}
+      {list?.length === 0 && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucune commande à confirmer.</p>}
       {list?.map((o) => {
         const late = Date.now() - Date.parse(o.created_at) > TROP_TARD_MS;
         const unpaid = o.payment_method !== 'livraison' && o.payment_status === 'en_attente';
@@ -67,8 +67,8 @@ export default function ConfirmationsPage() {
               <span className="font-display text-[19px] font-semibold">{o.buyer_name}</span>
               <span className="text-[12.5px] font-bold text-muted">Commandé {ago(o.created_at)}{o.attempts > 0 ? ` · ${o.attempts} essai${o.attempts > 1 ? 's' : ''} d’appel` : ''}</span>
             </div>
-            {late && <p className="rounded-[14px] bg-[#fde8e4] px-3.5 py-2.5 text-[13px] font-extrabold text-[#a3321f]">Plus de 24 h sans confirmation : si le client reste injoignable, annulez la commande.</p>}
-            {unpaid && <p className="rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[13px] font-extrabold text-[#7a5500]">Paiement en ligne pas encore reçu : appelez après le paiement.</p>}
+            {late && <p className="rounded-[14px] bg-danger-soft px-3.5 py-2.5 text-[13px] font-semibold text-danger-ink">Plus de 24 h sans confirmation : si le client reste injoignable, annulez la commande.</p>}
+            {unpaid && <p className="rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[13px] font-semibold text-warn-ink">Paiement en ligne pas encore reçu : appelez après le paiement.</p>}
             <div className="flex flex-wrap gap-2">
               {o.buyer_phone && <a href={tel(o.buyer_phone)!} className={btn.dark}>Appeler le client · {lisible(o.buyer_phone)}</a>}
               {a.contact_phone && <a href={tel(a.contact_phone)!} className={btn.line}>Personne sur place · {lisible(a.contact_phone)}</a>}
@@ -85,7 +85,7 @@ export default function ConfirmationsPage() {
               {o.delivery_date && <><dt className="font-bold text-muted">Livraison promise</dt><dd className="m-0 font-semibold">{jourTexte(o.delivery_date)}</dd></>}
               {o.note && <><dt className="font-bold text-muted">Note</dt><dd className="m-0 font-semibold">{o.note}</dd></>}
             </dl>
-            <input value={notes[o.id] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [o.id]: e.target.value }))} placeholder="Note de l’appel (facultative : messagerie, rappeler à 15 h…)" aria-label="Note de l’appel" maxLength={300} className="h-11 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+            <input value={notes[o.id] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [o.id]: e.target.value }))} placeholder="Note de l’appel (facultative : messagerie, rappeler à 15 h…)" aria-label="Note de l’appel" maxLength={300} className="h-11 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
             {cancelFor === o.id ? (
               <div className="flex flex-wrap gap-2">
                 <button type="button" disabled={busy} onClick={() => cancel(o)} className={btn.danger}>Confirmer l’annulation{o.payment_method !== 'livraison' ? ' (remboursement)' : ''}</button>
