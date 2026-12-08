@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duree, echeance, evaluer, lisible, resume, trier, type Element } from './file';
+import { duree, echeance, evaluer, lien, lisible, resume, trier, type Element } from './file';
 
 const T = Date.parse('2026-12-08T12:00:00Z');
 const il_y_a = (min: number) => new Date(T - min * 60_000).toISOString();
@@ -16,6 +16,10 @@ describe('file « À traiter » (§105.2)', () => {
   it('ordre : urgence, puis retard, puis ancienneté', () => {
     const f = trier([el('certification', 10), el('litige', 30 * 60), el('confirmation', 10), el('confirmation', 90)], T);
     expect(f.map((e) => e.id)).toEqual(['litige-1800', 'confirmation-90', 'confirmation-10', 'certification-10']);
+  });
+  it('le bouton d’un colis ouvre sa fiche', () => {
+    expect(lien({ sorte: 'colis_bloque', id: 'p1' })).toBe('/colis/p1');
+    expect(lien({ sorte: 'litige', id: 'l1' })).toBe('/litiges');
   });
   it('détails lisibles', () => {
     expect(lisible('Kadi Wax · orange_money')).toBe('Kadi Wax · Orange Money');

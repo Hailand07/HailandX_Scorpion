@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { formatGnf } from '@hailandx/commerce';
 import { useConsole } from '@/components/ConsoleShell';
-import { cle, duree, echeance, lisible, type Evalue } from '@/lib/file';
+import { cle, duree, echeance, lien, lisible, type Evalue } from '@/lib/file';
 
 const TON = {
   1: { barre: 'bg-danger', texte: 'text-danger-ink', fond: 'bg-danger-soft', mot: 'Urgent' },
@@ -54,7 +54,7 @@ export function LigneFile({ e, compacte = false }: { e: Evalue; compacte?: boole
           className={`h-11 flex-1 whitespace-nowrap rounded-[10px] border px-3.5 text-[13.5px] font-semibold disabled:opacity-60 sm:flex-none sm:h-9 ${e.moi ? 'border-lime-ink/30 bg-lime-soft text-lime-ink' : 'border-line bg-card hover:border-faint'}`}>
           {e.moi ? 'Je m’en occupe ✓' : e.pris_par ? 'Reprendre' : 'Je m’en occupe'}
         </button>
-        <Link href={e.regle.href} className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] bg-ink px-3.5 text-[13.5px] font-semibold text-white sm:h-9 sm:flex-none">{e.regle.action}</Link>
+        <Link href={lien(e)} className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] bg-ink px-3.5 text-[13.5px] font-semibold text-white sm:h-9 sm:flex-none">{e.regle.action}</Link>
       </div>
     </li>
   );

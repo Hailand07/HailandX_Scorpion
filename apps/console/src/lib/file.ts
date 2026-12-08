@@ -78,4 +78,7 @@ export function lisible(t: string): string {
   return t.replace(/[a-z]+(?:_[a-z]+)+/g, (m) => MOTS[m] ?? m.replace(/_/g, ' ')).replace(/ · $/, '');
 }
 
+/** Où mène le bouton d'action : la fiche du colis quand l'élément est un colis, sinon la page qui traite cette sorte. */
+export const lien = (e: Pick<Element, 'sorte' | 'id'>) => (e.sorte === 'colis_bloque' || e.sorte === 'incident' ? `/colis/${e.id}` : REGLES[e.sorte]?.href ?? '/');
+
 export const cle = (e: Pick<Element, 'sorte' | 'id'>) => `${e.sorte}:${e.id}`;

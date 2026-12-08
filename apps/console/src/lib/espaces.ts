@@ -18,7 +18,8 @@ export const ESPACES: Espace[] = [
     { href: '/incidents', label: 'Incidents de livraison', motsCles: 'absent refus porte incident' },
     { href: '/certifications', label: 'Certifications', motsCles: 'certifier boutique vendeur ouverture pièces' },
   ] },
-  { id: 'operations', label: 'Opérations', icone: 'operations', href: '/carte', onglets: [
+  { id: 'operations', label: 'Opérations', icone: 'operations', href: '/colis', onglets: [
+    { href: '/colis', label: 'Colis en direct', motsCles: 'colis direct étape retard livraison en cours bloqué fiche suivi' },
     { href: '/carte', label: 'Carte en direct', motsCles: 'carte livreurs position direct domiciles' },
     { href: '/livreurs', label: 'Livreurs', motsCles: 'livreur flotte valider suspendre espèces plafond' },
     { href: '/trajets', label: 'Trajets', motsCles: 'historique trajet parcours gps rejouer' },

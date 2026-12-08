@@ -50,7 +50,7 @@ export default function AujourdhuiPage() {
         <Tuile href="/commerce" label="Commandé" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `${jour.colis_remis} colis remis · ${formatGnf(jour.remis_gnf, false)}` : ''} />
         <Tuile href="/direction" label="Gagné par Hailand" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub="commission + livraison − frais" />
         <Tuile href="/carte" label="Livreurs en service" value={o ? `${o.couriers_online} / ${o.couriers_valid}` : '…'} sub="vus dans le dernier quart d’heure" />
-        <Tuile href="/carte" label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub={o?.parcels_stuck ? 'prêts depuis plus de 45 min' : 'aucun colis n’attend'} alerte={Boolean(o?.parcels_stuck)} large />
+        <Tuile href="/colis" label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub={o?.parcels_stuck ? 'prêts depuis plus de 45 min' : 'aucun colis n’attend'} alerte={Boolean(o?.parcels_stuck)} large />
       </section>
       <div className="order-1 grid gap-4 md:order-none xl:grid-cols-[1.55fr_1fr]">
         <Panel title="À faire maintenant" className="overflow-hidden"
