@@ -44,6 +44,10 @@
 /* Chiffres alignés partout : les montants se comparent d'un coup d'œil. */
 body { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+/* Téléphone : rien ne doit élargir la page. Une liste déroulante prend sinon la largeur de son option la plus longue,
+   et un élément de grille celle de son contenu. Les tableaux défilent dans leur propre cadre. */
+select, input, textarea { min-width: 0; max-width: 100%; }
+.grid > * { min-width: 0; }
 
 /* ── Barre latérale : rail de 68 px qui se déplie au survol (ou au clavier), épinglable ───────────────────────────── */
 .cx-barre { width: 68px; transition: width 220ms cubic-bezier(.2, .8, .2, 1), box-shadow 220ms ease; }

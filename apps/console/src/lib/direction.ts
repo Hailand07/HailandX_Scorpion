@@ -1,6 +1,6 @@
 /** Tableau de bord de direction (lot C4, `HAILANDX.md` §104.4) : périodes, comparaison, alertes. Heure de Conakry = UTC. */
 export type Choix = 'jour' | 'semaine' | 'mois' | 'annee' | 'perso';
-export interface Periode { debut: string; fin: string; avantDebut: string; avantFin: string; libelle: string; comparaison: string }
+export interface Periode { debut: string; fin: string; avantDebut: string; avantFin: string; libelle: string; comparaison: string /* « au mois dernier », avec sa préposition */ }
 
 const jourUtc = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 const plusJours = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
@@ -10,16 +10,16 @@ const iso = (d: Date) => d.toISOString();
 export function periode(choix: Choix, maintenant = new Date(), du?: string, au?: string): Periode {
   const aujourdhui = jourUtc(maintenant);
   let debut: Date; let fin: Date; let libelle: string; let avantDebut: Date; let avantFin: Date; let comparaison: string;
-  if (choix === 'jour') { debut = aujourdhui; fin = plusJours(debut, 1); libelle = 'Aujourd’hui'; comparaison = 'hier'; }
-  else if (choix === 'semaine') { const lundi = plusJours(aujourdhui, -((aujourdhui.getUTCDay() + 6) % 7)); debut = lundi; fin = plusJours(lundi, 7); libelle = 'Cette semaine'; comparaison = 'la semaine dernière'; }
-  else if (choix === 'mois') { debut = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1)); fin = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth() + 1, 1)); libelle = 'Ce mois'; comparaison = 'le mois dernier'; }
-  else if (choix === 'annee') { debut = new Date(Date.UTC(aujourdhui.getUTCFullYear(), 0, 1)); fin = new Date(Date.UTC(aujourdhui.getUTCFullYear() + 1, 0, 1)); libelle = 'Cette année'; comparaison = 'l’année dernière'; }
+  if (choix === 'jour') { debut = aujourdhui; fin = plusJours(debut, 1); libelle = 'Aujourd’hui'; comparaison = 'à hier'; }
+  else if (choix === 'semaine') { const lundi = plusJours(aujourdhui, -((aujourdhui.getUTCDay() + 6) % 7)); debut = lundi; fin = plusJours(lundi, 7); libelle = 'Cette semaine'; comparaison = 'à la semaine dernière'; }
+  else if (choix === 'mois') { debut = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), 1)); fin = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth() + 1, 1)); libelle = 'Ce mois'; comparaison = 'au mois dernier'; }
+  else if (choix === 'annee') { debut = new Date(Date.UTC(aujourdhui.getUTCFullYear(), 0, 1)); fin = new Date(Date.UTC(aujourdhui.getUTCFullYear() + 1, 0, 1)); libelle = 'Cette année'; comparaison = 'à l’année dernière'; }
   else {
     debut = du ? new Date(`${du}T00:00:00Z`) : plusJours(aujourdhui, -29);
     fin = plusJours(au ? new Date(`${au}T00:00:00Z`) : aujourdhui, 1);
     if (fin <= debut) fin = plusJours(debut, 1);
     libelle = `Du ${debut.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })} au ${plusJours(fin, -1).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
-    comparaison = 'la période précédente';
+    comparaison = 'à la période précédente';
   }
   if (choix === 'mois') { avantDebut = new Date(Date.UTC(debut.getUTCFullYear(), debut.getUTCMonth() - 1, 1)); avantFin = debut; }
   else if (choix === 'annee') { avantDebut = new Date(Date.UTC(debut.getUTCFullYear() - 1, 0, 1)); avantFin = debut; }

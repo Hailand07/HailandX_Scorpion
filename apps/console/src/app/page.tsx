@@ -3,62 +3,78 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatGnf } from '@hailandx/commerce';
 import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
+import { FileErreur, LigneFile } from '@/components/File';
 import { journalText, roleText, type JournalEntry } from '@/lib/format';
 import { aujourdhui, type Chiffres } from '@/lib/chiffres';
+import { resume } from '@/lib/file';
 
-/** Vue d'ensemble : chiffres du jour, ce qui attend l'équipe, dernières actions. */
-export default function OverviewPage() {
-  const { sb, overview: o } = useConsole();
-  const [log, setLog] = useState<JournalEntry[]>([]);
-  useEffect(() => { void sb.rpc('fn_console_journal', { p_limit: 6 }).then(({ data }) => setLog((data as JournalEntry[]) ?? [])); }, [sb, o]);
-  // Lot C2 : chiffres d'argent du jour lus dans le grand livre (avant : colis créés × taux, une estimation).
+const VISITE = 'cx.derniere_visite';
+const lireVisite = () => { try { return localStorage.getItem(VISITE); } catch { return null; } };
+const heure = (d: string) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const quand = (d: string) => new Date(d).toDateString() === new Date().toDateString() ? heure(d) : new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+/**
+ * Aujourd'hui (§105.2) : la réponse d'abord. Les chiffres du jour (chacun ouvre son détail), ce qu'il faut faire maintenant
+ * (le haut de la file « À traiter »), et ce qui a changé depuis la dernière visite de cette personne sur cet appareil.
+ */
+export default function AujourdhuiPage() {
+  const { sb, overview: o, file, fileErreur } = useConsole();
+  const [log, setLog] = useState<JournalEntry[] | null>(null);
+  const [logErreur, setLogErreur] = useState(false);
   const [jour, setJour] = useState<Chiffres | null>(null);
   const [jourErreur, setJourErreur] = useState(false);
+  const [visite, setVisite] = useState<string | null>(null);
+
+  // La dernière visite est lue une fois à l'arrivée, puis remplacée par maintenant (la prochaine fois, « depuis » = aujourd'hui).
+  useEffect(() => {
+    setVisite(lireVisite());
+    const t = setTimeout(() => { try { localStorage.setItem(VISITE, new Date().toISOString()); } catch { /* stockage indisponible */ } }, 4000);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => { void sb.rpc('fn_console_journal', { p_limit: 12 }).then(({ data, error }) => { setLogErreur(Boolean(error)); if (!error) setLog((data as JournalEntry[]) ?? []); }); }, [sb, o]);
   useEffect(() => {
     const { debut, fin } = aujourdhui();
     void sb.rpc('fn_console_chiffres', { p_debut: debut, p_fin: fin }).then(({ data, error }) => { setJourErreur(Boolean(error)); if (!error) setJour(data as Chiffres); });
   }, [sb, o]);
 
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const todo = o ? [
-    { n: o.certifs_pending, t: 'Demandes de certification', s: 'Boutiques en attente de vérification avant HailandMap', href: '/certifications', c: 'bg-blue-soft text-blue' },
-    { n: o.couriers_pending, t: 'Dossiers de livreurs', s: 'Candidatures à vérifier et valider', href: '/livreurs', c: 'bg-lime text-ink' },
-    { n: o.disputes_open, t: o.disputes_open > 1 ? 'Litiges ouverts' : 'Litige ouvert', s: 'Acheteur, vendeur et livreur attendent une décision', href: '/litiges', c: 'bg-[#fde8e4] text-[#a3321f]' },
-    { n: o.cash_over_limit, t: 'Espèces à récupérer', s: 'Livreurs au-dessus de leur plafond d’espèces', href: '/livreurs', c: 'bg-amber-soft text-[#9a6b00]' },
-    { n: o.reports_open, t: 'Avis signalés', s: 'Signalés par des vendeurs', href: '/litiges', c: 'bg-sand text-ink' },
-  ].filter((x) => x.n > 0) : [];
+  const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const nouveaux = log && visite ? log.filter((e) => e.created_at > visite) : [];
+  const haut = (file ?? []).slice(0, 6);
 
   return (
     <>
-      <PageHead title="Vue d’ensemble" sub={`${today[0]!.toUpperCase()}${today.slice(1)} · Conakry`} />
-      {jourErreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres d’argent du jour n’ont pas pu être lus : les montants affichés ne sont pas à jour.</p>}
-      <section aria-label="Chiffres du jour" className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-        <Kpi label="Commandes aujourd’hui" value={o ? String(o.orders_today) : '…'} sub={o ? `${o.shops_open} boutique${o.shops_open > 1 ? 's' : ''} ouverte${o.shops_open > 1 ? 's' : ''}` : ''} />
-        <Kpi label="Commandé aujourd’hui" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `Remis au client : ${formatGnf(jour.remis_gnf)} (${jour.colis_remis} colis)` : ''} />
-        <Kpi label="Gagné par Hailand aujourd’hui" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub={jour ? `Commission ${formatGnf(jour.commission_gnf, false)} · livraison ${formatGnf(jour.marge_livraison_gnf, false)} · frais ${formatGnf(jour.frais_paiement_gnf, false)}` : 'Commission + livraison − frais de paiement'} />
-        <Kpi label="Livreurs en service" value={o ? `${o.couriers_online} / ${o.couriers_valid}` : '…'} sub={o?.couriers_pending ? `${o.couriers_pending} dossier${o.couriers_pending > 1 ? 's' : ''} à valider` : 'Vus dans le dernier quart d’heure'} />
-        <Kpi label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub="Prêts depuis plus de 45 min" alert={Boolean(o?.parcels_stuck)} />
+      <PageHead title="Aujourd’hui" sub={`${date[0]!.toUpperCase()}${date.slice(1)} · ${file ? resume(file) : fileErreur ? 'la file n’a pas pu être lue' : '…'}`} />
+      {jourErreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres d’argent du jour n’ont pas pu être lus : les montants ci-dessous ne sont pas à jour.</p>}
+      <section aria-label="Chiffres du jour" className="order-2 grid grid-cols-2 gap-3 md:order-none md:grid-cols-3 xl:grid-cols-5">
+        <Tuile href="/commerce" label="Commandes" value={o ? String(o.orders_today) : '…'} sub={o ? `${o.shops_open} boutique${o.shops_open > 1 ? 's' : ''} ouverte${o.shops_open > 1 ? 's' : ''}` : ''} />
+        <Tuile href="/commerce" label="Commandé" value={jour ? formatGnf(jour.commande_gnf) : '…'} sub={jour ? `${jour.colis_remis} colis remis · ${formatGnf(jour.remis_gnf, false)}` : ''} />
+        <Tuile href="/direction" label="Gagné par Hailand" value={jour ? formatGnf(jour.net_hailand_gnf) : '…'} sub="commission + livraison − frais" />
+        <Tuile href="/carte" label="Livreurs en service" value={o ? `${o.couriers_online} / ${o.couriers_valid}` : '…'} sub="vus dans le dernier quart d’heure" />
+        <Tuile href="/carte" label="Colis bloqués" value={o ? String(o.parcels_stuck) : '…'} sub={o?.parcels_stuck ? 'prêts depuis plus de 45 min' : 'aucun colis n’attend'} alerte={Boolean(o?.parcels_stuck)} large />
       </section>
-      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title="À traiter" className="overflow-hidden">
-          {o && todo.length === 0 && <p className="border-t border-[#f0ede6] px-[18px] py-5 text-[14px] font-semibold text-muted">Rien n’attend l’équipe pour l’instant.</p>}
-          {todo.map((x) => (
-            <Link key={x.t} href={x.href} className="flex items-center gap-3.5 border-t border-[#f0ede6] px-[18px] py-3 hover:bg-[#faf9f5]">
-              <span className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl font-display text-[16px] font-bold ${x.c}`}>{x.n}</span>
-              <span className="flex min-w-0 flex-1 flex-col"><span className="text-[14.5px] font-extrabold">{x.t}</span><span className="text-[12.5px] font-semibold text-muted">{x.s}</span></span>
-              <span className="hidden h-9 items-center rounded-[11px] border border-line px-3.5 text-[13px] font-extrabold sm:flex">Traiter</span>
-            </Link>
-          ))}
+      <div className="order-1 grid gap-4 md:order-none xl:grid-cols-[1.55fr_1fr]">
+        <Panel title="À faire maintenant" className="overflow-hidden"
+          right={file && file.length > 0 ? <Link href="/a-traiter" className="text-[13.5px] font-semibold text-info">Toute la file · {file.length}</Link> : undefined}>
+          {fileErreur && <FileErreur />}
+          {file && file.length === 0 && <p className="border-t border-line-soft px-[18px] py-5 text-[14px] text-muted">Rien n’attend l’équipe : tout est à jour.</p>}
+          <ul>{haut.map((e) => <LigneFile key={`${e.sorte}:${e.id}`} e={e} compacte />)}</ul>
+          {file && file.length > haut.length && <Link href="/a-traiter" className="block border-t border-line-soft px-[18px] py-3 text-[13.5px] font-semibold text-info">Voir les {file.length - haut.length} autres</Link>}
         </Panel>
-        <Panel title="Journal récent" right={<Link href="/journal" className="text-[13px] font-extrabold text-blue">Tout voir</Link>}>
+        <Panel title={visite ? `Depuis votre visite de ${quand(visite)}` : 'Dernières actions'} right={<Link href="/journal" className="text-[13.5px] font-semibold text-info">Journal</Link>}>
+          {logErreur && <p role="alert" className="border-t border-line-soft px-[18px] py-3 text-[13px] font-semibold text-danger-ink">Le journal n’a pas pu être lu.</p>}
+          {log && visite && <p className="border-t border-line-soft px-[18px] py-2.5 text-[13px] text-muted">{nouveaux.length ? `${nouveaux.length} action${nouveaux.length > 1 ? 's' : ''} nouvelle${nouveaux.length > 1 ? 's' : ''}.` : 'Rien de nouveau depuis.'}</p>}
           <ul className="px-[18px] pb-3">
-            {log.length === 0 && <li className="border-t border-[#f0ede6] py-3 text-[13px] font-semibold text-muted">Aucune action enregistrée pour l’instant.</li>}
-            {log.map((e) => (
-              <li key={e.id} className="flex gap-2.5 border-t border-[#f0ede6] py-2.5 text-[13px] font-semibold leading-snug">
-                <span className="w-[52px] shrink-0 font-bold text-muted">{new Date(e.created_at).toDateString() === new Date().toDateString() ? new Date(e.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : new Date(e.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>
-                <span>{journalText(e)}<span className="text-muted"> · {e.actor_name}{e.actor_role ? ` (${roleText(e.actor_role)})` : ''}</span></span>
-              </li>
-            ))}
+            {log && log.length === 0 && <li className="border-t border-line-soft py-3 text-[13px] text-muted">Aucune action enregistrée pour l’instant.</li>}
+            {(log ?? []).slice(0, 8).map((e) => {
+              const nouveau = Boolean(visite && e.created_at > visite);
+              return (
+                <li key={e.id} className="flex gap-2.5 border-t border-line-soft py-2.5 text-[13px] leading-snug">
+                  <span className="w-[46px] shrink-0 font-mono text-[12px] text-muted">{quand(e.created_at)}</span>
+                  {nouveau && <span aria-label="nouveau" className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-info" />}
+                  <span className={nouveau ? 'font-semibold' : ''}>{journalText(e)}<span className="font-normal text-muted"> · {e.actor_name}{e.actor_role ? ` (${roleText(e.actor_role)})` : ''}</span></span>
+                </li>
+              );
+            })}
           </ul>
         </Panel>
       </div>
@@ -66,12 +82,12 @@ export default function OverviewPage() {
   );
 }
 
-function Kpi({ label, value, sub, alert }: { label: string; value: string; sub: string; alert?: boolean }) {
+function Tuile({ href, label, value, sub, alerte, large }: { href: string; label: string; value: string; sub: string; alerte?: boolean; large?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[20px] border border-line-soft bg-card px-[18px] py-4">
-      <span className="text-[12.5px] font-bold text-muted">{label}</span>
-      <span className={`font-display text-[22px] font-semibold lg:text-[26px] ${alert ? 'text-[#c2410c]' : ''}`}>{value}</span>
-      <span className="text-[12px] font-bold text-muted">{sub}</span>
-    </div>
+    <Link href={href} className={`group flex min-w-0 flex-col gap-1 rounded-[16px] ${large ? 'col-span-2 md:col-span-1' : ''} border bg-card px-4 py-3.5 transition-colors hover:border-faint ${alerte ? 'border-danger/40' : 'border-line-soft'}`}>
+      <span className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-muted">{label}<span aria-hidden="true" className="text-faint opacity-0 transition-opacity group-hover:opacity-100">→</span></span>
+      <span className={`truncate font-mono text-[20px] font-semibold tracking-[-0.02em] lg:text-[23px] ${alerte ? 'text-danger' : ''}`}>{value}</span>
+      <span className="truncate text-[12px] text-muted">{sub}</span>
+    </Link>
   );
 }

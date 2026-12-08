@@ -52,7 +52,7 @@ export default function DirectionPage() {
 
   return (
     <>
-      <PageHead title="Direction" sub={`${p.libelle} · comparé à ${p.comparaison}`} />
+      <PageHead title="Direction" sub={`${p.libelle} · comparé ${p.comparaison}`} />
       {selecteur}
       {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres n’ont pas pu être lus. <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
 

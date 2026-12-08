@@ -7,6 +7,7 @@ import { browserClient, Icon, unreadNotifications, useSession, signOutHailand } 
 import { Barre, IconeEspaceSvg, useBarre, type Pastille } from '@/components/Barre';
 import { Palette } from '@/components/Palette';
 import { ESPACES, situer } from '@/lib/espaces';
+import { trier, type Element, type Evalue } from '@/lib/file';
 import { phoneText } from '@/lib/format';
 import { Chargement } from '@hailandx/ui';
 
@@ -16,7 +17,8 @@ export interface Overview {
   parcels_stuck: number; certifs_pending: number; disputes_open: number; reports_open: number; cash_over_limit: number; shops_open: number;
 }
 
-interface Ctx { sb: SupabaseClient; uid: string; role: 'fondateur' | 'operateur'; phone: string | null; overview: Overview | null; refresh: () => Promise<void> }
+/** file : la file « À traiter » triée (null = pas encore lue) ; fileErreur : la lecture a échoué (jamais confondu avec « rien à faire »). */
+interface Ctx { sb: SupabaseClient; uid: string; role: 'fondateur' | 'operateur'; phone: string | null; overview: Overview | null; file: Evalue[] | null; fileErreur: boolean; refresh: () => Promise<void> }
 const ConsoleCtx = createContext<Ctx | null>(null);
 /** Accès à la console depuis une page : client Supabase, rôle de la personne connectée, chiffres du jour. */
 export function useConsole(): Ctx {
@@ -26,14 +28,18 @@ export function useConsole(): Ctx {
 }
 
 /** Pastilles de la barre : ce qui attend une action, par espace (rouge = urgent, orange = à décider). */
-function pastilles(o: Overview | null): Partial<Record<string, Pastille>> {
+function pastilles(o: Overview | null, file: Evalue[] | null): Partial<Record<string, Pastille>> {
   if (!o) return {};
   const urgent = o.disputes_open + o.parcels_stuck;
   return {
-    traiter: { n: o.certifs_pending + o.disputes_open + o.reports_open, ton: urgent > 0 ? 'rouge' : 'orange' },
+    traiter: file ? { n: file.length, ton: file.some((e) => e.priorite === 1) ? 'rouge' : 'orange' }
+      : { n: o.certifs_pending + o.disputes_open + o.reports_open, ton: urgent > 0 ? 'rouge' : 'orange' },
     operations: { n: o.couriers_pending + o.cash_over_limit + o.parcels_stuck, ton: o.parcels_stuck > 0 ? 'rouge' : 'orange' },
   };
 }
+
+/** Espaces de la barre du bas sur téléphone. */
+const BAS = ['jour', 'traiter', 'operations', 'argent'];
 
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -51,16 +57,20 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<'fondateur' | 'operateur'>('operateur');
   const [overview, setOverview] = useState<Overview | null>(null);
   const [unread, setUnread] = useState(0);
+  const [file, setFile] = useState<Evalue[] | null>(null);
+  const [fileErreur, setFileErreur] = useState(false);
   const [palette, setPalette] = useState(false);
   const [tiroir, setTiroir] = useState(false);
   const barre = useBarre();
 
   const refresh = useCallback(async () => {
     if (!sb) return;
-    const [{ data }, n] = await Promise.all([sb.rpc('fn_console_overview'), unreadNotifications(sb, 'console')]);
+    const [{ data }, n, f] = await Promise.all([sb.rpc('fn_console_overview'), unreadNotifications(sb, 'console'), sb.rpc('fn_console_a_traiter')]);
     const row = Array.isArray(data) ? data[0] : data;
     if (row) setOverview(row as Overview);
     setUnread(n);
+    setFileErreur(Boolean(f.error));
+    if (!f.error) setFile(trier((f.data as Element[]) ?? []));
   }, [sb]);
 
   useEffect(() => {
@@ -100,7 +110,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   const phone = session.user.phone ?? null;
   const { espace, onglet } = situer(path);
-  const pts = pastilles(overview);
+  const pts = pastilles(overview, file);
   const sortir = async () => { await signOutHailand(sb); window.location.replace('/connexion'); };
   const pied = (
     <div className="flex items-center gap-3 rounded-[10px] py-1.5 pl-[9px]">
@@ -112,7 +122,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     </div>
   );
   return (
-    <ConsoleCtx.Provider value={{ sb, uid: session.user.id, role, phone, overview, refresh }}>
+    <ConsoleCtx.Provider value={{ sb, uid: session.user.id, role, phone, overview, file, fileErreur, refresh }}>
       <Barre courant={espace?.id ?? null} pastilles={pts} ouverte={barre.ouverte} epinglee={barre.epinglee} onEpingler={barre.epingler}
         onEntrer={barre.entrer} onSortir={barre.sortir} onFocus={barre.setFocus} pied={pied} />
       {/* Téléphone : menu en tiroir */}
@@ -133,9 +143,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       )}
       <div className={`cx-contenu flex min-h-dvh flex-col ${barre.epinglee ? 'lg:pl-[248px]' : 'lg:pl-[68px]'}`}>
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line-soft bg-card/95 px-4 py-2.5 backdrop-blur lg:px-8">
-          <button type="button" onClick={() => setTiroir(true)} aria-label="Menu" className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-line lg:hidden">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-          </button>
+          <Link href="/" aria-label="Aujourd’hui" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-ink lg:hidden"><span className="h-[11px] w-[11px] rounded-[3px] bg-lime" /></Link>
           <button type="button" onClick={() => setPalette(true)} className="flex h-10 min-w-0 max-w-[520px] flex-1 items-center gap-2.5 rounded-[10px] border border-line bg-[#f8f8f6] px-3 text-left text-[14px] text-muted hover:border-faint">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
             <span className="flex-1 truncate">Rechercher une page, une personne, une boutique…</span>
@@ -155,8 +163,31 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             })}
           </div>
         )}
-        <main className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-1 flex-col gap-5 px-4 py-6 lg:px-8 lg:py-7">{children}</main>
+        <main className="mx-auto flex w-full min-w-0 max-w-[1320px] flex-1 flex-col gap-5 px-4 pb-28 pt-5 lg:px-8 lg:py-7">{children}</main>
       </div>
+      {/* Téléphone : les 4 espaces du quotidien sous le pouce, le reste dans « Menu » (§105). */}
+      <nav aria-label="Console (téléphone)" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line-soft bg-card/95 backdrop-blur lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        {BAS.map((id) => {
+          const e = ESPACES.find((x) => x.id === id)!;
+          const on = espace?.id === id;
+          const p = pts[id];
+          return (
+            <Link key={id} href={e.href} aria-current={on ? 'page' : undefined} className={`relative flex h-[58px] flex-col items-center justify-center gap-0.5 text-[11px] ${on ? 'font-semibold text-ink' : 'text-muted'}`}>
+              <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${on ? 'bg-ink text-lime' : ''}`}>
+                <IconeEspaceSvg nom={e.icone} taille={18} />
+                {p && p.n > 0 && <span className={`absolute -right-1 -top-1 min-w-[18px] rounded-full px-1 text-center text-[10.5px] font-bold leading-[18px] ${p.ton === 'rouge' ? 'bg-danger text-white' : 'bg-warn text-white'}`}>{p.n > 99 ? '99+' : p.n}<span className="sr-only"> à traiter</span></span>}
+              </span>
+              <span className="truncate">{e.label}</span>
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setTiroir(true)} className={`flex h-[58px] flex-col items-center justify-center gap-0.5 text-[11px] ${espace && !BAS.includes(espace.id) ? 'font-semibold text-ink' : 'text-muted'}`}>
+          <span className={`flex h-7 w-12 items-center justify-center rounded-full ${espace && !BAS.includes(espace.id) ? 'bg-ink text-lime' : ''}`}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></svg>
+          </span>
+          {espace && !BAS.includes(espace.id) ? espace.label : 'Menu'}
+        </button>
+      </nav>
       <Palette sb={sb} ouverte={palette} fermer={() => setPalette(false)} />
     </ConsoleCtx.Provider>
   );

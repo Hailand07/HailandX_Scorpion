@@ -14,7 +14,7 @@ interface Depense { id: string; date_dep: string; categorie: string; type_charge
 interface Mouvement { id: number; compte_id: string; date_op: string; montant_gnf: number; nature: string; libelle: string; reference: string | null; depense_id: string | null; annule_id: number | null }
 interface Rappro { id: string; compte_id: string; debut: string; fin: string; base_net_gnf: number; releve_net_gnf: number; ecart_gnf: number; statut: string; note: string | null; created_at: string }
 
-const champ = 'h-11 rounded-[12px] border border-line bg-card px-3 text-[14px] font-semibold outline-none focus:border-blue';
+const champ = 'h-11 w-full min-w-0 rounded-[12px] border border-line bg-card px-3 text-[14px] font-semibold outline-none focus:border-blue';
 const today = () => new Date().toISOString().slice(0, 10);
 const jour = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 type Onglet = 'tresorerie' | 'depenses' | 'rapprochements';

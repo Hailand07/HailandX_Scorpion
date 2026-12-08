@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-08 | §105.2 : lot R2 — file unique « À traiter » (urgence, délai, « Je m'en occupe »), accueil « Aujourd'hui » refait, Console optimisée pour le téléphone (barre du bas, 27 pages vérifiées à 390 px) ; migration `2027-01-05_file_a_traiter.sql` appliquée (accord du fondateur). |
 | 2026-12-08 | §105 : refonte de la Console validée par le fondateur (7 espaces, plan R1–R6) ; lot R1 — nouveau style, barre latérale qui se déplie au survol, onglets par espace, recherche Ctrl K. |
 | 2026-12-08 | §104.22 / §104.27 : PR #144 fusionnée et les 4 applications en ligne ; `2026-12-30_versement_direct_ferme.sql` appliquée et vérifiée — versements et retraits ne s'enregistrent plus qu'après approbation du rôle finance. |
 | 2026-12-08 | §104.27 : lot C8 bis — demandes de retrait des vendeurs et livreurs : préparées par l'équipe, approuvées par le rôle finance (migration appliquée ; fermeture du retrait direct avec celle d'après fusion). |
@@ -2871,4 +2872,16 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Organisation** : `lib/espaces.ts` (espaces, onglets, `situer`, `chercherPages`) ; test `lib/espaces.test.ts` : 7 espaces, aucune page oubliée, sous-pages situées, recherche sans accents.
 - Vérifié : `npm run lint`, tests ✅ (662), build de la Console ✅ ; captures avec données simulées (rail, barre dépliée, recherche, Direction).
 
-**Prochaine étape** : R2 (Aujourd'hui + À traiter).
+
+### 105.2 Lot R2 — Aujourd'hui et À traiter, Console sur téléphone (2026-12-08) — ✅ code et tests ; ✅ migration `2027-01-05_file_a_traiter.sql` appliquée en production (accord du fondateur), vérifiée sur la vraie base (transaction annulée)
+- **À traiter = une seule file** (`/a-traiter`, premier onglet de l'espace) : commandes à confirmer, colis bloqués, incidents de livraison, litiges, avis signalés, certifications, dossiers de livreurs, espèces au-dessus du plafond, retraits à préparer ou à approuver, versements à approuver, écarts de rapprochement. Chaque ligne : **urgence** (Urgent / Attention / Normal), quoi et pour qui, montant, **depuis quand et délai** (barre verte → orange → rouge ; « reste 20 min » ou « en retard de 1 h 10 »), qui s'en occupe, et le bouton de l'action (Appeler, Trancher, Approuver…) qui ouvre la bonne page. Filtres : Tout, Urgent, Sans personne, Les miens ; par sujet (Commandes et colis, Litiges et avis, Argent, Boutiques et livreurs).
+- **Délais** (`lib/file.ts`) : commande à confirmer 30 min, colis bloqué 45 min, incident 1 h, litige, espèces, retraits et versements 24 h, avis, certification, dossier de livreur 48 h, écart de rapprochement 72 h. Un élément en retard **monte d'un cran**. Ordre : urgence, retard le plus grand, le plus ancien.
+- **« Je m'en occupe »** : visible par toute l'équipe (« Mariam s'en occupe ») ; un collègue peut **reprendre** ; « Je m'en occupe ✓ » pour libérer. Évite que deux personnes appellent le même client.
+- **Aujourd'hui** (accueil) : phrase-réponse en tête (« 8 éléments à traiter · 3 urgents · 4 en retard · 6 sans personne. ») ; 5 chiffres du jour qui ouvrent chacun leur détail ; **À faire maintenant** (le haut de la file) ; **Depuis votre visite de 12:47** (actions du journal nouvelles depuis la dernière visite sur cet appareil, marquées d'un point). Une lecture qui échoue est dite comme telle, jamais « rien à faire ».
+- **Pastille « À traiter »** de la barre = taille de la file, rouge s'il y a un urgent.
+- **Téléphone** : barre d'onglets **en bas** (Aujourd'hui, À traiter, Opérations, Argent, Menu) avec pastilles ; sur l'accueil, « À faire maintenant » passe **avant** les chiffres ; boutons de la file en pleine largeur, 44 px de haut. **Toutes les pages** (27) vérifiées à 390 px de large par un script qui cherche tout débordement : une seule page débordait (Comptabilité, listes déroulantes trop larges) — corrigée, et garde-fou global (listes, champs et éléments de grille ne peuvent plus élargir la page).
+- Corrigé : « comparé à le mois dernier » → « comparé au mois dernier » (Direction).
+- **Base** : table `prises_en_charge`, fonctions `fn_console_a_traiter`, `fn_console_prendre`, `fn_console_lacher` ; `BASE_DE_DONNEES.md` révision 80. NavigationX et HailandMap : rien à changer.
+- Vérifié : `npm run lint`, tests ✅ (`supabase/tests/a-traiter.test.ts`, `lib/file.test.ts`), build de la Console ✅ ; captures ordinateur et téléphone avec données simulées.
+
+**Prochaine étape** : R3 (Opérations : colis en direct par étape, fiche colis, carte, livreurs).

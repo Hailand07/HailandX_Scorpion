@@ -11,7 +11,8 @@ export const ESPACES: Espace[] = [
     { href: '/', label: 'Aujourd’hui', motsCles: 'accueil tableau de bord vue ensemble' },
     { href: '/notifications', label: 'Notifications', motsCles: 'alertes messages' },
   ] },
-  { id: 'traiter', label: 'À traiter', icone: 'traiter', href: '/confirmations', onglets: [
+  { id: 'traiter', label: 'À traiter', icone: 'traiter', href: '/a-traiter', onglets: [
+    { href: '/a-traiter', label: 'Toute la file', motsCles: 'file priorité urgent retard je m’en occupe prise en charge' },
     { href: '/confirmations', label: 'Commandes à confirmer', motsCles: 'appel confirmation nouvelle commande' },
     { href: '/litiges', label: 'Litiges et avis', motsCles: 'litige plainte avis signalement question' },
     { href: '/incidents', label: 'Incidents de livraison', motsCles: 'absent refus porte incident' },
