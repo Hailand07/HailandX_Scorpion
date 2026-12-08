@@ -118,3 +118,37 @@ describe('DK1 : chemin du dernier kilomètre', () => {
     expect(await as(db, U.livreur, () => q('select id from chemins_dernier_km'))).toEqual([]);
   });
 });
+
+describe('DK2 : vérification dans HailandMap ; DK3 : chemin jusqu’à la porte', () => {
+  const chemin = async (statut: string) => (await as(db, U.admin, () => q<{ id: string; passages: number; autres: unknown[]; points: number[][]; adresse: string | null }>('select * from fn_chemins($1)', [statut])));
+  it('liste pour les agents seulement, avec les autres passages vers la même adresse', async () => {
+    const l = await chemin('a_verifier');
+    expect(l).toHaveLength(1);
+    expect(l[0]!.passages).toBe(2);
+    expect(l[0]!.autres).toHaveLength(1);
+    expect(await as(db, U.livreur, () => refused(db.query("select * from fn_chemins('a_verifier')")))).toMatch(/RESERVE_AUX_AGENTS/);
+  });
+  it('rejet avec motif ; certification d’un tracé affiné qui finit à la porte ; garde-fous', async () => {
+    const [c] = await chemin('a_verifier');
+    expect(await as(db, U.admin, () => refused(db.query("select fn_chemin_decider($1, 'rejete', null, 'flou')", [c!.id])))).toMatch(/MOTIF_DE_REFUS/);
+    const loin = [[FIN.lng, nord(0)], [FIN.lng, nord(300)]];
+    expect(await as(db, U.admin, () => refused(db.query("select fn_chemin_decider($1, 'certifie', $2::jsonb)", [c!.id, JSON.stringify(loin)])))).toMatch(/bien plus long/);
+    const ailleurs = [[FIN.lng, nord(0)], [FIN.lng + 0.0004, nord(20)]];
+    expect(await as(db, U.admin, () => refused(db.query("select fn_chemin_decider($1, 'certifie', $2::jsonb)", [c!.id, JSON.stringify(ailleurs)])))).toMatch(/finir à la porte/);
+    const affine = [[FIN.lng, nord(0)], [FIN.lng, nord(25)], [FIN.lng, nord(47)]];
+    expect(await as(db, U.livreur, () => refused(db.query("select fn_chemin_decider($1, 'certifie', $2::jsonb)", [c!.id, JSON.stringify(affine)])))).toMatch(/RESERVE_AUX_AGENTS/);
+    await as(db, U.admin, () => db.query("select fn_chemin_decider($1, 'certifie', $2::jsonb)", [c!.id, JSON.stringify(affine)]));
+    const k = await one<{ statut: string; longueur_certifiee_m: number; nb_points: number }>('select statut, longueur_certifiee_m, nb_points from chemins_dernier_km where id = $1', [c!.id]);
+    expect(k).toEqual({ statut: 'certifie', longueur_certifiee_m: 47, nb_points: 5 });
+    expect(await as(db, U.admin, () => refused(db.query("select fn_chemin_decider($1, 'rejete', null, 'trop tard pour refuser')", [c!.id])))).toMatch(/déjà traité/);
+  });
+  it('livraison suivante à la même adresse : le livreur et le client lisent le chemin certifié, pas un autre livreur', async () => {
+    const o = await place('livraison');
+    const p = await upTo(o, 'accepte');
+    const r = (await as(db, U.livreur, () => one<{ r: { points: number[][]; longueur_m: number; passages: number } | null }>('select fn_chemin_porte($1) r', [p.id]))).r;
+    expect(r).toMatchObject({ longueur_m: 47, passages: 1 });
+    expect(r!.points).toHaveLength(3);
+    expect((await as(db, U.acheteur, () => one<{ r: unknown }>('select fn_chemin_porte($1) r', [p.id]))).r).not.toBeNull();
+    expect((await as(db, U.livreur2, () => one<{ r: unknown }>('select fn_chemin_porte($1) r', [p.id]))).r).toBeNull();
+  });
+});

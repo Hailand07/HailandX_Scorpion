@@ -6,7 +6,7 @@ import { MAX_HANDOVER_ATTEMPTS, courierGainGnf, formatGnf, formatGnPhone, missio
 import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare';
 import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
 import { browserClient } from '@/lib/supabase';
-import { mediaUrl, relancerSms } from '@hailandx/kit';
+import { ligneJusquaPorte, lireCheminPorte, mediaUrl, relancerSms, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
@@ -167,6 +167,15 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     setRerouting(false);
   }, [profile]);
 
+  // DK3 (§104.6) : chemin certifié dans HailandMap entre la fin de la route et la porte (lu une fois par mission ; null s'il n'y en a pas).
+  const [cheminPorte, setCheminPorte] = useState<CheminPorte | null>(null);
+  const cheminLu = useRef(false);
+  useEffect(() => {
+    if (!sb || cheminLu.current || !info || (info.status !== 'accepte' && info.status !== 'retire')) return;
+    cheminLu.current = true;
+    void lireCheminPorte(sb, id).then(setCheminPorte);
+  }, [sb, id, info?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // DK1 : là où l'itinéraire Mapbox vers le client s'arrête (dernier point de la route) ; au-delà commence le dernier kilomètre.
   const finRoute = useRef<LngLat | null>(null);
   useEffect(() => {
@@ -291,22 +300,30 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   }, [info, mode, leg, me?.[0], me?.[1], fix?.heading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasMe = me !== null;
+  const porte = useMemo(() => {
+    const fin = (leg === 'dropoff' ? route : null)?.geometry.coordinates.at(-1) ?? overview?.geometry.coordinates.at(-1);
+    return ligneJusquaPorte(fin ? [fin[0]!, fin[1]!] : null, cheminPorte);
+  }, [cheminPorte, route, overview, leg]);
   const lines: Line[] = useMemo(() => {
     if (mode === 'apercu' && overview) {
       const n = overview.legs.length;
-      return overview.legs.map((_, i) => {
+      const etapes: Line[] = overview.legs.map((_, i) => {
         const current = i === 0 && hasMe;
         // Hailand Nuit : l'étape à faire maintenant en vert lumineux, la suivante en pointillé.
         return { id: `leg${i}`, coords: legCoords(overview, i), color: NUIT.itineraire, dashed: !current && n > 1, glow: current || n === 1, width: current || n === 1 ? 7 : 5 };
       });
+      // DK3 : après la dernière étape (vers le client), le chemin Hailand en pointillé blanc jusqu'à la porte.
+      return porte.length > 1 ? [...etapes, { id: 'porte', coords: porte, color: '#ffffff', dashed: true, width: 4 }] : etapes;
     }
     if (mode !== 'apercu' && route) {
       // Le trajet déjà parcouru s'éteint derrière le livreur.
       const { done, rest } = prepared && prog ? splitAt(prepared, prog.along) : { done: [] as LngLat[], rest: route.geometry.coordinates };
-      return [{ id: 'fait', coords: done, color: NUIT.parcouru, width: 7 }, { id: 'route', coords: rest, color: NUIT.itineraire, width: 8, glow: true }];
+      const out: Line[] = [{ id: 'fait', coords: done, color: NUIT.parcouru, width: 7 }, { id: 'route', coords: rest, color: NUIT.itineraire, width: 8, glow: true }];
+      if (leg === 'dropoff' && porte.length > 1) out.push({ id: 'porte', coords: porte, color: '#ffffff', dashed: true, width: 4 });
+      return out;
     }
     return [];
-  }, [mode, overview, route, hasMe, prepared, prog?.along]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, overview, route, hasMe, prepared, prog?.along, leg, porte]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Bâtiments surlignés (demande du fondateur, 2026-10-21) : retrait en ambre tant que le colis n'est pas retiré, dépôt en vert ;
   // l'arrêt vers lequel on va maintenant est plus marqué (halo, volume plus haut).
@@ -488,7 +505,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
             <div className="flex items-center gap-3">
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="font-display text-[24px] font-semibold"><span className="text-lime">{prog ? minutes(prog.remainingSeconds) : '–'}</span> · {prog ? meters(prog.remaining) : distTarget !== null ? meters(distTarget) : '–'}</span>
-                <span className="truncate text-[12.5px] font-bold text-night-muted">{prog ? `Arrivée ${arrivalClock(new Date(), prog.remainingSeconds)} · ` : ''}{info.status === 'accepte' ? `Étape 1 sur 2 : retrait chez ${info.pickup.name ?? 'la boutique'}` : `Étape 2 sur 2 : dépôt chez ${stopName}`}</span>
+                <span className="truncate text-[12.5px] font-bold text-night-muted">{prog ? `Arrivée ${arrivalClock(new Date(), prog.remainingSeconds)} · ` : ''}{info.status === 'accepte' ? `Étape 1 sur 2 : retrait chez ${info.pickup.name ?? 'la boutique'}` : `Étape 2 sur 2 : dépôt chez ${stopName}${cheminPorte ? ' · chemin jusqu’à la porte en pointillé' : ''}`}</span>
               </div>
               {near || (leg === 'dropoff' && isAppel(info.dropoff))
                 ? <button type="button" onClick={() => setMode('arrivee')} className="h-[52px] shrink-0 rounded-2xl bg-lime px-4 text-[14px] font-extrabold text-ink">{near ? 'Je suis arrivé' : 'À la porte'}</button>
@@ -507,6 +524,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
               <span className="flex min-w-0 flex-col">
                 <span className="font-display text-[18px] font-semibold">{near ? 'Vous êtes arrivé' : 'Presque arrivé'}</span>
                 <span className="truncate text-[12.5px] font-bold text-night-muted">{leg === 'pickup' ? info.pickup.name : place(info.dropoff)}{target.outline ? ' · bâtiment surligné' : ''}{distTarget !== null ? ` · ${meters(distTarget)}` : ''}</span>
+                {leg === 'dropoff' && cheminPorte && <span className="truncate text-[12.5px] font-bold text-white">{texteCheminPorte(cheminPorte)} (pointillé blanc)</span>}
               </span>
             </div>
           </div>
