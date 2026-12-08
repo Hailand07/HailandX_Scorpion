@@ -24,7 +24,7 @@ const CHAMPS: { k: keyof Hypotheses; l: string; unite: string; aide: string }[] 
   { k: 'usureMoisGnf', l: 'Usure des investissements', unite: 'GNF / mois', aide: 'Motos, téléphones, matériel' },
   { k: 'fixesPar100Gnf', l: 'Charges en plus par 100 colis / jour', unite: 'GNF / mois', aide: 'Équipe, locaux… au-delà des 100 premiers colis' },
 ];
-const champ = 'h-10 w-full rounded-[12px] border border-line bg-card px-3 text-right text-[14px] font-bold outline-none focus:border-blue';
+const champ = 'h-10 w-full rounded-[12px] border border-line bg-card px-3 text-right text-[14px] font-bold outline-none focus:border-ink';
 const g = (n: number) => formatGnf(n, false);
 
 /** Prévisions (lot C9, `HAILANDX.md` §104.4) : budget, seuil de rentabilité, simulations à 10 / 100 / 500 / 1 000 colis par jour. */
@@ -72,12 +72,12 @@ export default function PrevisionsPage() {
       <Panel title="Simulations sur un mois (30 jours)" className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 px-[18px] pb-3 text-[13px] font-semibold text-muted">
           <label htmlFor="perso">Ajouter un palier :</label>
-          <input id="perso" inputMode="numeric" value={perso} onChange={(e) => setPerso(e.target.value.replace(/\D/g, ''))} placeholder="colis / jour" className="h-9 w-32 rounded-[12px] border border-line bg-card px-3 text-[13.5px] font-bold outline-none focus:border-blue" />
+          <input id="perso" inputMode="numeric" value={perso} onChange={(e) => setPerso(e.target.value.replace(/\D/g, ''))} placeholder="colis / jour" className="h-9 w-32 rounded-[12px] border border-line bg-card px-3 text-[13.5px] font-bold outline-none focus:border-ink" />
         </div>
         <Tableau entetes={['Colis par jour', 'Colis remis / mois', 'Ventes', 'Commission', 'Marge de livraison', 'Frais de paiement', 'Autres coûts', 'Charges fixes', 'Résultat']} vide=""
           lignes={sims.map((s) => [
             seuil !== null && s.colisJour >= seuil ? String(s.colisJour) : `${s.colisJour} (sous le seuil)`, s.remisMois, g(s.ventesGnf), g(s.commissionGnf), g(s.margeLivraisonGnf), `−${g(s.fraisPaiementGnf)}`, `−${g(s.variablesGnf)}`, `−${g(s.fixesGnf)}`,
-            <span key="r" className={s.resultatGnf < 0 ? 'text-[#a3321f]' : 'text-[#1f6b3a]'}>{s.resultatGnf < 0 ? '' : '+'}{g(s.resultatGnf)}</span>,
+            <span key="r" className={s.resultatGnf < 0 ? 'text-danger-ink' : 'text-[#1f6b3a]'}>{s.resultatGnf < 0 ? '' : '+'}{g(s.resultatGnf)}</span>,
           ])} />
       </Panel>
       <Panel title="Hypothèses">
@@ -85,14 +85,14 @@ export default function PrevisionsPage() {
         <div className="grid grid-cols-1 gap-3 px-[18px] pb-[18px] sm:grid-cols-2 lg:grid-cols-3">
           {CHAMPS.map((c) => (
             <label key={c.k} className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-extrabold">{c.l} <span className="font-semibold text-muted">({c.unite})</span></span>
+              <span className="text-[12.5px] font-semibold">{c.l} <span className="font-semibold text-muted">({c.unite})</span></span>
               <input inputMode="decimal" value={String(h[c.k]).replace('.', ',')} className={champ}
                 onChange={(e) => { const v = Number(e.target.value.replace(/\s/g, '').replace(',', '.')); if (Number.isFinite(v) && v >= 0) setH({ ...h, [c.k]: v }); }} />
               <span className="text-[11.5px] font-semibold text-muted">{c.aide}</span>
             </label>
           ))}
         </div>
-        <div className="flex justify-end px-[18px] pb-[18px]"><button type="button" onClick={() => { setH(DEFAUT); setSource('Valeurs par défaut'); }} className="h-10 rounded-full border border-line bg-card px-4 text-[13.5px] font-extrabold">Revenir aux valeurs par défaut</button></div>
+        <div className="flex justify-end px-[18px] pb-[18px]"><button type="button" onClick={() => { setH(DEFAUT); setSource('Valeurs par défaut'); }} className="h-10 rounded-full border border-line bg-card px-4 text-[13.5px] font-semibold">Revenir aux valeurs par défaut</button></div>
       </Panel>
     </>
   );

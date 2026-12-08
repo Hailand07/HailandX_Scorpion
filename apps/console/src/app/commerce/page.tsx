@@ -22,7 +22,7 @@ export default function CommercePage() {
     <>
       <PageHead title="Commerce" sub={`${p.libelle} · ventes, boutiques et produits`} />
       {selecteur}
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres du commerce n’ont pas pu être lus.</p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres du commerce n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre l="Volume des ventes" v={c ? formatGnf(c.gmv_gnf) : '…'} sub={c ? `${c.colis} colis · ${c.commandes} commandes` : ''} />
         <Chiffre l="Commissions générées" v={c ? formatGnf(c.commission_gnf) : '…'} sub="Gagnées à la remise des colis" />
@@ -39,7 +39,7 @@ export default function CommercePage() {
         </Panel>
         <Panel title="Ventes par catégorie" className="overflow-hidden">
           <Tableau entetes={['Catégorie', 'Quantité', 'Ventes', 'Part']} vide="Pas encore de vente sur la période." lignes={(c?.categories ?? []).map((x) => [x.nom, x.quantite, formatGnf(x.gmv_gnf, false), totalCat ? `${Math.round((x.gmv_gnf / totalCat) * 100)} %` : '—'])} />
-          <p className="border-t border-[#f0ede6] px-[18px] py-3 text-[12px] font-semibold text-muted">Sert à l’étude de la commission par catégorie (ECONOMIE_HAILAND.md E4) : à comparer avec la marge des vendeurs de chaque catégorie.</p>
+          <p className="border-t border-line-soft px-[18px] py-3 text-[12px] font-semibold text-muted">Sert à l’étude de la commission par catégorie (ECONOMIE_HAILAND.md E4) : à comparer avec la marge des vendeurs de chaque catégorie.</p>
         </Panel>
       </div>
     </>

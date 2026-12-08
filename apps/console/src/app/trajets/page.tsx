@@ -33,7 +33,7 @@ function Trajets() {
   }, [sb, livreur, jour]);
   const debut = t?.points[0]?.[2] ?? null; const fin = t?.points[t.points.length - 1]?.[2] ?? null;
   const { points, traces } = useMemo(() => couchesTrajet(t, curseur, mission), [t, curseur, mission]);
-  const champ = 'h-10 rounded-[12px] border border-line bg-card px-3 text-[13.5px] font-semibold outline-none focus:border-blue';
+  const champ = 'h-10 rounded-[12px] border border-line bg-card px-3 text-[13.5px] font-semibold outline-none focus:border-ink';
   const r = t?.resume;
   return (
     <>
@@ -45,10 +45,10 @@ function Trajets() {
         </select>
         <input type="date" value={jour} max={aujourdhui()} onChange={(e) => e.target.value && setJour(e.target.value)} aria-label="Jour" className={champ} />
         {t && t.jours.length > 0 && <span className="text-[12.5px] font-semibold text-muted">Jours enregistrés :</span>}
-        {t?.jours.slice(0, 8).map((j) => <button key={j} type="button" onClick={() => setJour(j)} className={`h-8 rounded-full px-3 text-[12px] font-extrabold ${j === jour ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{new Date(`${j}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</button>)}
+        {t?.jours.slice(0, 8).map((j) => <button key={j} type="button" onClick={() => setJour(j)} className={`h-8 rounded-full px-3 text-[12px] font-semibold ${j === jour ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{new Date(`${j}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</button>)}
       </div>
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">{erreur}</p>}
-      {!livreur && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Choisissez un livreur (par exemple « le livreur X lundi dernier »).</p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">{erreur}</p>}
+      {!livreur && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Choisissez un livreur (par exemple « le livreur X lundi dernier »).</p>}
       {t && r && (
         <>
           <section aria-label="Résumé" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -63,18 +63,18 @@ function Trajets() {
           <CarteConsole points={points} traces={traces} cadrer={`${livreur}${jour}${mission ?? ''}${t.points.length}`} className="h-[56vh] min-h-[380px]" />
           {debut != null && fin != null && fin > debut && (
             <div className="flex flex-wrap items-center gap-3">
-              <label htmlFor="rejeu" className="text-[13px] font-extrabold">Rejouer</label>
+              <label htmlFor="rejeu" className="text-[13px] font-semibold">Rejouer</label>
               <input id="rejeu" type="range" min={debut} max={fin} step={30} value={curseur ?? fin} onChange={(e) => setCurseur(Number(e.target.value))} className="min-w-0 flex-1" />
-              <span className="w-14 text-[13px] font-extrabold">{heure(curseur ?? fin)}</span>
+              <span className="w-14 text-[13px] font-semibold">{heure(curseur ?? fin)}</span>
               {curseur != null && <button type="button" onClick={() => setCurseur(null)} className="text-[12.5px] font-bold underline">Tout le trajet</button>}
             </div>
           )}
           <Panel title="Missions de la journée" className="overflow-hidden">
             <Tableau entetes={['Colis', 'Boutique', 'Acceptée', 'Retirée', 'Remise', 'Statut', 'Frais', '']} vide="Aucune mission ce jour-là."
               lignes={t.missions.map((m) => [m.code, m.boutique, heure(m.accepte_le), heure(m.retire_le), heure(m.remis_le), m.incident ? `${m.statut} · ${m.incident}` : m.statut, formatGnf(m.frais_gnf ?? 0, false),
-                <button key="v" type="button" onClick={() => setMission(mission === m.id ? null : m.id)} className="font-extrabold text-blue underline">{mission === m.id ? 'Toutes' : 'Voir'}</button>])} />
+                <button key="v" type="button" onClick={() => setMission(mission === m.id ? null : m.id)} className="font-semibold text-blue underline">{mission === m.id ? 'Toutes' : 'Voir'}</button>])} />
           </Panel>
-          <Link href={`/dossiers/${livreur}`} className="text-[13px] font-extrabold text-blue underline">Dossier du livreur</Link>
+          <Link href={`/dossiers/${livreur}`} className="text-[13px] font-semibold text-blue underline">Dossier du livreur</Link>
         </>
       )}
     </>

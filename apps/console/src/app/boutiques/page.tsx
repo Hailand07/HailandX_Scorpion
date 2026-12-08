@@ -10,7 +10,7 @@ type Filter = 'toutes' | 'ouverte' | 'preparation' | 'suspendue';
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'toutes', label: 'Toutes' }, { id: 'ouverte', label: 'Ouvertes' }, { id: 'preparation', label: 'En préparation' }, { id: 'suspendue', label: 'Suspendues' }];
 const STATUS: Record<string, { t: string; c: string }> = {
   ouverte: { t: 'Ouverte', c: 'bg-ok-soft text-ok' }, preparation: { t: 'En préparation', c: 'bg-sand text-ink' },
-  bientot: { t: 'Bientôt', c: 'bg-blue-soft text-blue-ink' }, suspendue: { t: 'Suspendue', c: 'bg-[#fbeae5] text-[#a3321f]' },
+  bientot: { t: 'Bientôt', c: 'bg-blue-soft text-blue-ink' }, suspendue: { t: 'Suspendue', c: 'bg-danger-soft text-danger-ink' },
 };
 
 /** Boutiques : chercher, voir, suspendre ou réactiver (chaque changement est inscrit au journal). */
@@ -42,8 +42,8 @@ export default function ShopsPage() {
     <>
       <PageHead title="Boutiques" sub={shops ? `${shops.length} boutique${shops.length > 1 ? 's' : ''}` : undefined} />
       <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`h-9 rounded-full px-3.5 text-[13px] font-extrabold ${filter === f.id ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{f.label}</button>)}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une boutique" aria-label="Chercher une boutique" className="h-10 min-w-[200px] flex-1 rounded-xl border border-line bg-card px-3.5 text-[14px] font-semibold outline-none focus:border-blue sm:max-w-xs" />
+        {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${filter === f.id ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{f.label}</button>)}
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une boutique" aria-label="Chercher une boutique" className="h-10 min-w-[200px] flex-1 rounded-xl border border-line bg-card px-3.5 text-[14px] font-semibold outline-none focus:border-ink sm:max-w-xs" />
       </div>
       <Flash msg={msg} />
       <Panel label="Liste des boutiques" className="overflow-hidden">
@@ -52,15 +52,15 @@ export default function ShopsPage() {
           {list.map((s, i) => {
             const st = STATUS[s.status] ?? { t: s.status, c: 'bg-sand' };
             return (
-              <li key={s.id} className={`flex flex-wrap items-center gap-3 px-[18px] py-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+              <li key={s.id} className={`flex flex-wrap items-center gap-3 px-[18px] py-3 ${i ? 'border-t border-line-soft' : ''}`}>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <a href={`${HAILANDX_URL}/b/${s.slug}`} target="_blank" rel="noreferrer" className="truncate text-[14.5px] font-extrabold hover:text-blue">{s.name}</a> <Link href={`/dossiers/${s.owner_id}`} className="shrink-0 text-[12px] font-extrabold text-blue underline">Dossier du vendeur</Link>
+                  <a href={`${HAILANDX_URL}/b/${s.slug}`} target="_blank" rel="noreferrer" className="truncate text-[14.5px] font-semibold hover:text-blue">{s.name}</a> <Link href={`/dossiers/${s.owner_id}`} className="shrink-0 text-[12px] font-semibold text-blue underline">Dossier du vendeur</Link>
                   <span className="text-[12.5px] font-semibold text-muted">Créée le {new Date(s.created_at).toLocaleDateString('fr-FR')} · indice de confiance {trustOf(s)}</span>
                 </span>
-                <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${st.c}`}>{st.t}</span>
+                <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${st.c}`}>{st.t}</span>
                 {confirm === s.id ? (
                   <span className="flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => toggle(s)} className={s.status === 'suspendue' ? btn.small : `${btn.small} border-[#a3321f] text-[#a3321f]`}>{s.status === 'suspendue' ? 'Confirmer la réactivation' : 'Confirmer la suspension'}</button>
+                    <button type="button" disabled={busy} onClick={() => toggle(s)} className={s.status === 'suspendue' ? btn.small : `${btn.small} border-danger/40 text-danger-ink`}>{s.status === 'suspendue' ? 'Confirmer la réactivation' : 'Confirmer la suspension'}</button>
                     <button type="button" onClick={() => setConfirm(null)} className={btn.small}>Annuler</button>
                   </span>
                 ) : (

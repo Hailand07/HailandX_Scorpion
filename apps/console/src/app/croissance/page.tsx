@@ -23,7 +23,7 @@ export default function CroissancePage() {
     <>
       <PageHead title="Croissance et marketing" sub={`${p.libelle} · clients, campagnes et réseaux`} />
       {selecteur}
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres de la croissance n’ont pas pu être lus.</p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres de la croissance n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre l="Nouveaux clients" v={c ? String(c.nouveaux_clients) : '…'} sub={c ? `${c.clients_actifs} actifs · ${c.clients_recurrents} récurrents` : ''} />
         <Chiffre l="Coût d’acquisition (CAC)" v={c?.cac_gnf != null ? formatGnf(c.cac_gnf) : '—'} sub={c ? `Marketing ${formatGnf(c.marketing_gnf, false)} ÷ nouveaux clients` : ''} />

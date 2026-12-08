@@ -64,15 +64,15 @@ export default function SettingsPage() {
   return (
     <>
       <PageHead title="Paramètres" right={
-        <span className="flex h-9 items-center gap-2 rounded-[11px] bg-ink px-3 text-[12.5px] font-extrabold text-lime"><Icon name="shield" size={14} stroke={2.4} />Modifications réservées au rôle fondateur</span>
+        <span className="flex h-9 items-center gap-2 rounded-[11px] bg-ink px-3 text-[12.5px] font-semibold text-lime"><Icon name="shield" size={14} stroke={2.4} />Modifications réservées au rôle fondateur</span>
       } />
       <Flash msg={msg} />
       <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
         <Panel title="Argent et livraison" className="overflow-hidden">
           {rows?.map((r) => (
-            <div key={r.key} className={`flex flex-wrap items-center gap-3.5 border-t border-[#f0ede6] px-[18px] py-3.5 ${edit === r.key ? 'bg-[#f6f8ff]' : ''}`}>
+            <div key={r.key} className={`flex flex-wrap items-center gap-3.5 border-t border-line-soft px-[18px] py-3.5 ${edit === r.key ? 'bg-[#f6f8ff]' : ''}`}>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[14.5px] font-extrabold">{SETTING_LABEL[r.key] ?? r.key}</span>
+                <span className="text-[14.5px] font-semibold">{SETTING_LABEL[r.key] ?? r.key}</span>
                 <span className="text-[12.5px] font-semibold text-muted">{HELP[r.key]}{r.updated_at ? ` · modifié le ${when(r.updated_at)}` : ''}</span>
               </span>
               <span className="font-display text-[16px] font-semibold">{settingText(r.key, r.value)}</span>
@@ -83,47 +83,47 @@ export default function SettingsPage() {
         </Panel>
         {founder && cur && (
           <Panel label={`Modifier ${SETTING_LABEL[cur.key]}`} className="flex flex-col gap-3 border-2 border-ink p-[18px]">
-            <h2 className="text-[15px] font-extrabold">Modifier : {SETTING_LABEL[cur.key]}</h2>
+            <h2 className="text-[15px] font-semibold">Modifier : {SETTING_LABEL[cur.key]}</h2>
             {cur.key === 'payment_mode' ? (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {(['simulation', 'chapchappay_test', 'chapchappay', 'djomy_test', 'djomy'] as const).map((m) => (
-                  <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-extrabold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{settingText('payment_mode', m)}</button>
+                  <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-semibold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{settingText('payment_mode', m)}</button>
                 ))}
               </div>
             ) : cur.key === 'confirmation_appel' ? (
               <div className="grid grid-cols-2 gap-2">
                 {(['1', '0'] as const).map((m) => (
-                  <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-extrabold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{m === '1' ? 'Oui, appeler chaque client' : 'Non, envoyer directement au vendeur'}</button>
+                  <button key={m} type="button" aria-pressed={value === m} onClick={() => setValue(m)} className={`min-h-11 rounded-[12px] px-2 text-[13.5px] font-semibold ${value === m ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{m === '1' ? 'Oui, appeler chaque client' : 'Non, envoyer directement au vendeur'}</button>
                 ))}
               </div>
             ) : cur.key === 'livraison_jours' ? (
               <div className="flex flex-wrap gap-2">
-                {JOURS.map(([n, l]) => { const on = value.split(',').includes(String(n)); return <button key={n} type="button" aria-pressed={on} onClick={() => setValue(toggle(value, String(n), JOURS.map(([x]) => String(x))))} className={`h-11 min-w-14 rounded-[12px] px-3 text-[13.5px] font-extrabold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{l}</button>; })}
+                {JOURS.map(([n, l]) => { const on = value.split(',').includes(String(n)); return <button key={n} type="button" aria-pressed={on} onClick={() => setValue(toggle(value, String(n), JOURS.map(([x]) => String(x))))} className={`h-11 min-w-14 rounded-[12px] px-3 text-[13.5px] font-semibold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{l}</button>; })}
               </div>
             ) : cur.key === 'livraison_communes' ? (
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap gap-2">
-                  {ZONE_COMMUNES.map(([id, nom]) => { const on = value.split(',').includes(id); return <button key={id} type="button" aria-pressed={on} onClick={() => setValue(toggle(value, id, ZONE_COMMUNES.map(([x]) => x)))} className={`h-11 rounded-[12px] px-3 text-[13.5px] font-extrabold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{nom}</button>; })}
+                  {ZONE_COMMUNES.map(([id, nom]) => { const on = value.split(',').includes(id); return <button key={id} type="button" aria-pressed={on} onClick={() => setValue(toggle(value, id, ZONE_COMMUNES.map(([x]) => x)))} className={`h-11 rounded-[12px] px-3 text-[13.5px] font-semibold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{nom}</button>; })}
                 </div>
                 <span className="text-[12.5px] font-semibold text-muted">Aucune commune choisie = livraison partout.</span>
               </div>
             ) : isHour(cur.key) ? (
-              <label className="flex items-center gap-3 text-[13.5px] font-extrabold">Nouvelle heure
-                <input type="time" value={value} onChange={(e) => setValue(e.target.value)} className="h-11 w-36 rounded-[12px] border-2 border-blue px-3 text-[16px] font-extrabold outline-none" />
+              <label className="flex items-center gap-3 text-[13.5px] font-semibold">Nouvelle heure
+                <input type="time" value={value} onChange={(e) => setValue(e.target.value)} className="h-11 w-36 rounded-[12px] border-2 border-blue px-3 text-[16px] font-semibold outline-none" />
               </label>
             ) : (
-              <label className="flex items-center gap-3 text-[13.5px] font-extrabold">Nouvelle valeur
-                <span className="flex items-center gap-1.5"><input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" className={`h-11 ${isGnf(cur.key) ? 'w-32' : 'w-24'} rounded-[12px] border-2 border-blue px-3 text-[16px] font-extrabold outline-none`} />{isGnf(cur.key) ? (cur.key === 'delivery_per_km_gnf' ? 'GNF/km' : 'GNF') : '%'}</span>
+              <label className="flex items-center gap-3 text-[13.5px] font-semibold">Nouvelle valeur
+                <span className="flex items-center gap-1.5"><input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" className={`h-11 ${isGnf(cur.key) ? 'w-32' : 'w-24'} rounded-[12px] border-2 border-blue px-3 text-[16px] font-semibold outline-none`} />{isGnf(cur.key) ? (cur.key === 'delivery_per_km_gnf' ? 'GNF/km' : 'GNF') : '%'}</span>
               </label>
             )}
-            <div className="flex flex-wrap items-center gap-2.5 text-[14px] font-extrabold">
+            <div className="flex flex-wrap items-center gap-2.5 text-[14px] font-semibold">
               <span className="rounded-[10px] bg-sand px-3 py-2">{settingText(cur.key, cur.value)}</span>→
-              <span className={`rounded-[10px] border-2 px-3 py-2 ${next !== null ? 'border-blue' : 'border-[#a3321f] text-[#a3321f]'}`}>{next !== null ? settingText(cur.key, next) : 'valeur invalide'}</span>
+              <span className={`rounded-[10px] border-2 px-3 py-2 ${next !== null ? 'border-blue' : 'border-danger/40 text-danger-ink'}`}>{next !== null ? settingText(cur.key, next) : 'valeur invalide'}</span>
               <span className="text-[12.5px] font-semibold text-muted">s’applique aux nouvelles commandes seulement</span>
             </div>
             {isGnf(cur.key) && (
               <div className="flex flex-col gap-1.5 rounded-[12px] bg-sand px-3 py-2.5 text-[13px] font-bold">
-                <span className="text-[12px] font-extrabold text-muted">Frais d’une livraison avec ces réglages (livreur : {settingText('courier_share_bps', rows?.find((r) => r.key === 'courier_share_bps')?.value ?? '8000')})</span>
+                <span className="text-[12px] font-semibold text-muted">Frais d’une livraison avec ces réglages (livreur : {settingText('courier_share_bps', rows?.find((r) => r.key === 'courier_share_bps')?.value ?? '8000')})</span>
                 {EXAMPLES.map(([label, km]) => {
                   const now = deliveryFee(km, Number(rows?.find((r) => r.key === 'delivery_base_gnf')?.value ?? 0), Number(rows?.find((r) => r.key === 'delivery_per_km_gnf')?.value ?? 0), Number(rows?.find((r) => r.key === 'delivery_min_gnf')?.value ?? 0));
                   const then = deliveryFee(km, val('delivery_base_gnf'), val('delivery_per_km_gnf'), val('delivery_min_gnf'));
@@ -131,11 +131,11 @@ export default function SettingsPage() {
                 })}
               </div>
             )}
-            <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Motif (obligatoire, gardé au journal)
-              <input value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={200} placeholder="Ex. : promotion de lancement à Matam" className="h-11 rounded-[12px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Motif (obligatoire, gardé au journal)
+              <input value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={200} placeholder="Ex. : promotion de lancement à Matam" className="h-11 rounded-[12px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
             </label>
             {cur.key === 'payment_mode' && (value === 'chapchappay' || value === 'djomy') && cur.value !== value && (
-              <p className="rounded-[12px] bg-amber-soft px-3 py-2.5 text-[12.5px] font-bold text-[#7a5500]">Vérifiez d’abord que le compte {value === 'djomy' ? 'Djomy (live)' : 'Chap Chap Pay'} est validé et que les clés de PRODUCTION sont posées dans HailandX (Vercel{value === 'djomy' ? ' : DJOMY_CLIENT_ID et DJOMY_CLIENT_SECRET du compte live' : ''}) : sinon les acheteurs ne pourront pas payer, ou paieraient en mode test.</p>
+              <p className="rounded-[12px] bg-amber-soft px-3 py-2.5 text-[12.5px] font-bold text-warn-ink">Vérifiez d’abord que le compte {value === 'djomy' ? 'Djomy (live)' : 'Chap Chap Pay'} est validé et que les clés de PRODUCTION sont posées dans HailandX (Vercel{value === 'djomy' ? ' : DJOMY_CLIENT_ID et DJOMY_CLIENT_SECRET du compte live' : ''}) : sinon les acheteurs ne pourront pas payer, ou paieraient en mode test.</p>
             )}
             <div className="flex gap-2.5">
               <button type="button" disabled={busy || next === null || next === cur.value || motif.trim().length < 3} onClick={save} className={`${btn.dark} h-12 flex-1`}>Confirmer la modification</button>
@@ -151,6 +151,6 @@ export default function SettingsPage() {
 
 /** Rappel affiché sous les paramètres : ce qui n'est pas (encore) réglable ici. */
 function SettingsFooter({ empty }: { empty: boolean }) {
-  if (empty) return <p className="border-t border-[#f0ede6] px-[18px] py-4 text-[13.5px] font-semibold text-muted">Aucun paramètre lisible.</p>;
-  return <p className="border-t border-[#f0ede6] px-[18px] py-3.5 text-[12.5px] font-semibold text-muted">Le plafond d’espèces des livreurs se règle par livreur (page Livreurs). Les frais déjà calculés d’une commande ne changent pas.</p>;
+  if (empty) return <p className="border-t border-line-soft px-[18px] py-4 text-[13.5px] font-semibold text-muted">Aucun paramètre lisible.</p>;
+  return <p className="border-t border-line-soft px-[18px] py-3.5 text-[12.5px] font-semibold text-muted">Le plafond d’espèces des livreurs se règle par livreur (page Livreurs). Les frais déjà calculés d’une commande ne changent pas.</p>;
 }

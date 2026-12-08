@@ -20,7 +20,9 @@ describe('les 7 espaces de la Console (§105)', () => {
     expect(situer('/inconnue').espace).toBeNull();
   });
   it('recherche de pages sans accents', () => {
-    expect(chercherPages('tresorerie').map((p) => p.href)).toContain('/comptabilite');
+    expect(chercherPages('tresorerie').map((p) => p.href)).toContain('/argent/comptes');
+    expect(situer('/comptabilite').onglet?.href).toBe('/argent/comptes');
+    expect(situer('/argent/payer').onglet?.label).toBe('À payer');
     expect(chercherPages('carte livreurs')[0]?.href).toBe('/carte');
     expect(chercherPages('')).toEqual([]);
   });

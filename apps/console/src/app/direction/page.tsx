@@ -54,19 +54,19 @@ export default function DirectionPage() {
     <>
       <PageHead title="Direction" sub={`${p.libelle} · comparé ${p.comparaison}`} />
       {selecteur}
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres n’ont pas pu être lus. <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres n’ont pas pu être lus. <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
 
       <section aria-label="Les 5 questions" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Question n={1} q="Combien Hailand a-t-elle généré ?" v={d ? formatGnf(d.genere_gnf) : '…'} sub={d ? `Commission ${formatGnf(d.commission_gnf, false)} · livraison ${formatGnf(d.marge_livraison_gnf, false)}` : ''} delta={v('genere_gnf')} onClick={() => void ouvrir('revenus')} actif={detail?.quoi === 'revenus'} />
         <Question n={2} q="Combien a-t-elle dépensé ?" v={d ? formatGnf(d.depense_gnf) : '…'} sub={d ? `Fixes ${formatGnf(d.charges_fixes_gnf, false)} · variables ${formatGnf(d.charges_variables_gnf, false)} · usure ${formatGnf(d.usure_gnf, false)} · frais de paiement ${formatGnf(d.frais_paiement_gnf, false)}` : ''} delta={v('depense_gnf')} inverse onClick={() => void ouvrir('depenses')} actif={detail?.quoi === 'depenses'} />
         <Question n={3} q="Combien doit-elle aux autres ?" v={t ? formatGnf(t.autres_total_gnf) : '…'} sub={t ? `Vendeurs ${formatGnf(t.autres.vendeurs_gnf ?? 0, false)} · livreurs ${formatGnf(t.autres.livreurs_gnf ?? 0, false)} · clients ${formatGnf(t.autres.clients_gnf ?? 0, false)} · séquestre ${formatGnf(t.autres.sequestre_gnf ?? 0, false)}` : ''} href="/argent" />
-        <Question n={4} q="Combien possède-t-elle réellement ?" v={t ? formatGnf(t.libre_gnf) : '…'} sub={t ? `Argent libre · trésorerie ${formatGnf(t.tresorerie_gnf, false)} − argent des autres` : ''} rouge={Boolean(t && t.libre_gnf < 0)} href="/comptabilite" />
+        <Question n={4} q="Combien possède-t-elle réellement ?" v={t ? formatGnf(t.libre_gnf) : '…'} sub={t ? `Argent libre · trésorerie ${formatGnf(t.tresorerie_gnf, false)} − argent des autres` : ''} rouge={Boolean(t && t.libre_gnf < 0)} href="/argent" />
         <Question n={5} q="Gagne-t-elle ou perd-elle ?" v={d ? `${gagne ? 'Gagne' : 'Perd'} ${formatGnf(Math.abs(d.resultat_gnf))}` : '…'} sub={d ? 'Résultat = généré − dépensé' : ''} delta={v('resultat_gnf')} rouge={gagne === false} vert={gagne === true && Boolean(d?.resultat_gnf)} />
       </section>
 
       {liste.length > 0 && (
         <Panel title="Alertes" className="overflow-hidden">
-          <ul>{liste.map((a) => <li key={a.texte} className="flex items-start gap-2.5 border-t border-[#f0ede6] px-[18px] py-2.5 text-[13.5px] font-bold"><span aria-hidden="true" className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${a.niveau === 'rouge' ? 'bg-[#c2410c]' : 'bg-[#e0a100]'}`} />{a.texte}</li>)}</ul>
+          <ul>{liste.map((a) => <li key={a.texte} className="flex items-start gap-2.5 border-t border-line-soft px-[18px] py-2.5 text-[13.5px] font-bold"><span aria-hidden="true" className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${a.niveau === 'rouge' ? 'bg-[#c2410c]' : 'bg-[#e0a100]'}`} />{a.texte}</li>)}</ul>
         </Panel>
       )}
 
@@ -74,7 +74,7 @@ export default function DirectionPage() {
         <Indic l="Chiffre d’affaires" v={d ? formatGnf(d.genere_gnf) : '…'} delta={v('genere_gnf')} onClick={() => void ouvrir('revenus')} />
         <Indic l="Dépenses" v={d ? formatGnf(d.depense_gnf) : '…'} delta={v('depense_gnf')} inverse onClick={() => void ouvrir('depenses')} />
         <Indic l="Résultat net" v={d ? formatGnf(d.resultat_gnf) : '…'} delta={v('resultat_gnf')} />
-        <Indic l="Trésorerie" v={t ? formatGnf(t.tresorerie_gnf) : '…'} href="/comptabilite" />
+        <Indic l="Trésorerie" v={t ? formatGnf(t.tresorerie_gnf) : '…'} href="/argent" />
         <Indic l="À recevoir" sub="espèces chez les livreurs" v={t ? formatGnf(t.a_recevoir_livreurs_gnf) : '…'} href="/livreurs" />
         <Indic l="Dettes" sub="argent des autres" v={t ? formatGnf(t.autres_total_gnf) : '…'} href="/argent" />
         <Indic l="Volume des ventes" sub={d ? `${d.colis} colis commandés` : ''} v={d ? formatGnf(d.gmv_gnf) : '…'} delta={v('gmv_gnf')} onClick={() => void ouvrir('commandes')} />
@@ -87,15 +87,15 @@ export default function DirectionPage() {
       <p className="text-[12.5px] font-semibold leading-snug text-muted">Le volume des ventes (ce que les clients achètent) n’est pas le chiffre d’affaires de Hailand. La marge par commande = (généré − frais de paiement − charges variables) ÷ colis remis. Le seuil = charges fixes du mois ÷ marge par commande. Touchez un chiffre pour voir les opérations qui le composent.</p>
 
       {detail && (
-        <Panel title={TITRE_DETAIL[detail.quoi]} right={<button type="button" onClick={() => setDetail(null)} className="text-[13px] font-extrabold text-blue">Fermer</button>} className="overflow-hidden">
-          {detail.lignes === null && <p className="border-t border-[#f0ede6] px-[18px] py-4 text-[13.5px] font-semibold text-muted">Chargement…</p>}
-          {detail.lignes?.length === 0 && <p className="border-t border-[#f0ede6] px-[18px] py-4 text-[13.5px] font-semibold text-muted">Aucune opération sur la période.</p>}
+        <Panel title={TITRE_DETAIL[detail.quoi]} right={<button type="button" onClick={() => setDetail(null)} className="text-[13px] font-semibold text-blue">Fermer</button>} className="overflow-hidden">
+          {detail.lignes === null && <p className="border-t border-line-soft px-[18px] py-4 text-[13.5px] font-semibold text-muted">Chargement…</p>}
+          {detail.lignes?.length === 0 && <p className="border-t border-line-soft px-[18px] py-4 text-[13.5px] font-semibold text-muted">Aucune opération sur la période.</p>}
           <ul>
             {detail.lignes?.map((l, i) => (
-              <li key={i} className="flex items-center gap-3 border-t border-[#f0ede6] px-[18px] py-2">
+              <li key={i} className="flex items-center gap-3 border-t border-line-soft px-[18px] py-2">
                 <span className="w-[92px] shrink-0 text-[12.5px] font-bold text-muted">{new Date(l.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>
                 <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{KIND[l.libelle] ?? l.libelle}{l.ref ? <span className="text-muted"> · {l.ref}</span> : null}</span>
-                <span className={`shrink-0 font-display text-[14px] font-semibold ${l.montant_gnf < 0 ? 'text-[#a3321f]' : ''}`}>{formatGnf(l.montant_gnf)}</span>
+                <span className={`shrink-0 font-display text-[14px] font-semibold ${l.montant_gnf < 0 ? 'text-danger-ink' : ''}`}>{formatGnf(l.montant_gnf)}</span>
               </li>
             ))}
           </ul>
@@ -108,18 +108,18 @@ export default function DirectionPage() {
 function Delta({ delta, inverse }: { delta: number | null; inverse?: boolean }) {
   if (delta === null) return null;
   const bon = inverse ? delta <= 0 : delta >= 0;
-  return <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-extrabold ${bon ? 'bg-ok-soft text-ok' : 'bg-[#fbeae5] text-[#a3321f]'}`}>{delta > 0 ? '+' : ''}{delta} %</span>;
+  return <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${bon ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger-ink'}`}>{delta > 0 ? '+' : ''}{delta} %</span>;
 }
 
 function Question({ n, q, v, sub, delta = null, inverse, rouge, vert, onClick, actif, href }: { n: number; q: string; v: string; sub: string; delta?: number | null; inverse?: boolean; rouge?: boolean; vert?: boolean; onClick?: () => void; actif?: boolean; href?: string }) {
   const corps = (
     <>
-      <span className="flex items-center justify-between gap-2"><span className="text-[12.5px] font-extrabold text-muted">{n}. {q}</span><Delta delta={delta} inverse={inverse} /></span>
-      <span className={`font-display text-[21px] font-semibold leading-tight ${rouge ? 'text-[#a3321f]' : vert ? 'text-ok' : ''}`}>{v}</span>
+      <span className="flex items-center justify-between gap-2"><span className="text-[12.5px] font-semibold text-muted">{n}. {q}</span><Delta delta={delta} inverse={inverse} /></span>
+      <span className={`font-display text-[21px] font-semibold leading-tight ${rouge ? 'text-danger-ink' : vert ? 'text-ok' : ''}`}>{v}</span>
       <span className="text-[12px] font-bold leading-snug text-muted">{sub}</span>
     </>
   );
-  const cls = `flex flex-col gap-1.5 rounded-[20px] border bg-card px-[18px] py-4 text-left ${actif ? 'border-blue' : 'border-line-soft'} ${onClick || href ? 'hover:bg-[#faf9f5]' : ''}`;
+  const cls = `flex flex-col gap-1.5 rounded-[16px] border bg-card px-[18px] py-4 text-left ${actif ? 'border-blue' : 'border-line-soft'} ${onClick || href ? 'hover:bg-[#fafaf8]' : ''}`;
   if (href) return <Link href={href} className={cls}>{corps}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{corps}</button>;
   return <div className={cls}>{corps}</div>;
@@ -133,8 +133,8 @@ function Indic({ l, v, sub, delta = null, inverse, onClick, href }: { l: string;
       {sub && <span className="text-[11.5px] font-semibold leading-snug text-muted">{sub}</span>}
     </>
   );
-  const cls = 'flex flex-col gap-1 rounded-[18px] border border-line-soft bg-card px-4 py-3 text-left hover:bg-[#faf9f5]';
+  const cls = 'flex flex-col gap-1 rounded-[18px] border border-line-soft bg-card px-4 py-3 text-left hover:bg-[#fafaf8]';
   if (href) return <Link href={href} className={cls}>{corps}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{corps}</button>;
-  return <div className={cls.replace(' hover:bg-[#faf9f5]', '')}>{corps}</div>;
+  return <div className={cls.replace(' hover:bg-[#fafaf8]', '')}>{corps}</div>;
 }

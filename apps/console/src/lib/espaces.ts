@@ -32,8 +32,11 @@ export const ESPACES: Espace[] = [
     { href: '/garanties', label: 'Garanties', motsCles: 'garantie retour catégorie produit' },
   ] },
   { id: 'argent', label: 'Argent', icone: 'argent', href: '/argent', onglets: [
-    { href: '/argent', label: 'Position et paiements', motsCles: 'argent versement retrait remboursement approuver payer séquestre' },
-    { href: '/comptabilite', label: 'Comptabilité', motsCles: 'trésorerie dépense compte rapprochement caisse' },
+    { href: '/argent', label: 'Position', motsCles: 'argent position trésorerie libre réserve argent des autres séquestre dettes' },
+    { href: '/argent/payer', label: 'À payer', motsCles: 'versement retrait remboursement approuver payer envoyer' },
+    { href: '/argent/comptes', label: 'Comptes', motsCles: 'comptes caisse orange money banque mouvement virement trésorerie' },
+    { href: '/argent/depenses', label: 'Dépenses', motsCles: 'dépense charge fixe variable investissement fournisseur' },
+    { href: '/argent/rapprochements', label: 'Rapprochements', motsCles: 'rapprochement relevé prestataire écart chap chap pay djomy' },
   ] },
   { id: 'pilotage', label: 'Pilotage', icone: 'pilotage', href: '/direction', onglets: [
     { href: '/direction', label: 'Direction', motsCles: 'résultat indicateurs gagné dépensé seuil' },
@@ -52,8 +55,12 @@ export const ESPACES: Espace[] = [
 
 const correspond = (path: string, href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
 
+/** Anciennes adresses gardées pour les favoris : elles renvoient vers la nouvelle page. */
+export const ALIAS: Record<string, string> = { '/comptabilite': '/argent/comptes' };
+
 /** Espace et onglet de la page affichée (le plus long préfixe gagne). */
-export function situer(path: string): { espace: Espace | null; onglet: Onglet | null } {
+export function situer(chemin: string): { espace: Espace | null; onglet: Onglet | null } {
+  const path = ALIAS[chemin] ?? chemin;
   let meilleur: { espace: Espace; onglet: Onglet } | null = null;
   for (const e of ESPACES) for (const o of e.onglets) {
     if (correspond(path, o.href) && (!meilleur || o.href.length > meilleur.onglet.href.length)) meilleur = { espace: e, onglet: o };

@@ -22,10 +22,10 @@ export const REGLES: Record<Sorte, Regle> = {
   certification: { delaiMin: 48 * H, gravite: 3, famille: 'reseau', href: '/certifications', action: 'Vérifier' },
   livreur_candidat: { delaiMin: 48 * H, gravite: 3, famille: 'reseau', href: '/livreurs', action: 'Examiner' },
   especes: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/livreurs', action: 'Récupérer' },
-  retrait_a_preparer: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent', action: 'Préparer' },
-  retrait_a_approuver: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent', action: 'Approuver' },
-  versement_a_approuver: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent', action: 'Approuver' },
-  rapprochement: { delaiMin: 72 * H, gravite: 3, famille: 'argent', href: '/comptabilite', action: 'Expliquer' },
+  retrait_a_preparer: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent/payer', action: 'Préparer' },
+  retrait_a_approuver: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent/payer', action: 'Approuver' },
+  versement_a_approuver: { delaiMin: 24 * H, gravite: 2, famille: 'argent', href: '/argent/payer', action: 'Approuver' },
+  rapprochement: { delaiMin: 72 * H, gravite: 3, famille: 'argent', href: '/argent/rapprochements', action: 'Expliquer' },
 };
 export const FAMILLES: { id: Famille; label: string }[] = [
   { id: 'colis', label: 'Commandes et colis' }, { id: 'litiges', label: 'Litiges et avis' },

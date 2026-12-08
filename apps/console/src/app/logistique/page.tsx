@@ -27,7 +27,7 @@ export default function LogistiquePage() {
     <>
       <PageHead title="Flotte et logistique" sub={`${p.libelle} · livraisons, livreurs et zones`} />
       {selecteur}
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Les chiffres de la flotte n’ont pas pu être lus.</p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Les chiffres de la flotte n’ont pas pu être lus.</p>}
       <section aria-label="Chiffres" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre l="Livraisons réussies" v={l ? `${l.remises}` : '…'} sub={l ? `${l.acceptees} acceptées · ${l.proposees} proposées${reussite !== null ? ` · ${reussite} % de réussite` : ''}` : ''} />
         <Chiffre l="Échecs et incidents" v={l ? String(l.echouees) : '…'} sub={incidents || 'Aucun incident à la porte'} rouge={Boolean(l?.echouees)} />
@@ -45,7 +45,7 @@ export default function LogistiquePage() {
       <Panel title="Rentabilité par quartier de livraison" className="overflow-hidden">
         <Tableau entetes={['Quartier', 'Livraisons', 'Frais moyens', 'Distance moyenne', 'Temps moyen', 'Marge Hailand']} vide="Aucune livraison sur la période."
           lignes={(l?.zones ?? []).map((z) => [z.quartier, z.livraisons, formatGnf(z.frais_moyens_gnf, false), z.distance_moy_km === null ? '—' : `${z.distance_moy_km} km`, min(z.duree_moy_min), formatGnf(z.marge_livraison_gnf, false)])} />
-        <p className="border-t border-[#f0ede6] px-[18px] py-3 text-[12px] font-semibold text-muted">Sert à l’étude de la tarification par zone (ECONOMIE_HAILAND.md E5) ; le dernier kilomètre (trajets des livreurs) précisera les durées et les difficultés d’accès.</p>
+        <p className="border-t border-line-soft px-[18px] py-3 text-[12px] font-semibold text-muted">Sert à l’étude de la tarification par zone (ECONOMIE_HAILAND.md E5) ; le dernier kilomètre (trajets des livreurs) précisera les durées et les difficultés d’accès.</p>
       </Panel>
     </>
   );

@@ -678,6 +678,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-06 | §103.25 : lot L9 — Missions devient l'accueil (carte plein écran, missions à glisser, « Tout voir »), onglet Activité et choix Liste / Carte supprimés, 4 onglets. |
 | 2026-12-06 | §103.26 : laboratoire « Conakry vivante » (`/labo-carte`) — style Hailand à 4 ambiances, bâtiments 3D, circulation, motos et commandes simulées, pluie ; démonstration seulement. |
 | 2026-12-06 | §103.27 : carte Hailand Nuit plus vivante — ciel étoilé en navigation, bâtiments en relief variés et fenêtres allumées, lueur et circulation sur les grands axes, rivage ; à valider. |
+| 2026-12-08 | §105.4 : lot R4 — espace Argent en 5 onglets (Position avec phrase-réponse et barre de trésorerie, À payer, Comptes, Dépenses, Rapprochements) ; `/comptabilite` renvoie vers Comptes ; nouveau langage visuel sur toute la Console. Aucune migration. |
 | 2026-12-08 | §105.3 : lot R3 — Colis en direct (5 étapes, délais, retards), fiche colis (historique, personnes, annulation), page Livreurs refaite (jauge d'espèces) ; migration `2027-01-06_colis_direct.sql` appliquée (lecture seule, accord du fondateur). |
 | 2026-12-08 | §105.2 : lot R2 — file unique « À traiter » (urgence, délai, « Je m'en occupe »), accueil « Aujourd'hui » refait, Console optimisée pour le téléphone (barre du bas, 27 pages vérifiées à 390 px) ; migration `2027-01-05_file_a_traiter.sql` appliquée (accord du fondateur). |
 | 2026-12-08 | §105 : refonte de la Console validée par le fondateur (7 espaces, plan R1–R6) ; lot R1 — nouveau style, barre latérale qui se déplie au survol, onglets par espace, recherche Ctrl K. |
@@ -2894,4 +2895,14 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Base** : `fn_console_colis_direct`, `fn_console_colis_fiche` (lecture seule) ; `BASE_DE_DONNEES.md` révision 81.
 - Vérifié : `npm run lint`, tests ✅ (679 ; `supabase/tests/colis-direct.test.ts`, `lib/colis.test.ts`), build de la Console ✅ ; captures ordinateur et téléphone, aucun débordement à 390 px.
 
-**Prochaine étape** : R4 (Argent : position, « À payer » unifié, comptes, dépenses, rapprochements, grand livre).
+
+### 105.4 Lot R4 — Argent en 5 onglets (2026-12-08) — ✅ code et tests ; aucune migration
+- **Avant** : 2 pages chargées (« Argent » avec tuiles et listes de paiements ; « Comptabilité » avec ses propres onglets internes et 4 tuiles). **Maintenant**, l'espace Argent a 5 onglets : **Position**, **À payer**, **Comptes**, **Dépenses**, **Rapprochements**.
+- **Position** (`/argent`, nouvelle) : la réponse d'abord (`lib/position.ts`) — « Hailand détient 7 930 000 GNF sur ses comptes, dont 4 650 000 GNF appartiennent aux vendeurs, livreurs et clients. Argent libre : 3 280 000 GNF, soit 3,9 mois de charges fixes : réserve de 3 mois atteinte. » (ou ce qui manque pour la réserve, ou l'alerte si la trésorerie ne couvre pas l'argent des autres) ; **barre de la trésorerie partagée en parts** (vendeurs, livreurs, séquestre, clients, portefeuilles en nuances d'encre ; argent libre en citron ; manque en rouge) ; 4 chiffres qui ouvrent leur détail (gagné cumulé → Direction, espèces à recevoir → Livreurs, à payer → À payer, dépenses du mois → Dépenses) ; **décisions d'argent en attente** (tirées de la file « À traiter », avec « Je m'en occupe ») ; soldes des comptes.
+- **À payer** (`/argent/payer`, ancienne page Argent) : phrase-réponse (« 1 460 000 GNF à payer : 1 retrait à préparer · 2 paiements à approuver par le rôle finance. ») ; demandes de retrait, versements à approuver, versements de la semaine, remboursements — même fonctionnement qu'avant.
+- **Comptes, Dépenses, Rapprochements** (`/argent/comptes`, `/argent/depenses`, `/argent/rapprochements`) : les 3 rubriques de l'ancienne Comptabilité, chacune son onglet (`components/Comptabilite.tsx`). L'ancienne adresse `/comptabilite` renvoie vers Comptes (alias dans `lib/espaces.ts`).
+- Liens mis à jour : file « À traiter » (retraits, versements → À payer ; écart → Rapprochements), Direction, Contrôle.
+- **Langage visuel appliqué à toute la Console** : couleurs et graisses de l'ancien style remplacées par les jetons de la refonte (rouge, orange, gris, coins) sur 27 fichiers — classes seulement, aucune logique touchée ; montants en chiffres compacts sur téléphone.
+- Vérifié : `npm run lint`, tests ✅ (682 ; `lib/position.test.ts`, `lib/espaces.test.ts`), build ✅ ; 16 pages contrôlées à 390 px, aucun débordement.
+
+**Prochaine étape** : R5 (Pilotage : la Direction répond au lieu de poser 5 questions, performance en onglets, prévisions, rapports, objectifs).

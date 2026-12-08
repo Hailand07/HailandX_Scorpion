@@ -17,13 +17,13 @@ export default function JournalPage() {
     <>
       <PageHead title="Journal des actions" right={<span className="text-[12.5px] font-bold text-muted">Ne peut être ni modifié ni effacé · 500 dernières actions</span>} />
       <div className="flex gap-2 overflow-x-auto">
-        {TAGS.map((t) => <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(t)} className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-extrabold ${tag === t ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t}</button>)}
+        {TAGS.map((t) => <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(t)} className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold ${tag === t ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t}</button>)}
       </div>
       <Panel label="Actions" className="px-[18px] py-2">
         {rows && list.length === 0 && <p className="py-4 text-[14px] font-semibold text-muted">Aucune action dans cette catégorie.</p>}
         <ul>
           {list.map((e, i) => (
-            <li key={e.id} className={`grid gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-3 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+            <li key={e.id} className={`grid gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-3 ${i ? 'border-t border-line-soft' : ''}`}>
               <span className="text-[12px] font-bold text-muted">{when(e.created_at)}</span>
               <span className="flex flex-col gap-0.5">
                 <span className="text-[13.5px] font-bold leading-snug">{journalText(e)}{e.motif ? <span className="font-semibold text-muted"> · motif : {e.motif}</span> : null}</span>

@@ -22,16 +22,16 @@ export default function DossierPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<(typeof ONGLETS)[number][0]>('tout');
   useEffect(() => { void sb.rpc('fn_console_dossier', { p_user: id }).then(({ data, error }) => { if (error) setErreur(error.message.replace(/^console : /, '')); else setD(data as Dossier); }); }, [sb, id]);
-  if (erreur) return <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">Dossier illisible : {erreur}. <Link href="/dossiers" className="underline">Retour</Link></p>;
-  if (!d) return <section className="h-60 animate-pulse rounded-[22px] bg-card" />;
+  if (erreur) return <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">Dossier illisible : {erreur}. <Link href="/dossiers" className="underline">Retour</Link></p>;
+  if (!d) return <section className="h-60 animate-pulse rounded-[16px] bg-card" />;
   const i = d.identite; const l = d.livreur; const c = d.client;
   const voir = (o: string) => onglet === 'tout' || onglet === o;
   return (
     <>
       <PageHead title={i.nom} sub={`${i.telephone ? phoneText(i.telephone) : 'sans numéro'} · inscrit le ${jour(i.inscrit_le)} · dossier ouvert ${d.consultations} fois (journal)`} />
-      <div className="flex flex-wrap gap-2">{i.roles.map((r) => <span key={r} className="rounded-full bg-ink px-3 py-1 text-[12px] font-extrabold text-white">{ROLE[r] ?? r}</span>)}<Link href="/dossiers" className="ml-auto text-[13px] font-bold underline">Autre dossier</Link></div>
+      <div className="flex flex-wrap gap-2">{i.roles.map((r) => <span key={r} className="rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-white">{ROLE[r] ?? r}</span>)}<Link href="/dossiers" className="ml-auto text-[13px] font-bold underline">Autre dossier</Link></div>
       <div role="tablist" aria-label="Parties du dossier" className="flex flex-wrap gap-2">
-        {ONGLETS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} className={`h-9 rounded-full px-3.5 text-[13px] font-extrabold ${onglet === k ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t}</button>)}
+        {ONGLETS.map(([k, t]) => <button key={k} type="button" role="tab" aria-selected={onglet === k} onClick={() => setOnglet(k)} className={`h-9 rounded-full px-3.5 text-[13px] font-semibold ${onglet === k ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t}</button>)}
       </div>
       {onglet === 'tout' && (
         <section aria-label="Résumé" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -126,5 +126,5 @@ export default function DossierPage() {
 
 const COMPTE: Record<string, string> = { buyer: 'Client (à rembourser)', shop: 'Boutique (à verser)', courier: 'Gains du livreur', courier_cash: 'Espèces du livreur' };
 function Signe({ n }: { n: number }): ReactNode {
-  return <span className={n < 0 ? 'text-[#a3321f]' : 'text-[#1f6b3a]'}>{n > 0 ? '+' : ''}{g(n)}</span>;
+  return <span className={n < 0 ? 'text-danger-ink' : 'text-[#1f6b3a]'}>{n > 0 ? '+' : ''}{g(n)}</span>;
 }

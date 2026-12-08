@@ -69,6 +69,6 @@ export function CarteConsole({ points, traces = [], onChoix, cadrer, className =
     c.fitBounds(b, { padding: 60, maxZoom: 16, duration: 600 });
   }, [cadrer, prete]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!TOKEN || echec) return <div className={`flex items-center justify-center rounded-[22px] border border-line-soft bg-card p-6 text-center text-[13.5px] font-bold text-muted ${className}`}>Carte indisponible : la clé Mapbox de la Console ({TOKEN ? 'refusée' : 'NEXT_PUBLIC_MAPBOX_TOKEN absente'}). Les listes ci-dessous restent à jour.</div>;
-  return <div ref={boite} className={`overflow-hidden rounded-[22px] border border-line-soft ${className}`} />;
+  if (!TOKEN || echec) return <div className={`flex items-center justify-center rounded-[16px] border border-line-soft bg-card p-6 text-center text-[13.5px] font-bold text-muted ${className}`}>Carte indisponible : la clé Mapbox de la Console ({TOKEN ? 'refusée' : 'NEXT_PUBLIC_MAPBOX_TOKEN absente'}). Les listes ci-dessous restent à jour.</div>;
+  return <div ref={boite} className={`overflow-hidden rounded-[16px] border border-line-soft ${className}`} />;
 }

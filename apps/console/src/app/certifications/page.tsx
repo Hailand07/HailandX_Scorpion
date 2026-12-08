@@ -58,7 +58,7 @@ export default function CertificationsPage() {
   );
 
   const step = (n: number, t: string, on: boolean) => (
-    <span className={`flex items-center gap-2 text-[13px] font-extrabold ${on ? '' : 'text-[#8a8d9c]'}`}>
+    <span className={`flex items-center gap-2 text-[13px] font-semibold ${on ? '' : 'text-[#8a8d9c]'}`}>
       <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${on ? 'bg-ink' : 'bg-[#e2ded3]'}`}>{n}</span>{t}
     </span>
   );
@@ -67,19 +67,19 @@ export default function CertificationsPage() {
     <>
       <PageHead title="Certifications" right={
         <div aria-label="Circuit d’une demande" className="hidden items-center gap-2.5 rounded-[14px] border border-line-soft bg-card px-3.5 py-2.5 md:flex">
-          {step(1, 'Vendeur', true)}<span className="font-extrabold text-[#c9c4b6]">→</span>{step(2, 'Console', true)}<span className="font-extrabold text-[#c9c4b6]">→</span>
-          {step(3, 'HailandMap (terrain)', tab !== 'nouvelles')}<span className="font-extrabold text-[#c9c4b6]">→</span>{step(4, 'Certifiée', tab === 'certifiees')}
+          {step(1, 'Vendeur', true)}<span className="font-semibold text-[#c9c4b6]">→</span>{step(2, 'Console', true)}<span className="font-semibold text-[#c9c4b6]">→</span>
+          {step(3, 'HailandMap (terrain)', tab !== 'nouvelles')}<span className="font-semibold text-[#c9c4b6]">→</span>{step(4, 'Certifiée', tab === 'certifiees')}
         </div>
       } />
       <div role="tablist" aria-label="Demandes" className="flex gap-2 overflow-x-auto">
         {TABS.map((t) => {
           const n = (rows ?? []).filter(t.keep).length;
           return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setSel(null); }}
-            className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-extrabold ${tab === t.id ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t.label}{n ? ` · ${n}` : ''}</button>;
+            className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold ${tab === t.id ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{t.label}{n ? ` · ${n}` : ''}</button>;
         })}
       </div>
       <Flash msg={msg} />
-      {rows && list.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-6 text-[14px] font-semibold text-muted">Aucune demande dans cette liste.</p>}
+      {rows && list.length === 0 && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-6 text-[14px] font-semibold text-muted">Aucune demande dans cette liste.</p>}
       {cur && (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <section aria-label="Liste des demandes" className="flex flex-col gap-2">
@@ -88,13 +88,13 @@ export default function CertificationsPage() {
               return (
                 <button key={r.declaration_id} type="button" onClick={() => setSel(r.declaration_id)} aria-pressed={on}
                   className={`flex flex-col gap-0.5 rounded-[14px] px-3.5 py-3 text-left ${on ? 'border-2 border-blue bg-blue-soft' : 'border border-line-soft bg-card'}`}>
-                  <span className="flex justify-between gap-2"><span className="truncate text-[14px] font-extrabold">{r.shop_name ?? 'Boutique'}</span><span className="shrink-0 text-[11.5px] font-bold text-muted">{ago(r.requested_at)}</span></span>
+                  <span className="flex justify-between gap-2"><span className="truncate text-[14px] font-semibold">{r.shop_name ?? 'Boutique'}</span><span className="shrink-0 text-[11.5px] font-bold text-muted">{ago(r.requested_at)}</span></span>
                   <span className="text-[12.5px] font-semibold text-muted">{[r.quartier, r.commune].filter(Boolean).join(' · ') || 'Quartier inconnu'} · niveau {r.level}</span>
                 </button>
               );
             })}
           </section>
-          <section aria-label="Demande sélectionnée" className="grid gap-5 rounded-[22px] border border-line-soft bg-card p-5 xl:grid-cols-[1fr_300px]">
+          <section aria-label="Demande sélectionnée" className="grid gap-5 rounded-[16px] border border-line-soft bg-card p-5 xl:grid-cols-[1fr_300px]">
             <div className="flex flex-col gap-4">
               <div className="flex flex-col">
                 <span className="font-display text-[20px] font-semibold">{cur.shop_name ?? 'Boutique'}</span>
@@ -113,21 +113,21 @@ export default function CertificationsPage() {
               {cur.status === 'a_verifier' && (
                 <>
                   <fieldset className="flex flex-col gap-2.5">
-                    <legend className="mb-2.5 text-[12.5px] font-extrabold uppercase tracking-[0.04em] text-muted">À vérifier avant de transmettre</legend>
+                    <legend className="mb-2.5 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-muted">À vérifier avant de transmettre</legend>
                     {CHECKS.map((c, i) => (
                       <label key={c} className="flex min-h-8 cursor-pointer items-center gap-2.5 text-[13.5px] font-bold">
                         <input type="checkbox" checked={checked[i]} onChange={(e) => setChecked(checked.map((x, j) => (j === i ? e.target.checked : x)))} className="h-5 w-5 accent-[#12141c]" />{c}
                       </label>
                     ))}
                   </fieldset>
-                  <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">{refusing ? 'Motif du refus (envoyé au vendeur)' : 'Note (facultative, gardée au journal)'}
+                  <label className="flex flex-col gap-1.5 text-[13px] font-semibold">{refusing ? 'Motif du refus (envoyé au vendeur)' : 'Note (facultative, gardée au journal)'}
                     <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500}
                       placeholder={refusing ? 'Ex. : l’adresse ne correspond pas à la boutique, corrigez-la dans NavigationX' : 'Ex. : boutique au rez-de-chaussée, ouverte de 9 h à 19 h'}
-                      className="rounded-[14px] border border-line px-3 py-2.5 text-[14px] font-semibold outline-none focus:border-blue" />
+                      className="rounded-[14px] border border-line px-3 py-2.5 text-[14px] font-semibold outline-none focus:border-ink" />
                   </label>
                 </>
               )}
-              {cur.status !== 'a_verifier' && cur.console_note && <p className="rounded-[14px] bg-sand px-3.5 py-3 text-[13px] font-semibold"><span className="font-extrabold">Note de la console : </span>{cur.console_note}</p>}
+              {cur.status !== 'a_verifier' && cur.console_note && <p className="rounded-[14px] bg-sand px-3.5 py-3 text-[13px] font-semibold"><span className="font-semibold">Note de la console : </span>{cur.console_note}</p>}
             </div>
             <div className="flex flex-col gap-3">
               <MapThumb lat={cur.lat} lng={cur.lng} />
@@ -147,7 +147,7 @@ export default function CertificationsPage() {
               )}
               {cur.status === 'transmise' && cur.level < 3 && <p className="rounded-[14px] bg-blue-soft px-3.5 py-3 text-[13px] font-bold text-blue-ink">Chez HailandMap : en attente de la visite de l’agent de terrain.</p>}
               {cur.level === 3 && <p className="rounded-[14px] bg-ok-soft px-3.5 py-3 text-[13px] font-bold text-ok">Adresse certifiée : la boutique peut ouvrir la vente.</p>}
-              {cur.status === 'refusee' && cur.level < 3 && <p className="rounded-[14px] bg-[#fbeae5] px-3.5 py-3 text-[13px] font-bold text-[#a3321f]">Refusée. Le vendeur peut corriger et redemander.</p>}
+              {cur.status === 'refusee' && cur.level < 3 && <p className="rounded-[14px] bg-danger-soft px-3.5 py-3 text-[13px] font-bold text-danger-ink">Refusée. Le vendeur peut corriger et redemander.</p>}
             </div>
           </section>
         </div>
@@ -157,14 +157,14 @@ export default function CertificationsPage() {
 }
 
 function Info({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="flex min-w-0 flex-col gap-0.5"><dt className="text-[11.5px] font-extrabold uppercase tracking-[0.04em] text-muted">{k}</dt><dd className="break-words text-[14.5px] font-extrabold">{v}</dd></div>;
+  return <div className="flex min-w-0 flex-col gap-0.5"><dt className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-muted">{k}</dt><dd className="break-words text-[14.5px] font-semibold">{v}</dd></div>;
 }
 
 /** Aperçu de l'emplacement (image statique Mapbox) ; sans jeton ni position, un simple encadré. */
 function MapThumb({ lat, lng }: { lat: number | null; lng: number | null }) {
   if (lat === null || lng === null) return <div className="flex h-[220px] items-center justify-center rounded-[18px] bg-[#e9efe4] text-[13px] font-bold text-muted">Position non renseignée</div>;
   const link = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`;
-  if (!MAPBOX) return <a href={link} target="_blank" rel="noreferrer" className="flex h-[220px] items-center justify-center rounded-[18px] bg-[#e9efe4] text-[13px] font-extrabold text-blue">{lat.toFixed(5)}, {lng.toFixed(5)} ↗</a>;
+  if (!MAPBOX) return <a href={link} target="_blank" rel="noreferrer" className="flex h-[220px] items-center justify-center rounded-[18px] bg-[#e9efe4] text-[13px] font-semibold text-blue">{lat.toFixed(5)}, {lng.toFixed(5)} ↗</a>;
   const src = `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+3346f0(${lng},${lat})/${lng},${lat},17.5,0/600x440@2x?access_token=${MAPBOX}`;
   // eslint-disable-next-line @next/next/no-img-element
   return <a href={link} target="_blank" rel="noreferrer" aria-label="Ouvrir l’emplacement sur une carte"><img src={src} alt="Emplacement déclaré de la boutique" className="h-[220px] w-full rounded-[18px] bg-[#e9efe4] object-cover" /></a>;

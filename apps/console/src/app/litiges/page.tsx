@@ -62,7 +62,7 @@ export default function DisputesPage() {
       <PageHead title="Litiges, avis et questions" />
       <Flash msg={msg} />
       <h2 className="font-display text-[18px] font-semibold">Litiges ouverts{disputes ? ` · ${disputes.filter((d) => d.status === 'ouvert').length}` : ''}</h2>
-      {disputes && !disputes.some((d) => d.status === 'ouvert') && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun litige ouvert.</p>}
+      {disputes && !disputes.some((d) => d.status === 'ouvert') && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun litige ouvert.</p>}
       {disputes?.filter((d) => d.status === 'retour').length ? (
         <Panel label="Retours en cours" className="flex flex-col gap-1 p-5">
           <span className="font-display text-[17px] font-semibold">Retours en cours</span>
@@ -76,16 +76,16 @@ export default function DisputesPage() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-[18px] font-semibold">{motifLitige(d.reason)}</span>
-              <span className="rounded-full bg-sand px-2.5 py-1 text-[12px] font-extrabold">{d.parcels?.shops?.name ?? 'Boutique'}</span>
+              <span className="rounded-full bg-sand px-2.5 py-1 text-[12px] font-semibold">{d.parcels?.shops?.name ?? 'Boutique'}</span>
             </div>
             <p className="text-[12.5px] font-bold text-muted">Ouvert {ago(d.created_at)}{d.parcels ? ` · articles ${formatGnf(d.parcels.subtotal_gnf)} + livraison ${formatGnf(d.parcels.delivery_fee_gnf)}` : ''}</p>
-            {d.details && <p className="rounded-[14px] bg-[#faf9f5] px-3.5 py-3 text-[13.5px] font-semibold">L’acheteur : « {d.details} »</p>}
+            {d.details && <p className="rounded-[14px] bg-[#fafaf8] px-3.5 py-3 text-[13.5px] font-semibold">L’acheteur : « {d.details} »</p>}
             <LitigePreuves parcelId={d.parcel_id} disputeId={d.id} />
-            <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Note de décision (facultative, gardée au journal ; pour l’expliquer aux parties, écrivez-leur dans les échanges)
-              <textarea rows={2} maxLength={500} value={notes[d.id] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [d.id]: e.target.value }))} className="rounded-[14px] border border-line px-3 py-2.5 text-[14px] font-semibold outline-none focus:border-blue" />
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Note de décision (facultative, gardée au journal ; pour l’expliquer aux parties, écrivez-leur dans les échanges)
+              <textarea rows={2} maxLength={500} value={notes[d.id] ?? ''} onChange={(e) => setNotes((x) => ({ ...x, [d.id]: e.target.value }))} className="rounded-[14px] border border-line px-3 py-2.5 text-[14px] font-semibold outline-none focus:border-ink" />
             </label>
-            <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Remboursement à l’acheteur (GNF, si décision en sa faveur)
-              <input inputMode="numeric" value={refunds[d.id] ?? ''} onChange={(e) => setRefunds((x) => ({ ...x, [d.id]: e.target.value }))} placeholder={d.parcels ? `Vide = tout le colis (${formatGnf(d.parcels.subtotal_gnf)})` : 'Vide = tout le colis'} className="h-11 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-blue" />
+            <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Remboursement à l’acheteur (GNF, si décision en sa faveur)
+              <input inputMode="numeric" value={refunds[d.id] ?? ''} onChange={(e) => setRefunds((x) => ({ ...x, [d.id]: e.target.value }))} placeholder={d.parcels ? `Vide = tout le colis (${formatGnf(d.parcels.subtotal_gnf)})` : 'Vide = tout le colis'} className="h-11 rounded-[14px] border border-line px-3 text-[14px] font-semibold outline-none focus:border-ink" />
               <span className="text-[12px] font-semibold text-muted">Un montant plus petit que les articles = remboursement partiel : le colis reste livré, la boutique rend cette somme (commission comprise).</span>
             </label>
             {confirm === d.id ? (
@@ -106,14 +106,14 @@ export default function DisputesPage() {
       ))}
 
       <h2 className="mt-2 font-display text-[18px] font-semibold">Avis signalés{reports ? ` · ${reports.length}` : ''}</h2>
-      {reports?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun avis à examiner.</p>}
+      {reports?.length === 0 && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucun avis à examiner.</p>}
       {reports && reports.length > 0 && (
         <Panel label="Avis signalés" className="overflow-hidden">
           <ul>
             {reports.map((r, i) => (
-              <li key={r.id} className={`flex flex-col gap-2 px-[18px] py-3.5 ${i ? 'border-t border-[#f0ede6]' : ''}`}>
+              <li key={r.id} className={`flex flex-col gap-2 px-[18px] py-3.5 ${i ? 'border-t border-line-soft' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14.5px] font-extrabold"><span aria-label={`${r.reviews?.rating ?? 0} étoiles sur 5`}>{'★'.repeat(r.reviews?.rating ?? 0)}</span> · {REVIEW_REASON[r.reason] ?? r.reason}</span>
+                  <span className="text-[14.5px] font-semibold"><span aria-label={`${r.reviews?.rating ?? 0} étoiles sur 5`}>{'★'.repeat(r.reviews?.rating ?? 0)}</span> · {REVIEW_REASON[r.reason] ?? r.reason}</span>
                   <span className="text-[12.5px] font-bold text-muted">{r.shops?.name ?? 'Boutique'} · signalé {ago(r.created_at)}</span>
                 </div>
                 {r.reviews?.comment && <p className="text-[13.5px] font-semibold">Avis : « {r.reviews.comment} »</p>}
@@ -131,14 +131,14 @@ export default function DisputesPage() {
 
       <h2 className="mt-2 font-display text-[18px] font-semibold">Questions des acheteurs{questions ? ` · ${questions.length} dernières` : ''}</h2>
       <p className="text-[13px] font-semibold text-muted">Publiques sur les fiches produit. Masquez une question ou une réponse injurieuse, hors sujet ou qui contient un numéro de téléphone (l’action est inscrite au journal).</p>
-      {questions?.length === 0 && <p className="rounded-[22px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucune question pour l’instant.</p>}
+      {questions?.length === 0 && <p className="rounded-[16px] border border-line-soft bg-card px-5 py-5 text-[14px] font-semibold text-muted">Aucune question pour l’instant.</p>}
       {questions && questions.length > 0 && (
         <Panel label="Questions des acheteurs" className="overflow-hidden">
           <ul>
             {questions.map((q, i) => (
-              <li key={q.id} className={`flex flex-col gap-2 px-[18px] py-3.5 ${i ? 'border-t border-[#f0ede6]' : ''} ${q.hidden ? 'opacity-60' : ''}`}>
+              <li key={q.id} className={`flex flex-col gap-2 px-[18px] py-3.5 ${i ? 'border-t border-line-soft' : ''} ${q.hidden ? 'opacity-60' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[13px] font-extrabold">{q.catalog_products?.name ?? 'Produit'}</span>
+                  <span className="text-[13px] font-semibold">{q.catalog_products?.name ?? 'Produit'}</span>
                   <span className="text-[12.5px] font-bold text-muted">{q.hidden ? 'Masquée · ' : ''}{ago(q.created_at)}</span>
                 </div>
                 <p className="text-[13.5px] font-semibold">Q. {q.question}</p>

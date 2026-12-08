@@ -33,7 +33,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <PageHead title="Comptes et équipe" right={!founder ? <span className="rounded-[11px] bg-sand px-3 py-2 text-[12.5px] font-extrabold">Lecture seule : réservé au fondateur</span> : undefined} />
+      <PageHead title="Comptes et équipe" right={!founder ? <span className="rounded-[11px] bg-sand px-3 py-2 text-[12.5px] font-semibold">Lecture seule : réservé au fondateur</span> : undefined} />
       <Flash msg={msg} />
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Équipe Hailand" className="overflow-hidden">
@@ -41,18 +41,18 @@ export default function TeamPage() {
             {team?.map((m) => {
               const me = m.user_id === uid;
               return (
-                <li key={m.user_id} className={`flex flex-wrap items-center gap-3 border-t border-[#f0ede6] px-[18px] py-3 ${m.active ? '' : 'opacity-60'}`}>
+                <li key={m.user_id} className={`flex flex-wrap items-center gap-3 border-t border-line-soft px-[18px] py-3 ${m.active ? '' : 'opacity-60'}`}>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[14.5px] font-extrabold">{m.full_name || 'Sans nom'}{me ? ' (vous)' : ''}</span>
+                    <span className="text-[14.5px] font-semibold">{m.full_name || 'Sans nom'}{me ? ' (vous)' : ''}</span>
                     <span className="text-[12.5px] font-semibold text-muted">{phoneText(m.phone)} · depuis le {new Date(m.created_at).toLocaleDateString('fr-FR')}</span>
                   </span>
-                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-extrabold ${!m.active ? 'bg-sand' : m.console_role === 'fondateur' ? 'bg-ink text-lime' : 'bg-blue-soft text-blue-ink'}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${!m.active ? 'bg-sand' : m.console_role === 'fondateur' ? 'bg-ink text-lime' : 'bg-blue-soft text-blue-ink'}`}>
                     {!m.active ? 'Accès retiré' : m.console_role === 'fondateur' ? 'Fondateur' : 'Opérateur'}
                   </span>
                   {founder && !me && m.phone && (confirm === m.user_id ? (
                     <span className="flex flex-wrap gap-2">
                       {m.active && <button type="button" disabled={busy} onClick={() => set(m.phone!, m.full_name, m.console_role === 'fondateur' ? 'operateur' : 'fondateur', true, 'Rôle modifié.')} className={btn.small}>{m.console_role === 'fondateur' ? 'Passer opérateur' : 'Passer fondateur'}</button>}
-                      <button type="button" disabled={busy} onClick={() => set(m.phone!, m.full_name, m.console_role, !m.active, m.active ? 'Accès retiré.' : 'Accès rétabli.')} className={`${btn.small} ${m.active ? 'text-[#a3321f]' : ''}`}>{m.active ? 'Retirer l’accès' : 'Rétablir l’accès'}</button>
+                      <button type="button" disabled={busy} onClick={() => set(m.phone!, m.full_name, m.console_role, !m.active, m.active ? 'Accès retiré.' : 'Accès rétabli.')} className={`${btn.small} ${m.active ? 'text-danger-ink' : ''}`}>{m.active ? 'Retirer l’accès' : 'Rétablir l’accès'}</button>
                       <button type="button" onClick={() => setConfirm(null)} className={btn.small}>Annuler</button>
                     </span>
                   ) : <button type="button" onClick={() => setConfirm(m.user_id)} className={btn.small}>Modifier</button>)}
@@ -65,16 +65,16 @@ export default function TeamPage() {
           {founder && (
             <Panel title="Ajouter un membre" className="pb-4">
               <form className="flex flex-col gap-3 px-[18px]" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-                <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Numéro de téléphone
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="620 00 00 00" className="h-11 rounded-[12px] border border-line px-3 text-[15px] font-bold outline-none focus:border-blue" />
+                <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Numéro de téléphone
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="620 00 00 00" className="h-11 rounded-[12px] border border-line px-3 text-[15px] font-bold outline-none focus:border-ink" />
                 </label>
-                <label className="flex flex-col gap-1.5 text-[13px] font-extrabold">Nom
-                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Ex. Aïssatou Bah" className="h-11 rounded-[12px] border border-line px-3 text-[15px] font-bold outline-none focus:border-blue" />
+                <label className="flex flex-col gap-1.5 text-[13px] font-semibold">Nom
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Ex. Aïssatou Bah" className="h-11 rounded-[12px] border border-line px-3 text-[15px] font-bold outline-none focus:border-ink" />
                 </label>
                 <fieldset className="flex gap-2">
-                  <legend className="mb-1.5 text-[13px] font-extrabold">Rôle</legend>
+                  <legend className="mb-1.5 text-[13px] font-semibold">Rôle</legend>
                   {(['operateur', 'fondateur'] as const).map((r) => (
-                    <button key={r} type="button" aria-pressed={newRole === r} onClick={() => setNewRole(r)} className={`h-10 flex-1 rounded-[12px] text-[13.5px] font-extrabold ${newRole === r ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{r === 'fondateur' ? 'Fondateur' : 'Opérateur'}</button>
+                    <button key={r} type="button" aria-pressed={newRole === r} onClick={() => setNewRole(r)} className={`h-10 flex-1 rounded-[12px] text-[13.5px] font-semibold ${newRole === r ? 'bg-ink text-white' : 'border border-line bg-card'}`}>{r === 'fondateur' ? 'Fondateur' : 'Opérateur'}</button>
                   ))}
                 </fieldset>
                 <button type="submit" disabled={busy || phone.replace(/\D/g, '').length < 9} className={btn.dark}>Donner l’accès</button>
@@ -84,8 +84,8 @@ export default function TeamPage() {
           )}
           <Panel title="Les deux rôles" className="pb-4">
             <ul className="flex flex-col gap-2.5 px-[18px] text-[13px] font-semibold leading-snug">
-              <li><span className="font-extrabold">Opérateur</span> : le quotidien — certifications, boutiques, livreurs, litiges, avis, versements.</li>
-              <li><span className="font-extrabold">Fondateur</span> : tout, plus la commission, la part du livreur, le mode de paiement et l’équipe.</li>
+              <li><span className="font-semibold">Opérateur</span> : le quotidien — certifications, boutiques, livreurs, litiges, avis, versements.</li>
+              <li><span className="font-semibold">Fondateur</span> : tout, plus la commission, la part du livreur, le mode de paiement et l’équipe.</li>
               <li className="text-muted">Toutes les actions sont inscrites au journal, qui ne peut être ni modifié ni effacé.</li>
             </ul>
           </Panel>

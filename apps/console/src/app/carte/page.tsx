@@ -35,11 +35,11 @@ export default function CartePage() {
   const boutique = type === 'b' ? c?.boutiques.find((x) => x.id === id) : null;
   const domicile = type === 'd' ? dom?.find((x) => x.adresse === id) : null;
   const enService = c?.livreurs.filter((l) => !perdu(l.vu_le)) ?? [];
-  const bouton = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-extrabold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`;
+  const bouton = (on: boolean) => `h-9 rounded-full px-3.5 text-[13px] font-semibold ${on ? 'bg-ink text-white' : 'border border-line bg-card'}`;
   return (
     <>
       <PageHead title="Carte en direct" sub={c ? `${enService.length} livreur${enService.length > 1 ? 's' : ''} visibles · ${c.missions.length} colis en cours · ${c.boutiques.length} boutiques · actualisée toutes les 20 s` : 'Chargement…'} />
-      {erreur && <p role="alert" className="rounded-2xl bg-[#fbeae5] px-4 py-3 text-[13.5px] font-bold text-[#a3321f]">La carte n’a pas pu être actualisée. <button type="button" onClick={() => void lire()} className="underline">Réessayer</button></p>}
+      {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">La carte n’a pas pu être actualisée. <button type="button" onClick={() => void lire()} className="underline">Réessayer</button></p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setVoir({ ...voir, livreurs: !voir.livreurs })} className={bouton(voir.livreurs)}>Livreurs</button>
         <button type="button" onClick={() => setVoir({ ...voir, missions: !voir.missions })} className={bouton(voir.missions)}>Missions</button>
@@ -49,7 +49,7 @@ export default function CartePage() {
           <option value="">Tous les livreurs</option>
           {c?.livreurs.map((l) => <option key={l.id} value={l.id}>{l.nom}</option>)}
         </select>
-        <button type="button" onClick={() => setCadre(String(Date.now()))} className="h-9 rounded-full border border-line bg-card px-3.5 text-[13px] font-extrabold">Tout voir</button>
+        <button type="button" onClick={() => setCadre(String(Date.now()))} className="h-9 rounded-full border border-line bg-card px-3.5 text-[13px] font-semibold">Tout voir</button>
       </div>
       <div className="flex flex-wrap gap-3 text-[12px] font-bold text-muted">
         {[[COULEUR.enMission, 'livreur en mission'], [COULEUR.disponible, 'livreur libre'], [COULEUR.perdu, 'pas de position depuis 10 min'], [COULEUR.boutique, 'boutique'], [COULEUR.depot, 'dépôt d’un colis'], [COULEUR.domicile, 'domicile']].map(([k, t]) => <span key={t} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full" style={{ background: k }} />{t}</span>)}
@@ -62,31 +62,31 @@ export default function CartePage() {
           <div className="flex flex-col gap-2 px-[18px] pb-[18px] text-[13.5px] font-semibold">
             {!choisi && <span className="text-muted">Livreur, boutique, colis ou domicile : le détail s’affiche ici, avec un lien vers le dossier.</span>}
             {livreur && <>
-              <span className="text-[15px] font-extrabold">{livreur.nom}</span>
+              <span className="text-[15px] font-semibold">{livreur.nom}</span>
               <span className="text-muted">{livreur.vehicule ?? '—'} · {livreur.disponible ? 'en service' : 'hors service'} · position {depuis(livreur.vu_le)}</span>
               <span>{livreur.mission ? `Mission HX-${livreur.mission.id.slice(0, 4).toUpperCase()} : ${STATUT[livreur.mission.statut] ?? livreur.mission.statut}` : 'Aucune mission en cours'}</span>
               <span>Espèces en main : {formatGnf(livreur.especes_gnf)}</span>
               <div className="flex flex-wrap gap-2 pt-1">
-                <Link href={`/dossiers/${livreur.id}`} className="font-extrabold text-blue underline">Dossier</Link>
-                <Link href={`/trajets?livreur=${livreur.id}`} className="font-extrabold text-blue underline">Trajets du jour</Link>
-                <button type="button" onClick={() => { setSeul(livreur.id); setCadre(String(Date.now())); }} className="font-extrabold text-blue underline">Ne voir que lui</button>
+                <Link href={`/dossiers/${livreur.id}`} className="font-semibold text-blue underline">Dossier</Link>
+                <Link href={`/trajets?livreur=${livreur.id}`} className="font-semibold text-blue underline">Trajets du jour</Link>
+                <button type="button" onClick={() => { setSeul(livreur.id); setCadre(String(Date.now())); }} className="font-semibold text-blue underline">Ne voir que lui</button>
               </div>
             </>}
             {mission && <>
-              <span className="text-[15px] font-extrabold">Colis HX-{mission.id.slice(0, 4).toUpperCase()}</span>
+              <span className="text-[15px] font-semibold">Colis HX-{mission.id.slice(0, 4).toUpperCase()}</span>
               <span>{mission.boutique} · {STATUT[mission.statut] ?? mission.statut}</span>
               <span className="text-muted">Créé {depuis(mission.cree_le)}{mission.livreur ? ` · ${c?.livreurs.find((l) => l.id === mission.livreur)?.nom ?? 'livreur'}` : ' · sans livreur'}</span>
-              {mission.livreur && <Link href={`/dossiers/${mission.livreur}`} className="font-extrabold text-blue underline">Dossier du livreur</Link>}
+              {mission.livreur && <Link href={`/dossiers/${mission.livreur}`} className="font-semibold text-blue underline">Dossier du livreur</Link>}
             </>}
             {boutique && <>
-              <span className="text-[15px] font-extrabold">{boutique.nom}</span>
+              <span className="text-[15px] font-semibold">{boutique.nom}</span>
               <span className="text-muted">Boutique · {boutique.statut}</span>
-              <Link href={`/dossiers/${boutique.vendeur}`} className="font-extrabold text-blue underline">Dossier du vendeur</Link>
+              <Link href={`/dossiers/${boutique.vendeur}`} className="font-semibold text-blue underline">Dossier du vendeur</Link>
             </>}
             {domicile && <>
-              <span className="text-[15px] font-extrabold">{domicile.nom}</span>
+              <span className="text-[15px] font-semibold">{domicile.nom}</span>
               <span className="text-muted">{domicile.quartier ?? 'Quartier inconnu'} · {domicile.commandes} commande{domicile.commandes > 1 ? 's' : ''} livrée{domicile.commandes > 1 ? 's' : ''} ici</span>
-              <Link href={`/dossiers/${domicile.client}`} className="font-extrabold text-blue underline">Dossier du client</Link>
+              <Link href={`/dossiers/${domicile.client}`} className="font-semibold text-blue underline">Dossier du client</Link>
             </>}
           </div>
         </Panel>
