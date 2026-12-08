@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 207** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 208** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 207).**
+**Dernière mise à jour de cette section : 2026-12-08 (révision 208).**
+
+- **Fait (2026-12-08)** : `2027-01-07_console_partout.sql` ✅ appliquée (accord du fondateur) et vérifiée ; `BASE_DE_DONNEES.md` révision 83. **Refonte de la Console R1–R6 terminée**, PR unique ouverte sur HailandX_Scorpion (à fusionner par le fondateur). Constat réel : téléphone SMS hors ligne depuis 15 h 26 (signalé par la nouvelle page Santé). **Prochaine étape** : fusion, tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
 
 - **Fait (2026-12-08, `HAILANDX.md` §105.6)** : **R6** — Console : santé du système (point de couleur dans l'en-tête), anomalies repérées, clôture de la journée, notes internes, accueil selon le rôle. **Refonte de la Console R1–R6 terminée côté code** (branche `claude/busy-cerf-cd22ke`, pas encore de PR). **Bloqué** : `2027-01-07_console_partout.sql` (table `notes_internes`, fonctions de santé, de clôture et de notes ; `BASE_DE_DONNEES.md` révision 82) **attend l'accord du fondateur** avant d'être appliquée. **Prochaine étape** : accord → appliquer la migration → PR unique de la refonte → tests sur téléphone (V6), étude économique, mise en ligne progressive (V7).
 

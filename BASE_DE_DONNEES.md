@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 82** (2026-12-08) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 83** (2026-12-08) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -418,7 +418,7 @@ Les messages envoyés aux comptes : `user_id`, `kind` (`commande`, `suivi`, `lit
 La **trace de chaque action sensible de l'équipe** : `actor_id` (qui), `action` (`livreur_statut`, `boutique_statut`, `especes_recues`, `livreur_ajoute`, `livreur_invite`, `certification_*`, `parametre`, `equipe`…), `target_type`, `target_id`, `detail` (jsonb), `motif`, `created_at`. **Aucune écriture ni suppression depuis les applications** : il est rempli par la base elle-même. Lecture : équipe (Console → Journal). 🔴 **Ne le modifiez jamais** (c'est la preuve).
 **Lire les 20 dernières actions** : `select created_at, action, target_type, detail from console_journal order by created_at desc limit 20;`
 
-### `notes_internes` — notes de l'équipe sur une fiche (0 ligne) — ⏳ créée par `2027-01-07_console_partout.sql`, à appliquer avec l'accord du fondateur
+### `notes_internes` — notes de l'équipe sur une fiche (0 ligne) — créée le 2026-12-08 (`2027-01-07_console_partout.sql`, accord du fondateur)
 Les notes que l'équipe laisse sur une fiche de la Console (refonte §105.6) : `cible` (« colis:<id> », « personne:<id> » ou « boutique:<id> »), `texte` (2 à 1 000 caractères), `auteur` (membre de l'équipe), `created_at`. **Jamais visibles** des clients, vendeurs ni livreurs. Écrites seulement par `fn_console_note_ajouter`, lues par `fn_console_notes` (équipe). Elles ne s'effacent pas : c'est une trace. À ne pas vider.
 
 ### `prises_en_charge` — « Je m'en occupe » dans la Console (0 ligne)
@@ -618,3 +618,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-08 | 80 | `2027-01-05_file_a_traiter.sql` **appliquée en production** (accord du fondateur), vérifiée : nouvelle table `prises_en_charge` (« Je m'en occupe ») et fonctions `fn_console_a_traiter`, `fn_console_prendre`, `fn_console_lacher` (file unique « À traiter » de la Console, HailandX §105.2). Aucune donnée existante modifiée. |
 | 2026-12-08 | 81 | `2027-01-06_colis_direct.sql` **appliquée en production** (accord du fondateur), vérifiée : fonctions de **lecture** `fn_console_colis_direct` (colis en cours par étape, avec l'heure d'entrée dans l'étape) et `fn_console_colis_fiche` (fiche d'un colis : personnes, adresse, articles, historique `delivery_events`) pour la Console (HailandX §105.3). Aucune table, aucune donnée modifiée. |
 | 2026-12-08 | 82 | `2027-01-07_console_partout.sql` **écrite et testée, pas encore appliquée** (en attente de l'accord du fondateur) : table `notes_internes` (notes de l'équipe sur une fiche) ; fonctions `fn_console_note_ajouter`, `fn_console_notes`, `fn_console_sante` (santé du système et anomalies, lecture seule), `fn_console_cloturer` (clôture de journée inscrite au `console_journal`, action `journee_cloturee`) — HailandX §105.6. Aucune donnée existante modifiée. |
+| 2026-12-08 | 83 | `2027-01-07_console_partout.sql` **appliquée en production** (accord du fondateur), vérifiée sur la vraie base (note et clôture d'essai annulées) : table `notes_internes`, `fn_console_note_ajouter`, `fn_console_notes`, `fn_console_sante`, `fn_console_cloturer`. Aucune donnée existante modifiée. |
