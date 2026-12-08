@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aRecalculer, accrocher, couper, flecheLivreur, type Pt } from './suiviLivreur';
+import { aRecalculer, accrocher, couper, flecheLivreur, secondesRestantes, type Pt } from './suiviLivreur';
 
 // Route qui monte plein nord sur ~333 m, puis part plein est sur ~220 m.
 const A: Pt = [-13.66, 9.54], B: Pt = [-13.66, 9.543], C: Pt = [-13.658, 9.543];
@@ -30,5 +30,12 @@ describe('suivi du livreur côté client (2026-12-08)', () => {
     const { fait, reste } = couper(route, [-13.66, 9.5415]);
     expect(fait.at(-1)).toEqual(reste[0]);
     expect(reste.at(-1)).toEqual(C);
+  });
+  it('heure d’arrivée sur le trajet restant', () => {
+    // À mi-chemin du premier tronçon (~167 m sur ~553 m) : il reste ~70 % des 120 s.
+    expect(secondesRestantes(route, 120, [-13.66, 9.5415])).toBe(84);
+    expect(secondesRestantes(route, 120, C)).toBe(0);
+    expect(secondesRestantes(route, 120, [A[0] + 0.01, A[1]])).toBeNull();
+    expect(secondesRestantes(null, 120, A)).toBeNull();
   });
 });

@@ -69,3 +69,14 @@ export function couper(coords: Pt[], pos: Pt): { fait: Pt[]; reste: Pt[] } {
   if (!a) return { fait: [], reste: coords };
   return { fait: [...coords.slice(0, a.index + 1), a.point], reste: [a.point, ...coords.slice(a.index + 1)] };
 }
+
+/**
+ * Secondes restantes sur le vrai trajet (§106.2) : durée de l'itinéraire × part qui reste à parcourir, depuis la position accrochée.
+ * null si le livreur est trop loin de l'itinéraire (plus de 80 m) : on se rabat alors sur l'estimation à vol d'oiseau.
+ */
+export function secondesRestantes(coords: Pt[] | null, duree_s: number, pos: Pt): number | null {
+  if (!coords || duree_s <= 0) return null;
+  const a = accrocher(coords, pos);
+  if (!a || a.ecart > 80) return null;
+  return Math.round(duree_s * Math.min(1, a.reste / Math.max(1, a.parcouru + a.reste)));
+}
