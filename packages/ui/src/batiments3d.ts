@@ -25,7 +25,7 @@ export interface Logements {
   etages?: number | null;
   /** Appartements par étage (1 si inconnu : l'étage entier). */
   apparts?: number | null;
-  /** Le client : niveau (0 = rez-de-chaussée) et appartement (1 = le plus à gauche, vu de face depuis l'entrée). */
+  /** Le client : niveau (0 = rez-de-chaussée) et rang de sa porte selon la Règle d'Or HailandCode (1 = la plus à droite, vu de face). */
   client?: { niveau: number; appt: number } | null;
   /** Portail ou porte d'entrée : la façade la plus proche est la façade « de face ». */
   entree?: [number, number] | null;
@@ -55,21 +55,44 @@ export function centreAnneau(a: Anneau): [number, number] {
   const n = a.length - 1 || 1, pts = a.slice(0, n);
   return [pts.reduce((s, p) => s + p[0], 0) / n, pts.reduce((s, p) => s + p[1], 0) / n];
 }
-/** « gauche / milieu / droite » (relevé) → numéro d'appartement (1 = gauche) parmi `n`. */
+/**
+ * Porte du client → rang parmi `n` selon la Règle d'Or HailandCode (de droite à gauche, face au palier : 1 = droite) :
+ * « droite / milieu / gauche » (relevé), ou un numéro de porte (« 202 » → 2ᵉ porte de son étage, « 003 » → 3ᵉ du RDC).
+ */
 export function apptDePorte(porte: string | null | undefined, n: number): number {
   const p = String(porte ?? '').toLowerCase();
   if (n <= 1) return 1;
-  if (/gauche/.test(p)) return 1;
-  if (/droite/.test(p)) return n;
-  if (/milieu/.test(p)) return Math.ceil(n / 2);
-  const k = Number.parseInt(p, 10); return k >= 1 && k <= n ? k : 1;
+  if (/droite/.test(p)) return 1;
+  if (/gauche/.test(p)) return n;
+  if (/milieu|centre/.test(p)) return Math.ceil(n / 2);
+  const m = /(\d+)/.exec(p), v = m ? Number(m[1]) : NaN, k = m && m[1]!.length >= 3 ? v % 100 : v;
+  return k >= 1 && k <= n ? k : 1;
 }
+/** Numéro de porte selon la Règle d'Or (comme HailandMap) : RDC → 001… ; 2ᵉ étage → 201, 202… */
+export const numeroPorteNiveau = (niveau: number, rang: number) => (niveau === 0 ? String(rang).padStart(3, '0') : `${niveau}${String(rang).padStart(2, '0')}`);
 /** « RDC », « E2 », « 2 », « 2e étage » → niveau (0 = rez-de-chaussée), ou `null`. */
 export function niveauDe(texte: string | null | undefined): number | null {
   const t = String(texte ?? '').trim().toUpperCase();
   if (!t) return null;
   if (/^(RDC|REZ)/.test(t)) return 0;
   const k = Number.parseInt(t.replace(/^E/, ''), 10); return Number.isFinite(k) && k >= 0 && k <= 60 ? k : null;
+}
+
+/**
+ * Logements du bâtiment du client, pour allumer son appartement (§110) : la fiche du lieu relevée et approuvée (§108 : étages,
+ * appartements à son niveau, étage, porte ou numéro d'appartement, portail = façade de face), sinon l'étage (et la porte) de son
+ * adresse — l'étage entier s'allume quand on ne sait pas combien d'appartements il compte.
+ */
+export function logementsDepuisFiche(fiche: unknown, etage?: string | null, porte?: string | null): Logements | null {
+  type B = { etages?: number; occupation?: string; apparts?: number | null; parNiveau?: Record<string, number> | null; client?: { niveau: string; porte?: string; appt?: number | null } | null };
+  const f = fiche && typeof fiche === 'object' ? (fiche as { v?: number; batiments?: B[]; portail?: [number, number] | null }) : null;
+  const b = f?.v === 1 && Array.isArray(f.batiments) ? f.batiments.find((x) => x?.client) : undefined;
+  if (b?.client) {
+    const n = b.occupation === 'logements' ? Math.max(1, Math.round(b.parNiveau?.[b.client.niveau] ?? b.apparts ?? 1)) : 1;
+    return { etages: typeof b.etages === 'number' ? b.etages : null, apparts: n, client: { niveau: niveauDe(b.client.niveau) ?? 0, appt: b.client.appt ?? apptDePorte(b.client.porte, n) }, entree: f?.portail ?? null };
+  }
+  const nv = niveauDe(etage);
+  return nv === null ? null : { apparts: 1, client: { niveau: nv, appt: 1 } };
 }
 
 // ───────────── Géométrie : étages, appartements (tranches parallèles à la façade), cloisons ─────────────
@@ -105,7 +128,7 @@ function decaler(poly: Pt[], g: number): Pt[] {
 
 export interface Decoupe {
   hauteur: number; niveaux: number; apparts: number;
-  /** Tranches d'appartements (en mètres locaux), de gauche à droite vu de face. */
+  /** Tranches d'appartements (en mètres locaux), dans l'ordre de la Règle d'Or : de droite à gauche vu de face. */
   tranches: Pt[][];
   /** Points où chaque cloison coupe le contour. */
   coupures: Pt[][];
@@ -115,7 +138,7 @@ export interface Decoupe {
 }
 /**
  * Découpe un bâtiment : niveaux (au moins 1), tranches d'appartements parallèles à la façade d'entrée (la plus proche de
- * `entree`, sinon la plus longue), numérotées de gauche à droite vu de face (comme « porte de gauche / milieu / droite »).
+ * `entree`, sinon la plus longue), numérotées comme les portes de la Règle d'Or HailandCode : de droite à gauche, vu de face.
  */
 export function decouper(a: Anneau, niveauxContour: number | undefined, l?: Logements | null): Decoupe {
   const ring = a.slice(0, -1) as Pt[], [x0, y0] = ring[0]!, k = Math.cos((y0 * Math.PI) / 180);
@@ -134,11 +157,11 @@ export function decouper(a: Anneau, niveauxContour: number | undefined, l?: Loge
   });
   const A = P[fi]!, B = P[(fi + 1) % P.length]!, L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
   const u: Pt = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], nu: Pt = [-u[0], -u[1]];
-  // Debout dehors, face à la façade, la gauche est vers −u : l'appartement 1 a les plus petites positions le long de u.
+  // Debout dehors, face à la façade, la droite est vers +u : la porte 1 (Règle d'Or) a les plus grandes positions le long de u.
   const ts = P.map((p) => dot(p, u)), tmin = Math.min(...ts), tmax = Math.max(...ts);
   const N = Math.max(1, Math.min(12, Math.round(Number(l?.apparts) || 1))), w = (tmax - tmin) / N;
   const niveaux = l?.etages != null && l.etages >= 0 ? Math.min(61, Math.round(l.etages) + 1) : Math.max(1, Math.round(hauteurBatiment(niveauxContour) / ETAGE_M));
-  const tranches = Array.from({ length: N }, (_, i) => couper(couper(P, u, tmin + i * w), nu, -(tmin + (i + 1) * w)));
+  const tranches = Array.from({ length: N }, (_, j) => { const i = N - 1 - j; return couper(couper(P, u, tmin + i * w), nu, -(tmin + (i + 1) * w)); });
   const coupures: Pt[][] = [];
   for (let i = 1; i < N; i++) {
     const t = tmin + i * w, pts: Pt[] = [];
@@ -233,10 +256,10 @@ function elementEtiquette(b: Batiment3D, tige: number, detail: string | null): H
   return el;
 }
 
-/** « 2ᵉ étage · appart 2 » (appartement seulement s'il y en a plusieurs). */
+/** « 2ᵉ étage · porte 202 » (la porte seulement s'il y a plusieurs appartements à l'étage). */
 export function texteLogement(c: { niveau: number; appt: number }, apparts: number): string {
   const niv = c.niveau === 0 ? 'Rez-de-chaussée' : c.niveau === 1 ? '1er étage' : `${c.niveau}ᵉ étage`;
-  return apparts > 1 ? `${niv} · appart ${c.appt}` : niv;
+  return apparts > 1 ? `${niv} · porte ${numeroPorteNiveau(c.niveau, c.appt)}` : niv;
 }
 
 /**

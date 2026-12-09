@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 216** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 217** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-09 (révision 216).**
+**Dernière mise à jour de cette section : 2026-12-09 (révision 217).**
+
+- **Fait (2026-12-09, `HAILANDX.md` §110.1)** : suites — appartements numérotés selon la **Règle d'Or HailandCode** (de droite à gauche, comme HailandMap : porte 202) ; rang de la porte du client dans le relevé au-delà de 3 appartements par étage ; appartement du client allumé aussi dans le **suivi HailandX**. Migration `2027-01-11_appartement.sql` **appliquée** (accord du fondateur) et vérifiée ; `BASE_DE_DONNEES.md` révision 87. **Reste** : mise en ligne Vercel (limite quotidienne, et branche à fusionner), test sur téléphone.
 
 - **Fait (2026-12-09, `HAILANDX.md` §110)** : **designs des bâtiments en production** (choisis par le fondateur dans l'atelier) — 5 pour la ville, 4 pour Hailand, au choix du livreur dans Flotte ; étages, appartements séparés par des cloisons verticales, **appartement du client allumé** (fiche du lieu §108 ou étage du client) ; **chantier de navigation** : bâtiments construits autour du livreur (120 m), aplatis au loin, animés bâtiment par bâtiment. Aucune migration. **Prochaines étapes** : test sur téléphone ; numéro d'appartement dans le relevé au-delà de 3 par étage (migration, accord requis) ; appartement visible aussi dans HailandX (suivi du client : étage et porte à renvoyer). Déploiements Vercel toujours à relancer.
 

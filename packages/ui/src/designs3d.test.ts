@@ -64,15 +64,19 @@ describe('découpe en étages et appartements', () => {
     expect(decouper(R, 2, { etages: 1, apparts: 2, client: { niveau: 5, appt: 9 } }).client).toEqual({ niveau: 1, appt: 2 });
   });
   it('porte gauche / milieu / droite → appartement ; étages lus du relevé ou du client', () => {
-    expect(apptDePorte('gauche', 3)).toBe(1);
+    // Règle d'Or HailandCode : de droite à gauche, face au palier.
+    expect(apptDePorte('droite', 3)).toBe(1);
     expect(apptDePorte('milieu', 3)).toBe(2);
-    expect(apptDePorte('droite', 3)).toBe(3);
+    expect(apptDePorte('gauche', 3)).toBe(3);
+    expect(apptDePorte('202', 4)).toBe(2);
+    expect(apptDePorte('003', 4)).toBe(3);
     expect(apptDePorte('droite', 1)).toBe(1);
     expect(niveauDe('RDC')).toBe(0);
     expect(niveauDe('E2')).toBe(2);
     expect(niveauDe('3')).toBe(3);
     expect(niveauDe('')).toBeNull();
-    expect(texteLogement({ niveau: 2, appt: 2 }, 3)).toBe('2ᵉ étage · appart 2');
+    expect(texteLogement({ niveau: 2, appt: 2 }, 3)).toBe('2ᵉ étage · porte 202');
+    expect(texteLogement({ niveau: 0, appt: 1 }, 2)).toBe('Rez-de-chaussée · porte 001');
     expect(texteLogement({ niveau: 1, appt: 1 }, 1)).toBe('1er étage');
   });
 });

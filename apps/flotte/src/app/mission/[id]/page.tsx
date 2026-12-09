@@ -6,8 +6,8 @@ import { MAX_HANDOVER_ATTEMPTS, courierGainGnf, formatGnf, formatGnPhone, missio
 import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare';
 import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
 import { browserClient } from '@/lib/supabase';
-import { ligneJusquaPorte, lireCheminPorte, lireFiche, relancerSms, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
-import { apptDePorte, niveauDe, type Logements } from '@hailandx/ui';
+import { ligneJusquaPorte, lireCheminPorte, relancerSms, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
+import { logementsDepuisFiche } from '@hailandx/ui';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
@@ -41,19 +41,6 @@ const LEVEL: Record<number, string> = { 3: 'bâtiment certifié (niveau 3)', 2: 
 /** Adresse « à guider par appel » (§82) : point indicatif, le client guide le livreur au téléphone, puis le livreur la relève (§83). */
 const isAppel = (s: Stop) => s.located_by === 'appel';
 const place = (s: Stop) => [s.quartier, s.commune && `commune de ${s.commune}`].filter(Boolean).join(' · ') || 'Quartier non renseigné';
-/**
- * Logements du bâtiment du client (§110), pour allumer son appartement en 3D : la fiche du lieu relevée et approuvée (étages,
- * appartements par étage, étage et porte du client, portail = façade de face), sinon l'étage seul donné par le client.
- */
-function logementsDe(s: Stop): Logements | null {
-  const f = lireFiche(s.lieu?.fiche), b = f?.batiments.find((x) => x.client) ?? null;
-  if (b?.client) {
-    const n = b.occupation === 'logements' ? Math.max(1, Math.round(b.parNiveau?.[b.client.niveau] ?? b.apparts ?? 1)) : 1;
-    return { etages: b.etages, apparts: n, client: { niveau: niveauDe(b.client.niveau) ?? 0, appt: apptDePorte(b.client.porte, n) }, entree: f?.portail ?? null };
-  }
-  const nv = niveauDe(s.floor);
-  return nv === null ? null : { apparts: 1, client: { niveau: nv, appt: 1 } };
-}
 const details = (s: Stop) => [s.floor && `étage ${s.floor}`, s.door && `porte ${s.door}`, s.landmark].filter(Boolean).join(' · ');
 /** Message d'erreur clair : un réseau coupé est dit comme tel (lot L0), sinon le message de la base sans son préfixe. */
 const errText = (e: { message: string }) => (estReseau(e) ? TEXTES.hors_ligne : e.message.replace(/^[^:]{0,60}:\s*/, ''));
@@ -389,7 +376,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const out: Area[] = [];
     // §107 : en volume 3D, avec l'étiquette flottante (R, D) au-dessus du bâtiment.
     if (info.status === 'accepte' && info.pickup.outline) out.push({ id: 'retrait', geometry: info.pickup.outline, color: NUIT.retrait, active: leg === 'pickup', lettre: 'R', name: info.pickup.name ?? undefined });
-    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff', lettre: 'D', name: place(info.dropoff), logements: logementsDe(info.dropoff) });
+    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff', lettre: 'D', name: place(info.dropoff), logements: logementsDepuisFiche(info.dropoff.lieu?.fiche, info.dropoff.floor, info.dropoff.door) });
     return out;
   }, [info, leg]);
 
