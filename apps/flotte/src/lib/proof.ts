@@ -18,10 +18,13 @@ export async function shrinkImage(file: File, maxSide = 1280, quality = 0.75): P
   return blob;
 }
 
-/** Envoie la photo de remise dans le stockage privé : `<livreur>/<colis>/<horodatage>.jpg` (seul le livreur du colis retiré peut y écrire). */
-export async function uploadProof(sb: SupabaseClient, courierId: string, parcelId: string, file: File): Promise<string> {
+/**
+ * Envoie la photo de remise dans le stockage privé : `<livreur>/<colis>/<préfixe><horodatage>.jpg` (seul le livreur du colis retiré
+ * peut y écrire ; préfixe « lieu- » : photo du portail, permise pendant l'heure qui suit la remise, §108).
+ */
+export async function uploadProof(sb: SupabaseClient, courierId: string, parcelId: string, file: File, prefixe = ''): Promise<string> {
   const blob = await shrinkImage(file);
-  const path = `${courierId}/${parcelId}/${Date.now()}.jpg`;
+  const path = `${courierId}/${parcelId}/${prefixe}${Date.now()}.jpg`;
   const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600' });
   if (error) throw new Error('La photo n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.');
   return path;

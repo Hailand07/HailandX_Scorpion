@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '@hailandx/kit';
 import type { AdresseVue } from '@/lib/mesAdresses';
-import { aUnBatiment3d, Batiment3DVue } from './Batiment3DVue';
+import { aUnBatiment3d, Batiment3DVue } from '@hailandx/ui';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
 
@@ -20,7 +20,7 @@ export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: A
   const images: { nom: string; src?: string; vue3d?: true }[] = [
     ...(vueDuCiel(a) ? [{ src: vueDuCiel(a)!, nom: 'Vue du ciel' }] : []),
     ...(a.facade ? [{ src: a.facade, nom: 'Façade' }] : []),
-    ...(aUnBatiment3d(a.contour) ? [{ nom: `Bâtiment 3D · ${n} niveau${n > 1 ? 'x' : ''}`, vue3d: true as const }] : []),
+    ...(aUnBatiment3d(a.contour, TOKEN) ? [{ nom: `Bâtiment 3D · ${n} niveau${n > 1 ? 'x' : ''}`, vue3d: true as const }] : []),
   ];
   const [vue, setVue] = useState(0);
   return (
@@ -31,7 +31,7 @@ export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: A
             onScroll={(e) => { const el = e.currentTarget; setVue(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
             {images.map((im) => (
               <figure key={im.nom} className="relative w-full shrink-0 snap-center">
-                {im.vue3d && a.contour ? <Batiment3DVue contour={a.contour} className="aspect-[16/10] w-full" />
+                {im.vue3d && a.contour ? <Batiment3DVue contour={a.contour} jeton={TOKEN} className="aspect-[16/10] w-full" />
                   /* eslint-disable-next-line @next/next/no-img-element */
                   : <img src={im.src} alt={`${im.nom} de l’adresse`} className="aspect-[16/10] w-full bg-line-soft object-cover" />}
                 <figcaption className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[12.5px] font-extrabold text-white">{im.nom}</figcaption>
