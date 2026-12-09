@@ -10,7 +10,7 @@ import { CHANTIER } from './designs3d';
  * de `couchesVille` en mode chantier. Mettre à jour un état ne recalcule pas les tuiles (contrairement à une expression de
  * distance changée à chaque instant) : l'animation reste fluide, même sur un téléphone modeste.
  */
-interface Etat { k: number; c: number; tk: number; tc: number; posee: [number, number] }
+interface Etat { k: number; c: number; tk: number; tc: number; posee: [number, number]; attente: number }
 interface Moteur { centre: [number, number] | null; etats: Map<string | number, Etat>; centres: Map<string | number, [number, number]>; arret: boolean; dernierScan: number; avant: number }
 const moteurs = new WeakMap<CarteMapbox, Moteur>();
 const SOURCE = { source: 'rues', sourceLayer: 'building' } as const;
@@ -45,20 +45,24 @@ export function centrerChantier(carte: CarteMapbox, centre: [number, number]): v
             neuf.centres.set(id, c);
           }
           const d = metres(c, neuf.centre);
-          const e = neuf.etats.get(id) ?? { k: 0, c: 0, tk: 0, tc: 0, posee: [-1, -1] as [number, number] };
+          const e = neuf.etats.get(id) ?? { k: 0, c: 0, tk: 0, tc: 0, posee: [-1, -1] as [number, number], attente: 0 };
+          const avant = e.tk;
           // Un peu d'hystérésis : un bâtiment au bord du cercle ne clignote pas.
           e.tk = d < CHANTIER.RAYON ? 1 : d > CHANTIER.RAYON + 15 ? 0 : e.tk;
           e.tc = d < CHANTIER.RAYON + CHANTIER.TRACE ? 1 : d > CHANTIER.RAYON + CHANTIER.TRACE + 15 ? 0 : e.tc;
+          // Les voisins ne montent pas tous ensemble : un petit décalage propre à chaque bâtiment (0 à 0,7 s).
+          if (e.tk === 1 && avant === 0) e.attente = Number(BigInt.asUintN(32, BigInt(Math.trunc(Number(id) || 0))) % 700n);
           neuf.etats.set(id, e);
         }
       }
       // À chaque image : chaque bâtiment avance vers sa cible — contour d'abord, volume ensuite (l'inverse en sortant).
-      const vk = immediat ? 1 : dt / CHANTIER.MONTEE_MS, vc = immediat ? 1 : dt / CHANTIER.TRACE_MS;
+      // Lent, comme un chantier en accéléré : contour tracé en ~1 s, puis montée en ~2,6 s ; redescente en ~1,8 s.
+      const vk = immediat ? 1 : dt / CHANTIER.MONTEE_MS, vd = immediat ? 1 : dt / CHANTIER.DESCENTE_MS, vc = immediat ? 1 : dt / CHANTIER.TRACE_MS;
       for (const [id, e] of neuf.etats) {
         if (e.tc > e.c) e.c = Math.min(1, e.c + vc);
         else if (e.tc < e.c && e.k <= 0.05) e.c = Math.max(0, e.c - vc);
-        if (e.tk > e.k && e.c >= 0.6) e.k = Math.min(1, e.k + vk);
-        else if (e.tk < e.k) e.k = Math.max(0, e.k - vk);
+        if (e.tk > e.k && e.c >= 0.6) { if (e.attente > 0) e.attente -= dt; else e.k = Math.min(1, e.k + vk); }
+        else if (e.tk < e.k) e.k = Math.max(0, e.k - vd);
         const k = Math.round(lisse(e.k) * 100) / 100, c = Math.round(lisse(e.c) * 100) / 100;
         if (k !== e.posee[0] || c !== e.posee[1]) { e.posee = [k, c]; carte.setFeatureState({ ...SOURCE, id }, { k, c }); }
       }

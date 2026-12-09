@@ -89,10 +89,12 @@ const TOITS_ZOOM = (o: unknown) => ['interpolate', ['linear'], ['zoom'], 15.6, 0
 /**
  * Chantier (navigation, demande du fondateur du 2026-12-09) : autour du livreur, les bâtiments sont construits ; au loin, ils sont
  * aplatis au sol. Un bâtiment qui entre dans le cercle (`RAYON`) voit d'abord son contour se tracer au sol, puis son volume
- * s'élever jusqu'à sa hauteur ; en sortant, l'inverse. Au-delà de `RAYON + TRACE`, le contour s'efface. L'animation est faite
- * bâtiment par bâtiment (`chantier.ts`, état de chaque bâtiment `k` = volume, `c` = contour, de 0 à 1).
+ * s'élever lentement jusqu'à sa hauteur ; en sortant, l'inverse. Au-delà de `RAYON + TRACE`, le contour s'efface. L'animation est
+ * faite bâtiment par bâtiment (`chantier.ts`, état de chaque bâtiment `k` = volume, `c` = contour, de 0 à 1).
+ * Réglages du fondateur (2026-12-09, après la 1ʳᵉ vidéo : « trop rapide et instantané », « réduis un peu le rayon ») :
+ * cercle de 90 m (au lieu de 120), contour en 1 s, montée en 2,6 s, redescente en 1,8 s.
  */
-export const CHANTIER = { RAYON: 120, TRACE: 80, MONTEE_MS: 900, TRACE_MS: 380 } as const;
+export const CHANTIER = { RAYON: 90, TRACE: 60, MONTEE_MS: 2600, DESCENTE_MS: 1800, TRACE_MS: 1000 } as const;
 
 export interface Projecteur {
   /** Centre (livreur en navigation, bâtiment de l'arrêt en vue d'ensemble), ou `null`. */

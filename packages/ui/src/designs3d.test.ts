@@ -30,7 +30,10 @@ describe('designs des bâtiments (§110)', () => {
       // Mapbox ignore l'état d'un bâtiment mêlé au zoom : aucune expression de chantier ne dépend du zoom.
       expect(JSON.stringify([volumes[0]!.paint, volumes[1]!.paint])).not.toContain('["zoom"]');
     }
-    expect(CHANTIER.RAYON).toBeGreaterThan(100);
+    // Réglage du fondateur : cercle resserré (90 m), construction lente (montée ≥ 2 s), contour tracé avant le volume.
+    expect(CHANTIER.RAYON).toBe(90);
+    expect(CHANTIER.MONTEE_MS).toBeGreaterThanOrEqual(2000);
+    expect(CHANTIER.TRACE_MS).toBeLessThan(CHANTIER.MONTEE_MS);
     // Hors navigation : aucune distance (sauf le design « Projecteur » avec un centre).
     expect(JSON.stringify(couchesVille('maquette', 'nuit').volumes)).not.toContain('distance');
     expect(JSON.stringify(couchesVille('projecteur', 'papier', { at: [-13.66, 9.55], chantier: false }).volumes)).toContain('distance');
