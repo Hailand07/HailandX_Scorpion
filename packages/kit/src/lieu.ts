@@ -26,8 +26,12 @@ export interface BatimentLieu {
   apparts?: number | null;
   /** Exceptions par niveau (« varie selon l'étage ») : { RDC: 1, E1: 3 }. */
   parNiveau?: Record<string, number> | null;
-  /** Le client habite ici : son niveau (RDC, E1, E2…) et sa porte, vue de face. */
-  client?: { niveau: string; porte: CotePorte } | null;
+  /**
+   * Le client habite ici : son niveau (RDC, E1, E2…) et sa porte, vue de face. `appt` (§110) : rang de son appartement à son
+   * étage selon la Règle d'Or HailandCode (de droite à gauche, face au palier : 1 = la porte de droite ; au 2ᵉ étage, porte 201),
+   * demandé quand l'étage en compte plus de 3 (« gauche / milieu / droite » ne suffit plus).
+   */
+  client?: { niveau: string; porte: CotePorte; appt?: number | null } | null;
 }
 
 export interface FicheLieu {
@@ -73,11 +77,22 @@ export function resumeBatiment(b: BatimentLieu): string {
   const qui = b.occupation === 'famille' ? (b.usage === 'commerce' ? 'un commerce' : b.usage === 'bureau' ? 'un bureau' : 'une famille') : `${n} ${b.usage === 'commerce' ? 'boutique' : 'logement'}${n > 1 ? 's' : ''}`;
   return `${nomUsage(b.usage)} · ${haut} · ${qui}`;
 }
-/** « 2ᵉ étage · porte de droite » */
+/** Numéro de porte selon la Règle d'Or HailandCode (comme HailandMap) : RDC → 001, 002… ; 2ᵉ étage → 201, 202… */
+export function numeroPorte(niveau: string, rang: number): string {
+  const k = Math.max(1, Math.round(rang));
+  return niveau === 'RDC' ? String(k).padStart(3, '0') : `${niveau.replace(/^E/, '')}${String(k).padStart(2, '0')}`;
+}
+/** « 2ᵉ étage · porte de droite », ou « 2ᵉ étage · porte 204 » quand le rang est connu. */
 export function clientTexte(c: NonNullable<BatimentLieu['client']>): string {
-  const porte = c.porte === 'milieu' ? 'porte du milieu' : `porte de ${c.porte}`;
+  const porte = c.appt ? `porte ${numeroPorte(c.niveau, c.appt)}` : c.porte === 'milieu' ? 'porte du milieu' : `porte de ${c.porte}`;
   return `${niveauTexte(c.niveau)} · ${porte}`;
 }
+/** Appartements à un niveau donné (1 pour une famille). */
+export function appartsAuNiveau(b: Pick<BatimentLieu, 'occupation' | 'apparts' | 'parNiveau'>, niveau: string): number {
+  return b.occupation === 'logements' ? Math.max(1, Math.round(b.parNiveau?.[niveau] ?? b.apparts ?? 1)) : 1;
+}
+/** Rang (Règle d'Or : 1 = la porte de droite) → côté de la porte, pour les lecteurs qui ne connaissent que gauche / milieu / droite. */
+export const porteDeAppt = (k: number, n: number): CotePorte => (k <= 1 ? 'droite' : k >= n ? 'gauche' : 'milieu');
 export const couleurDe = (id: string | null | undefined) => COULEURS.find((c) => c.id === id) ?? null;
 
 /** Ce que le livreur suivant lit sur la fiche de l'emplacement. */
@@ -113,6 +128,7 @@ export function erreursFiche(f: FicheLieu): string[] {
     if (!(b.etages >= 0 && b.etages <= 60)) e.push(`Bâtiment n° ${b.n} : nombre d’étages invalide.`);
     if (b.occupation === 'logements' && !(Number(b.apparts) >= 1 || Object.values(b.parNiveau ?? {}).some((x) => x >= 1))) e.push(`Bâtiment n° ${b.n} : combien d’appartements par étage ?`);
     if (b.client && !niveaux(b.etages).includes(b.client.niveau)) e.push(`Bâtiment n° ${b.n} : l’étage du client n’existe pas.`);
+    if (b.client?.appt != null && !(Number.isInteger(b.client.appt) && b.client.appt >= 1 && b.client.appt <= appartsAuNiveau(b, b.client.niveau))) e.push(`Bâtiment n° ${b.n} : l’appartement du client n’existe pas à cet étage.`);
   });
   return e;
 }
@@ -129,7 +145,7 @@ export function nettoyerFiche(f: FicheLieu): FicheLieu {
       etages: Math.max(0, Math.min(60, Math.round(b.etages))),
       apparts: b.occupation === 'logements' ? Math.max(1, Math.round(b.apparts ?? 1)) : null,
       parNiveau: b.occupation === 'logements' && b.parNiveau && Object.keys(b.parNiveau).length ? b.parNiveau : null,
-      client: b.client ?? null,
+      client: b.client ? { niveau: b.client.niveau, porte: b.client.porte, ...(b.client.appt ? { appt: Math.round(b.client.appt) } : {}) } : null,
     })),
   };
 }

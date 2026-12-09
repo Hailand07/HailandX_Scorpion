@@ -98,8 +98,31 @@ describe('fiche du lieu (§108)', () => {
     const d = (await as(db, U.livreur2, () => one<{ r: { dropoff: { lieu: { facade: string; repere: string; fiche: { couleur: string; batiments: { client: unknown }[] } } } } }>('select fn_mission_detail($1) r', [parcel]))).r;
     expect(d.dropoff.lieu).toMatchObject({ facade, repere: 'Après la pharmacie', fiche: { couleur: 'bleu' } });
     expect(d.dropoff.lieu.fiche.batiments[1]!.client).toEqual({ niveau: 'E2', porte: 'droite' });
+    // §110 : l'acheteur lit dans son suivi l'étage, la porte et la fiche du lieu (sans la photo), pour voir son appartement allumé.
+    const suivi = (await as(db, U.acheteur, () => one<{ r: { dest_floor: string; dest_door: string; dest_fiche: { batiments: { client: unknown }[] } } }>('select fn_parcel_suivi($1) r', [parcel]))).r;
+    expect(suivi).toMatchObject({ dest_floor: '2', dest_door: 'droite' });
+    expect(suivi.dest_fiche.batiments[1]!.client).toEqual({ niveau: 'E2', porte: 'droite' });
+    expect(JSON.stringify(suivi)).not.toContain('lieu-portail.jpg');
     // Mission rendue : plus de lecture.
     await as(db, U.livreur2, () => db.query('select fn_courier_release($1)', [parcel])).catch(() => db.query(`update parcels set status = 'prepare', courier_id = null where id = $1`, [parcel]));
     expect((await lit(U.livreur2)).ok).toBe(false);
   });
+
 });
+
+describe('numéro d’appartement (§110)', () => {
+  const valide = async (client: unknown, b: Record<string, unknown> = {}) => (await one<{ ok: boolean }>('select private.fiche_lieu_valide($1::jsonb) ok', [JSON.stringify({ v: 1, genre: 'immeuble',
+    batiments: [{ n: 1, at: [-13.6, 9.5], usage: 'habitation', occupation: 'logements', etages: 3, apparts: 6, parNiveau: { E1: 4 }, client, ...b }] })])).ok;
+  it('facultatif ; de 1 au nombre d’appartements à l’étage du client ; entier', async () => {
+    expect(await valide({ niveau: 'E2', porte: 'milieu' })).toBe(true);
+    expect(await valide({ niveau: 'E2', porte: 'milieu', appt: null })).toBe(true);
+    expect(await valide({ niveau: 'E2', porte: 'milieu', appt: 6 })).toBe(true);
+    expect(await valide({ niveau: 'E2', porte: 'droite', appt: 7 })).toBe(false);
+    expect(await valide({ niveau: 'E1', porte: 'droite', appt: 5 })).toBe(false); // 4 appartements au 1er étage
+    expect(await valide({ niveau: 'E2', porte: 'milieu', appt: 2.5 })).toBe(false);
+    expect(await valide({ niveau: 'E2', porte: 'milieu', appt: '3' })).toBe(false);
+    expect(await valide({ niveau: 'RDC', porte: 'gauche', appt: 1 }, { occupation: 'famille', apparts: null, parNiveau: null })).toBe(true);
+    expect(await valide({ niveau: 'RDC', porte: 'gauche', appt: 2 }, { occupation: 'famille', apparts: null, parNiveau: null })).toBe(false);
+  });
+});
+

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientTexte, courProposee, erreursFiche, lignesLieu, logements, nettoyerFiche, niveaux, niveauTexte, nouveauBatiment, resumeBatiment, type BatimentLieu, type FicheLieu } from './lieu';
+import { appartsAuNiveau, clientTexte, numeroPorte, porteDeAppt, courProposee, erreursFiche, lignesLieu, logements, nettoyerFiche, niveaux, niveauTexte, nouveauBatiment, resumeBatiment, type BatimentLieu, type FicheLieu } from './lieu';
 
 const A: [number, number] = [-13.6355, 9.5991];
 const carre = (cx: number, cy: number, d = 0.00005): [number, number][] => [[cx - d, cy - d], [cx + d, cy - d], [cx + d, cy + d], [cx - d, cy + d], [cx - d, cy - d]];
@@ -53,5 +53,19 @@ describe('fiche du lieu (§108)', () => {
     expect(l[0]).toMatchObject({ valeur: 'Bleu', couleur: '#1f5fa8' });
     expect(l[3]!.valeur).toBe('2ᵉ étage · porte de droite');
     expect(lignesLieu(null)).toEqual([]);
+  });
+  it('§110 : numéro d’appartement au-delà de 3 par étage', () => {
+    const b6: BatimentLieu = { ...b2, apparts: 6, parNiveau: { E1: 4 }, client: { niveau: 'E2', porte: 'milieu', appt: 4 } };
+    expect(appartsAuNiveau(b6, 'E2')).toBe(6);
+    expect(appartsAuNiveau(b6, 'E1')).toBe(4);
+    expect(appartsAuNiveau({ ...b6, occupation: 'famille' }, 'E2')).toBe(1);
+    expect(clientTexte(b6.client!)).toBe('2ᵉ étage · porte 204');
+    expect([numeroPorte('RDC', 2), numeroPorte('E1', 3), numeroPorte('E12', 1)]).toEqual(['002', '103', '1201']);
+    const f: FicheLieu = { v: 1, genre: 'immeuble', batiments: [b6] };
+    expect(erreursFiche(f)).toEqual([]);
+    expect(erreursFiche({ ...f, batiments: [{ ...b6, client: { niveau: 'E1', porte: 'droite', appt: 5 } }] }).join()).toMatch(/appartement du client/);
+    expect(nettoyerFiche(f).batiments[0]!.client).toEqual({ niveau: 'E2', porte: 'milieu', appt: 4 });
+    expect(nettoyerFiche({ ...f, batiments: [b2] }).batiments[0]!.client).toEqual({ niveau: 'E2', porte: 'droite' });
+    expect([porteDeAppt(1, 6), porteDeAppt(3, 6), porteDeAppt(6, 6)]).toEqual(['droite', 'milieu', 'gauche']); // Règle d'Or
   });
 });

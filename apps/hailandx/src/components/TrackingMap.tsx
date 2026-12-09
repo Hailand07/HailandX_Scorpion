@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aRecalculer, browserClient, couper, flecheLivreur, relancerSms, secondesRestantes, ligneJusquaPorte, lireCheminPorte, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
-import { carteDuMoment, installerBatiments3d, NUIT, poserBatiments3d } from '@hailandx/ui';
+import { carteDuMoment, installerBatiments3d, logementsDepuisFiche, NUIT, poserBatiments3d } from '@hailandx/ui';
 import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -9,7 +9,9 @@ type LngLat = [number, number];
 interface Itineraire { coords: LngLat[]; distance_m: number; duree_s: number; le?: string }
 interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null; itineraire?: Itineraire | null;
   /** §107 : contours de la boutique et du bâtiment du client (avec le nombre d'étages), dessinés en 3D. */
-  shop_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null; dest_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null }
+  shop_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null; dest_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null;
+  /** §110 : étage et porte de l'adresse, fiche du lieu approuvée — pour allumer l'appartement de l'acheteur. */
+  dest_floor?: string | null; dest_door?: string | null; dest_fiche?: unknown }
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), petite flèche blanche du livreur (§98). */
@@ -128,7 +130,7 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
       mp.addControl(new m.AttributionControl({ compact: true }));
       mp.on('style.load', () => {
         if (mp.getSource('hx-route')) return;
-        installerBatiments3d(mp);
+        installerBatiments3d(mp, undefined, 'verre', moment.current.jour ? 'papier' : 'nuit');
         mp.addSource('hx-route', { type: 'geojson', data: EMPTY });
         mp.addLayer({ id: 'hx-route-glow', type: 'line', source: 'hx-route', filter: ['==', ['get', 'reste'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.itineraire, 'line-width': 18, 'line-blur': 9, 'line-opacity': 0.4 } });
         mp.addLayer({ id: 'hx-route-bord', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': moment.current.halo, 'line-width': 9, 'line-opacity': 0.7 } });
@@ -191,7 +193,8 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
     // §107 : la boutique et le bâtiment du client en volume de verre (ambre, vert citron), quand leur contour est enregistré.
     poserBatiments3d(mp, m, [
       { id: 'boutique', contour: t.shop_contour, couleur: NUIT.retrait, actif: !enRoute || t.status === 'accepte' },
-      { id: 'client', contour: t.dest_contour, couleur: NUIT.depot },
+      // §110 : l'appartement de l'acheteur s'allume (étage et appartement relevés, sinon son étage).
+      { id: 'client', contour: t.dest_contour, couleur: NUIT.depot, logements: logementsDepuisFiche(t.dest_fiche, t.dest_floor, t.dest_door) },
     ], etiquettes.current);
     // Flèche accrochée à l'itinéraire et tournée comme la route ; détachée hors route et au bout du trajet (dernier kilomètre).
     let pos: LngLat | null = null;

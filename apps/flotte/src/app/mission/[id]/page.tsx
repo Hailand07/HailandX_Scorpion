@@ -7,6 +7,7 @@ import { useCourierShare, useCreneauHeures } from '../../../lib/useCourierShare'
 import { resumer, SORTES_GAIN, type LigneGain } from '@/lib/gains';
 import { browserClient } from '@/lib/supabase';
 import { ligneJusquaPorte, lireCheminPorte, relancerSms, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
+import { logementsDepuisFiche } from '@hailandx/ui';
 import { useSession } from '@/lib/useSession';
 import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
@@ -375,7 +376,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     const out: Area[] = [];
     // §107 : en volume 3D, avec l'étiquette flottante (R, D) au-dessus du bâtiment.
     if (info.status === 'accepte' && info.pickup.outline) out.push({ id: 'retrait', geometry: info.pickup.outline, color: NUIT.retrait, active: leg === 'pickup', lettre: 'R', name: info.pickup.name ?? undefined });
-    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff', lettre: 'D', name: place(info.dropoff) });
+    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff', lettre: 'D', name: place(info.dropoff), logements: logementsDepuisFiche(info.dropoff.lieu?.fiche, info.dropoff.floor, info.dropoff.door) });
     return out;
   }, [info, leg]);
 

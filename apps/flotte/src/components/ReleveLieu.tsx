@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
-  clientTexte, COTES, COULEURS, courProposee, erreursFiche, logements, nettoyerFiche, niveaux, niveauTexte, nouveauBatiment, resumeBatiment, USAGES,
+  appartsAuNiveau, clientTexte, COTES, numeroPorte, porteDeAppt, COULEURS, courProposee, erreursFiche, logements, nettoyerFiche, niveaux, niveauTexte, nouveauBatiment, resumeBatiment, USAGES,
   type BatimentLieu, type CouleurPortail, type FicheLieu, type GenreLieu, type LngLat,
 } from '@hailandx/kit';
 import { uploadProof } from '@/lib/proof';
@@ -167,11 +167,18 @@ export function ReleveLieu({ sb, courierId, parcelId, position, onFin }: {
               className={`flex items-center justify-between rounded-[15px] border px-3.5 py-2.5 text-[14px] font-extrabold ${b.client ? 'border-lime' : 'border-night-line'}`}>
               Le client habite ici <span className={`relative h-6 w-10 rounded-full ${b.client ? 'bg-lime' : 'bg-night-line'}`}><span className={`absolute top-[3px] h-[18px] w-[18px] rounded-full ${b.client ? 'right-[3px] bg-ink' : 'left-[3px] bg-night-muted'}`} /></span>
             </button>
-            {b.client && <Q titre="Son étage et sa porte (vue de face)"><div className="flex flex-wrap gap-1.5">
-              {nv.map((x) => <button key={x} type="button" onClick={() => maj(actif, { client: { ...b.client!, niveau: x } })} className={puce(b.client!.niveau === x)}>{niveauTexte(x).replace(' étage', '')}</button>)}
-              <span className="w-2" />
-              {COTES.map((c) => <button key={c.id} type="button" onClick={() => maj(actif, { client: { ...b.client!, porte: c.id } })} className={puce(b.client!.porte === c.id)}>{c.nom}</button>)}
-            </div></Q>}
+            {b.client && (() => {
+              // §110 : au-delà de 3 appartements à son étage, on demande sa porte selon la Règle d'Or (de droite à gauche, face au palier).
+              const n = appartsAuNiveau(b, b.client.niveau), parNumero = n > 3;
+              const niveau = (x: string) => { const m = appartsAuNiveau(b, x); return { ...b.client!, niveau: x, appt: m > 3 ? Math.min(b.client!.appt ?? 1, m) : null }; };
+              return <Q titre={parNumero ? 'Son étage et sa porte (numérotées de droite à gauche, face au palier)' : 'Son étage et sa porte (vue de face)'}><div className="flex flex-wrap gap-1.5">
+                {nv.map((x) => <button key={x} type="button" onClick={() => maj(actif, { client: niveau(x) })} className={puce(b.client!.niveau === x)}>{niveauTexte(x).replace(' étage', '')}</button>)}
+                <span className="w-2" />
+                {parNumero
+                  ? Array.from({ length: n }, (_, i) => i + 1).map((k) => <button key={k} type="button" aria-label={`Porte ${numeroPorte(b.client!.niveau, k)}`} onClick={() => maj(actif, { client: { ...b.client!, appt: k, porte: porteDeAppt(k, n) } })} className={puce((b.client!.appt ?? 0) === k)}>{numeroPorte(b.client!.niveau, k)}</button>)
+                  : COTES.map((c) => <button key={c.id} type="button" onClick={() => maj(actif, { client: { ...b.client!, porte: c.id, appt: null } })} className={puce(b.client!.porte === c.id)}>{c.nom}</button>)}
+              </div></Q>;
+            })()}
             <span className="flex-1" />
             {actif < bats.length - 1
               ? <button type="button" onClick={() => setActif(actif + 1)} className={cta}>Bâtiment n° {actif + 2}</button>
