@@ -5,6 +5,7 @@
 --    étages, appartements par étage, étage et porte du client) — fn_releve_lieu ; photo du portail possible pendant 1 h après la remise.
 -- 3) HailandMap reçoit la fiche (fn_releves) ; l'approbation reporte l'étage et la porte du client sur son adresse.
 -- Ajouts et remplacements de fonctions ; aucune donnée existante n'est modifiée.
+-- APPLIQUÉE EN PRODUCTION le 2026-12-09 (accord du fondateur) ; fonctions remplacées comparées avant (identiques au dépôt) ; vérifiée après.
 begin;
 
 alter table public.field_surveys add column if not exists fiche jsonb;

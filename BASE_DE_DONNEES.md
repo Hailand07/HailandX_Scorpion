@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 85** (2026-12-09) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 86** (2026-12-09) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -625,3 +625,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-08 | 83 | `2027-01-07_console_partout.sql` **appliquée en production** (accord du fondateur), vérifiée sur la vraie base (note et clôture d'essai annulées) : table `notes_internes`, `fn_console_note_ajouter`, `fn_console_notes`, `fn_console_sante`, `fn_console_cloturer`. Aucune donnée existante modifiée. |
 | 2026-12-08 | 84 | `2027-01-08_suivi_temps_reel.sql` **appliquée en production** (accord du fondateur), vérifiée : table `itineraires_live` (sans clé étrangère, effacée par le déclencheur `parcels_itineraire_efface`), `fn_itineraire_publier`, `fn_parcel_suivi`, `fn_suivi_peut_ecouter`, `fn_suivi_peut_diffuser`, règles du canal temps réel privé sur `realtime.messages` (HailandX §106.2). Aucune donnée existante modifiée. |
 | 2026-12-09 | 85 | `field_surveys.fiche` (fiche du lieu relevée par le livreur, §108) ; fonctions `fn_releve_lieu` (relevé après la remise), `fn_mission_detail` (+ `lieu` : emplacement vérifié pour le livreur suivant), `fn_releves` (+ `fiche`), `fn_releve_accepter` (étage et porte du client reportés), `fn_proof_writable` / `fn_proof_readable` (photo du portail après la remise ; lisible par le livreur de la mission en cours) — `2027-01-10_lieu_releve.sql`, écrite et testée, ⏳ en attente de l'accord du fondateur. |
+| 2026-12-09 | 86 | `2027-01-10_lieu_releve.sql` **appliquée en production** (accord du fondateur), vérifiée : colonne `field_surveys.fiche` et son contrôle, `fn_releve_lieu`, `fn_releves` (+ `fiche`), `fn_mission_detail` (+ `lieu`), `fn_proof_writable` / `fn_proof_readable`, `fn_releve_accepter` ; droits « comptes connectés » seulement. |
