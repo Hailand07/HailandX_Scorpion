@@ -694,6 +694,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-09 | §110 : designs des bâtiments en production — 5 pour la ville, 4 pour Hailand, au choix du livreur dans Flotte ; étages, appartements (cloisons verticales) et appartement du client allumé ; chantier de navigation (bâtiments construits autour du livreur, aplatis au loin, animés bâtiment par bâtiment). |
 | 2026-12-09 | §110.1 : suites — rang de la porte du client (Règle d'Or HailandCode, au-delà de 3 appartements par étage) dans le relevé ; appartement du client allumé aussi dans le suivi HailandX ; migration `2027-01-11_appartement.sql` appliquée (accord du fondateur) et vérifiée. |
 | 2026-12-09 | §110 (réglage du fondateur) : chantier de navigation plus lent — contour 1 s, montée 2,6 s avec décalage entre voisins, redescente 1,8 s — et cercle resserré à 90 m (au lieu de 120). |
+| 2026-12-09 | §111 : Flotte — photo prise dans l'application (appareil photo intégré) au lieu de l'appareil photo du téléphone, qui faisait recharger la page et perdre la photo ; photo et étapes de la remise gardées sur le téléphone jusqu'à la confirmation. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -3021,4 +3022,16 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Base** : `private.fiche_lieu_valide` accepte `client.appt` (entier, 1 → appartements de son étage) ; `fn_releve_accepter` reporte le numéro de porte (`204`) sur l'adresse ; `fn_parcel_suivi` renvoie `dest_floor`, `dest_door`, `dest_fiche` (fiche approuvée, sans photo). Vérifié en production : 0 fiche existante invalide, rang accepté / refusé comme prévu, droits inchangés.
 - **HailandX (suivi)** : le bâtiment de l'acheteur montre son appartement allumé (`logementsDepuisFiche`, règle commune avec Flotte : fiche approuvée, sinon étage et porte de l'adresse — un numéro « 202 » donne la 2ᵉ porte de son étage) ; le style des bâtiments suit le jour / la nuit.
 - **Vérifié** : tests kit (rang, numéro de porte, côté), ui (Règle d'Or), base (`lieu-releve.test.ts` : forme du rang, suivi de l'acheteur sans la photo). ⚠️ Toujours à faire : mise en ligne (Vercel), test sur téléphone.
+
+## 111. Flotte : la photo n'est plus perdue (2026-12-09, signalé par le fondateur) — ✅ code ; aucune migration
+
+**Constat du fondateur** : « lors de la prise de photo du colis au dépôt, la page se recharge et la photo est perdue à chaque fois ».
+
+**Cause** (⚠️ déduite, pas reproduite sur son téléphone) : les photos passaient par `<input type="file" capture>`, qui ouvre l'**application d'appareil photo** du téléphone. Flotte passe alors en arrière-plan et Android ferme souvent la page pour libérer de la mémoire (la carte 3D en prend beaucoup) ; au retour, la page se recharge : la photo, et les étapes déjà faites (produit vérifié, code, espèces), sont perdues.
+
+**Correction** :
+- `components/CameraPhoto.tsx` : **appareil photo intégré** (caméra arrière dans la page, déclencheur, image ≤ 1 600 px) — Flotte ne passe plus en arrière-plan. Repli « Appareil du téléphone » si la caméra est refusée ou indisponible. Utilisé pour les 4 photos de Flotte : remise au client, incident (colis refusé ou abîmé), relevé du lieu (portail), retour produit.
+- `lib/memoPhoto.ts` : la photo de remise et les étapes faites sont **gardées sur le téléphone** (IndexedDB, clé `remise:<colis>`, 6 h au plus, lecture et écriture en une transaction) et reviennent si la page se recharge malgré tout ; effacées dès la remise confirmée.
+
+**Vérifié** : navigateur de test avec caméra simulée — photo prise dans la page, puis page rechargée : photo (même taille) et code reviennent ; typage vert. ⚠️ À confirmer sur le téléphone du fondateur (Android : première ouverture = autorisation de la caméra à accepter).
 

@@ -13,6 +13,8 @@ import { useGeo } from '@/lib/useGeo';
 import { envoyerTrajet, noterPoint, useTrajet } from '@/lib/trajet';
 import { telHref, useHeight, useVoice, useWakeLock } from '@/lib/device';
 import { uploadProof } from '@/lib/proof';
+import { garder, oublier, relire } from '@/lib/memoPhoto';
+import { CameraPhoto } from '@/components/CameraPhoto';
 import { announcements, ARRIVAL_M, arrivalClock, arrived, directionsUrl, displayed, haversine, isOffRoute, legCoords, meters, minutes, prepare, profileOf, progress, splitAt, followZoom, speedKmh, turnOf, type LngLat, type Route } from '@/lib/nav';
 import { FlotteMap, hasMap, type Area, type Line, type Pin, type View } from '@/components/FlotteMap';
 import { NUIT } from '@/lib/hailandNuit';
@@ -80,9 +82,28 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const [done, setDone] = useState<{ cod: number; releve?: 'ok' | 'plus_tard'; peutRelever?: boolean } | null>(null);
   const [releveOuvert, setReleveOuvert] = useState(false);
   const [busy, setBusy] = useState(false);
+  // §111 : photo prise dans Flotte (pas l'application d'appareil photo, qui faisait fermer la page) et gardée sur le téléphone.
+  const [camera, setCamera] = useState(false);
+  const brouillon = `remise:${id}`;
+  const poserPhoto = (f: File | null) => { setShot(f); setShotUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); };
+  // Après un rechargement : la photo et les étapes déjà faites reviennent (brouillon de moins de 6 h, effacé à la remise).
+  useEffect(() => {
+    let vivant = true;
+    void relire(brouillon).then((b) => {
+      if (!vivant || !b) return;
+      if (b.photo) poserPhoto(new File([b.photo], 'photo-remise.jpg', { type: b.photo.type || 'image/jpeg' }));
+      const e = b.etat ?? {};
+      if (e.verifie === true) setVerifie(true);
+      if (typeof e.code === 'string') setCode(e.code);
+      if (e.especes === true) setEspeces(true);
+    });
+    return () => { vivant = false; };
+  }, [brouillon]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lot L4 (§4) : colis récupéré (écran de réussite 1,5 s), espèces reçues (étape ④), « Un problème ? », libération confirmée.
   const [recupere, setRecupere] = useState(false);
   const [especes, setEspeces] = useState(false);
+  // §111 : chaque étape faite est gardée aussitôt (la photo l'est à la prise).
+  useEffect(() => { if (verifie || code || especes) void garder(brouillon, { etat: { verifie, code, especes } }); }, [verifie, code, especes, brouillon]);
   const [probleme, setProbleme] = useState(false);
   const [rendre, setRendre] = useState(false);
   const lastAlong = useRef(0);
@@ -311,6 +332,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
     setBusy(false);
     if (error) return setMsg({ tone: 'err', text: errText(error) });
     if (data === 'remis') {
+      void oublier(brouillon);
       voice.say('Livraison terminée. Merci.', true);
       diffuser('statut', { status: 'remis' });
       // DK1 (§104.6) : dernier point à la porte, envoi des points en attente, puis calcul du chemin (n'empêche jamais la fin de la livraison).
@@ -617,10 +639,10 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                     <button type="button" onClick={() => setVerifie((v) => !v)} aria-pressed={verifie} className={`${ghost} ${verifie ? 'border-lime text-lime' : ''}`}>{verifie ? '✓ Produit vérifié par le client' : 'Le client a vérifié le produit'}</button>
                   </Etape>
                   <Etape n={n0 + 1} titre="Photo du produit remis" fait={!!shot} actif={verifie}>
-                    <label className={`${ghost} cursor-pointer ${shot ? 'border-lime text-lime' : ''}`}>
+                    <button type="button" onClick={() => setCamera(true)} className={`${ghost} ${shot ? 'border-lime text-lime' : ''}`}>
                       {Ico.camera(20)}{shot ? 'Photo prise · la reprendre' : 'Photographier le produit'}
-                      <input type="file" accept="image/*" capture="environment" aria-label="Photo du produit remis" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setShot(f); setShotUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }} />
-                    </label>
+                    </button>
+                    {camera && <CameraPhoto titre="Photo du produit remis" onFermer={() => setCamera(false)} onPhoto={(f) => { setCamera(false); poserPhoto(f); void garder(brouillon, { photo: f }); }} />}
                     {shotUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={shotUrl} alt="Aperçu de la photo du produit remis" className="h-28 w-full shrink-0 rounded-2xl object-cover" />}
                   </Etape>
                   <Etape n={n0 + 2} titre="Code à 4 chiffres donné par le client" fait={code.length === 4} actif={verifie && !!shot}>
