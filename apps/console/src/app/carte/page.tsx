@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { formatGnf } from '@hailandx/commerce';
 import { PageHead, Panel, useConsole } from '@/components/ConsoleShell';
 import { CarteConsole } from '@/components/CarteConsole';
-import { COULEUR, couchesCarte, perdu, type CarteDirect, type Couches, type Domicile } from '@/lib/carte';
+import { batimentsCarte, COULEUR, couchesCarte, perdu, type CarteDirect, type Couches, type Domicile } from '@/lib/carte';
 
 const STATUT: Record<string, string> = { attente_vendeur: 'attend la boutique', prepare: 'prêt', mission_proposee: 'proposé aux livreurs', accepte: 'livreur en route vers la boutique', retire: 'en route vers le client' };
 const depuis = (iso: string | null) => { if (!iso) return 'jamais vu'; const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.round(m / 60)} h`; };
@@ -29,6 +29,8 @@ export default function CartePage() {
     setDom(data as Domicile[]); setVoir({ ...voir, domiciles: true });
   };
   const { points, traces } = useMemo(() => couchesCarte(c, dom, voir, seul), [c, dom, voir, seul]);
+  // §107 : bâtiments de retrait, de dépôt et des boutiques en 3D ; le colis ou la boutique choisis portent leur étiquette.
+  const batiments = useMemo(() => batimentsCarte(c, voir, seul, choisi), [c, voir, seul, choisi]);
   const [type, id] = choisi ? [choisi.slice(0, 1), choisi.slice(2)] : ['', ''];
   const livreur = type === 'l' ? c?.livreurs.find((x) => x.id === id) : null;
   const mission = type === 'm' ? c?.missions.find((x) => x.id === id) : null;
@@ -57,7 +59,7 @@ export default function CartePage() {
       </div>
       {voir.domiciles && <p className="text-[12.5px] font-semibold text-muted">{dom?.length ?? 0} domiciles affichés — cet affichage est noté au journal de la Console.</p>}
       <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
-        <CarteConsole points={points} traces={traces} onChoix={setChoisi} cadrer={cadre} className="h-[62vh] min-h-[420px]" />
+        <CarteConsole points={points} traces={traces} batiments={batiments} onChoix={setChoisi} cadrer={cadre} className="h-[62vh] min-h-[420px]" />
         <Panel title={choisi ? 'Détail' : 'Touchez un point'} className="overflow-hidden">
           <div className="flex flex-col gap-2 px-[18px] pb-[18px] text-[13.5px] font-semibold">
             {!choisi && <span className="text-muted">Livreur, boutique, colis ou domicile : le détail s’affiche ici, avec un lien vers le dossier.</span>}

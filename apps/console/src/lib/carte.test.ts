@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COULEUR, couchesCarte, couchesTrajet, perdu, type CarteDirect, type Trajet } from './carte';
+import { batimentsCarte, COULEUR, couchesCarte, couchesTrajet, perdu, VOLUME, type CarteDirect, type Trajet } from './carte';
 
 const maintenant = Date.parse('2026-12-08T10:00:00Z');
 const c: CarteDirect = {
@@ -33,6 +33,24 @@ describe('carte en direct (C11)', () => {
     const dom = [{ client: 'u', adresse: 'a', nom: 'X', quartier: null, lat: 9.6, lng: -13.6, commandes: 1, derniere: '' }];
     expect(couchesCarte(c, dom, { ...tout, domiciles: false }, null, maintenant).points.some((p) => p.id.startsWith('d:'))).toBe(false);
     expect(couchesCarte(c, dom, tout, null, maintenant).points.some((p) => p.id === 'd:a')).toBe(true);
+  });
+});
+
+describe('bâtiments en 3D (§107)', () => {
+  const P = { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]], niveaux: 3 };
+  const c3: CarteDirect = { ...c, missions: [{ ...c.missions[0]!, retrait: { lat: 9.6, lng: -13.6, contour: P }, depot: { lat: 9.62, lng: -13.62, contour: P } }, { ...c.missions[1]!, retrait: { lat: 9.6, lng: -13.6, contour: null } }],
+    boutiques: [{ ...c.boutiques[0]!, contour: P }] };
+  it('retrait, dépôt et boutiques qui ont un contour ; rien sans contour', () => {
+    const b = batimentsCarte(c3, tout, null, null);
+    expect(b.map((x) => x.id)).toEqual(['r:p1aaaa', 'd:p1aaaa', 'b:s1']);
+    expect(b.find((x) => x.id === 'd:p1aaaa')!.couleur).toBe(VOLUME.depot);
+    expect(b.every((x) => !x.etiquette)).toBe(true);
+  });
+  it('le colis choisi porte ses étiquettes R et D ; un seul livreur : pas de boutiques', () => {
+    const b = batimentsCarte(c3, tout, null, 'm:p1aaaa');
+    expect(b.filter((x) => x.etiquette).map((x) => x.etiquette!.lettre)).toEqual(['R', 'D']);
+    expect(batimentsCarte(c3, tout, 'l1', null).some((x) => x.id.startsWith('b:'))).toBe(false);
+    expect(batimentsCarte(c3, { ...tout, missions: false, boutiques: false }, null, null)).toEqual([]);
   });
 });
 

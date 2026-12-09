@@ -1,11 +1,14 @@
+import type { Batiment3D } from '@hailandx/ui';
 import type { Point, Trace } from '@/components/CarteConsole';
 
 /** Carte en direct et trajets (lots C11 et C12, `HAILANDX.md` §104.4) : forme des données et construction des couches. */
-export interface Lieu { lat: number | null; lng: number | null }
+/** `contour` (§107) : bâtiment enregistré, avec son nombre d'étages, dessiné en 3D. */
+export type Contour = { type: string; coordinates?: unknown; niveaux?: number } | null;
+export interface Lieu { lat: number | null; lng: number | null; contour?: Contour }
 export interface CarteDirect {
   livreurs: { id: string; nom: string; lat: number; lng: number; vu_le: string | null; disponible: boolean; vehicule: string | null; especes_gnf: number; mission: { id: string; statut: string } | null }[];
   missions: { id: string; statut: string; livreur: string | null; boutique: string; cree_le: string; retrait: Lieu; depot: Lieu }[];
-  boutiques: { id: string; nom: string; vendeur: string; statut: string; lat: number; lng: number }[];
+  boutiques: { id: string; nom: string; vendeur: string; statut: string; lat: number; lng: number; contour?: Contour }[];
   a: string;
 }
 export interface Domicile { client: string; adresse: string; nom: string; quartier: string | null; lat: number; lng: number; commandes: number; derniere: string }
@@ -68,4 +71,28 @@ export function couchesTrajet(t: Trajet | null, jusqua: number | null, missionCh
   const ici: [number, number] | null = dernier ? [dernier[0], dernier[1]] : null;
   if (ici) points.push({ id: 'ici', lng: ici[0], lat: ici[1], couleur: '#111827', rayon: 8, contour: '#c8f25a' });
   return { points, traces, ici };
+}
+
+/** Couleurs des bâtiments en 3D (§107), les mêmes que dans Flotte : retrait ambre, dépôt vert citron. */
+export const VOLUME = { retrait: '#ffb547', depot: '#c8f25a' };
+
+/**
+ * Bâtiments en 3D de la carte en direct (§107) : boutiques et, pour les colis en cours, bâtiments de retrait et de dépôt.
+ * Le colis choisi (`choisi` = « m:<id> ») est plus marqué, avec son étiquette flottante (R, D).
+ */
+export function batimentsCarte(c: CarteDirect | null, voir: Couches, livreurSeul: string | null, choisi: string | null): Batiment3D[] {
+  if (!c) return [];
+  const out: Batiment3D[] = [];
+  const vus = new Set<string>();
+  const ajouter = (b: Batiment3D) => { if (!b.contour || vus.has(b.id)) return; vus.add(b.id); out.push(b); };
+  if (voir.missions) for (const m of c.missions.filter((x) => !livreurSeul || x.livreur === livreurSeul)) {
+    const sel = choisi === `m:${m.id}`;
+    ajouter({ id: `r:${m.id}`, contour: m.retrait.contour, couleur: VOLUME.retrait, actif: sel, etiquette: sel ? { lettre: 'R', titre: 'Retrait', nom: m.boutique } : undefined });
+    ajouter({ id: `d:${m.id}`, contour: m.depot.contour, couleur: VOLUME.depot, actif: sel, etiquette: sel ? { lettre: 'D', titre: 'Dépôt', code: `HX-${m.id.slice(0, 4).toUpperCase()}` } : undefined });
+  }
+  if (voir.boutiques && !livreurSeul) for (const b of c.boutiques) {
+    const sel = choisi === `b:${b.id}`;
+    ajouter({ id: `b:${b.id}`, contour: b.contour, couleur: VOLUME.retrait, actif: sel, etiquette: sel ? { lettre: 'B', titre: 'Boutique', nom: b.nom } : undefined });
+  }
+  return out;
 }

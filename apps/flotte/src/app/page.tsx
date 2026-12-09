@@ -225,8 +225,8 @@ export default function Accueil() {
   const areas: Area[] = useMemo(() => {
     if (!selected) return [];
     return [
-      ...(selected.from_outline ? [{ id: 'retrait', geometry: selected.from_outline, color: NUIT.retrait, active: true }] : []),
-      ...(selected.to_outline ? [{ id: 'depot', geometry: selected.to_outline, color: NUIT.depot, active: false }] : []),
+      ...(selected.from_outline ? [{ id: 'retrait', geometry: selected.from_outline, color: NUIT.retrait, active: true, lettre: 'R' as const, name: selected.from_name ?? undefined }] : []),
+      ...(selected.to_outline ? [{ id: 'depot', geometry: selected.to_outline, color: NUIT.depot, active: false, lettre: 'D' as const }] : []),
     ];
   }, [selected]);
   const view: View | null = useMemo(() => {

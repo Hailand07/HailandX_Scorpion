@@ -111,11 +111,11 @@ describe('trajet parcouru', () => {
 
 describe('navigation avancée', () => {
   it('zoom de la caméra selon la vitesse', () => {
-    expect(followZoom(null)).toBe(17.3);
-    expect(followZoom(0)).toBe(17.8); // à l'arrêt : au plus près
-    expect(followZoom(10 / 3.6)).toBe(17.8);
-    expect(followZoom(30 / 3.6)).toBe(17); // à mi-chemin
-    expect(followZoom(80 / 3.6)).toBe(16.2); // plafonné
+    expect(followZoom(null)).toBe(16.5);
+    expect(followZoom(0)).toBe(17); // à l'arrêt : au plus près
+    expect(followZoom(10 / 3.6)).toBe(17);
+    expect(followZoom(30 / 3.6)).toBe(16.2); // à mi-chemin
+    expect(followZoom(80 / 3.6)).toBe(15.4); // plafonné
   });
   it('vitesse affichée', () => {
     expect(speedKmh(null)).toBeNull();

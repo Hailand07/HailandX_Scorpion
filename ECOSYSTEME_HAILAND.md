@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 210** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 211** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-08 (révision 210).**
+**Dernière mise à jour de cette section : 2026-12-09 (révision 211).**
+
+- **Fait (2026-12-08 → 09, `HAILANDX.md` §107)** : **cartes Hailand** validées par le fondateur sur aperçus — « Nuit » refaite (anthracite, réseau fin, ville en fil de fer), « Papier » le jour (client, Console), **projecteur de navigation** dans Flotte (rues éclairées autour du curseur, le reste s'éteint ; curseur vert citron debout ; bande de lumière sur l'itinéraire) ; **bâtiments enregistrés en 3D** (verre ambre/vert citron, un trait par étage lu dans `buildings.floor_count`, étiquette flottante) dans Flotte, le suivi du client, la Console et une **3ᵉ vue « Bâtiment 3D »** des adresses. **Base partagée** : `2027-01-09_batiments_3d.sql` (lectures seulement : `fn_declaration_outline` + `niveaux`, `fn_mes_adresses` + `contour`, `fn_parcel_suivi` + contours, `fn_console_carte` + contours) — **accord du fondateur donné, ⏳ à appliquer** (la confirmation demandée par le serveur de la base est restée sans réponse). HailandMap : le **nombre d'étages** saisi au relevé (`floor_count`) devient visible partout (hauteur du volume). **Prochaine étape** : appliquer la migration, PR, test sur téléphone.
 
 - **Fait (2026-12-08, `HAILANDX.md` §106.2)** : suivi du livreur — itinéraire exact publié par Flotte et affiché tel quel au client, **temps réel** (canal privé Supabase Realtime, position chaque seconde), heure d'arrivée sur le vrai trajet. **Base partagée** : table `itineraires_live`, fonctions `fn_itineraire_publier`, `fn_parcel_suivi`, `fn_suivi_peut_ecouter`, `fn_suivi_peut_diffuser`, règles sur `realtime.messages` (migration `2027-01-08_suivi_temps_reel.sql` ✅ appliquée, accord du fondateur ; `BASE_DE_DONNEES.md` révision 84). NavigationX et HailandMap : rien à changer. Dans la PR #146 (avec §106). **Prochaine étape** : fusion, test sur téléphone avec un livreur et un client réels.
 

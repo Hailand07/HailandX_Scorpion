@@ -1,13 +1,15 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aRecalculer, browserClient, couper, flecheLivreur, relancerSms, secondesRestantes, ligneJusquaPorte, lireCheminPorte, texteCheminPorte, type CheminPorte } from '@hailandx/kit';
-import { HAILAND_NUIT, NUIT } from '@hailandx/ui';
+import { carteDuMoment, installerBatiments3d, NUIT, poserBatiments3d } from '@hailandx/ui';
 import { arriveeTexte, distanceM } from '@hailandx/commerce';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type LngLat = [number, number];
 interface Itineraire { coords: LngLat[]; distance_m: number; duree_s: number; le?: string }
-interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null; itineraire?: Itineraire | null }
+interface Tracking { status: string; shop_lng: number | null; shop_lat: number | null; dest_lng: number | null; dest_lat: number | null; courier_lng: number | null; courier_lat: number | null; courier_seen_at: string | null; itineraire?: Itineraire | null;
+  /** §107 : contours de la boutique et du bâtiment du client (avec le nombre d'étages), dessinés en 3D. */
+  shop_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null; dest_contour?: { type: string; coordinates?: unknown; niveaux?: number } | null }
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /** Repères au design de Flotte : R (retrait, la boutique), D (dépôt, chez le client), petite flèche blanche du livreur (§98). */
@@ -23,7 +25,8 @@ function livreur(): HTMLElement {
   const el = document.createElement('div');
   el.setAttribute('aria-label', 'Le livreur');
   el.style.cssText = 'width:30px;height:30px;display:flex;align-items:center;justify-content:center;pointer-events:none';
-  el.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff"/></svg>';
+  // §107 : flèche vert citron cerclée de noir, lisible sur la carte « Papier » comme sur la carte « Nuit ».
+  el.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 6px rgba(200,242,90,.7))"><path d="M12 2 20 21 12 16.5 4 21z" fill="#c8f25a" stroke="#12141c" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   return el;
 }
 /** Cap (degrés) d'un point vers un autre. */
@@ -53,6 +56,9 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
   const map = useRef<import('mapbox-gl').Map | null>(null);
   const mb = useRef<typeof import('mapbox-gl').default | null>(null);
   const marks = useRef<Record<string, import('mapbox-gl').Marker>>({});
+  const etiquettes = useRef<Map<string, { m: import('mapbox-gl').Marker; cle: string }>>(new Map());
+  // §107 : « Papier » le jour, « Nuit » le soir (heure de Conakry), choisi à l'ouverture.
+  const moment = useRef(carteDuMoment());
   const prec = useRef<LngLat | null>(null);
   const fitted = useRef(false);
   const [t, setT] = useState<Tracking | null>(null);
@@ -118,14 +124,15 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
       await import('mapbox-gl/dist/mapbox-gl.css');
       if (cancelled || !box.current) return;
       m.accessToken = TOKEN; mb.current = m;
-      const mp = new m.Map({ container: box.current, style: HAILAND_NUIT, center: [-13.6773, 9.537], zoom: 12, attributionControl: false, pitchWithRotate: false });
+      const mp = new m.Map({ container: box.current, style: moment.current.style, center: [-13.6773, 9.537], zoom: 12, attributionControl: false, pitchWithRotate: false });
       mp.addControl(new m.AttributionControl({ compact: true }));
       mp.on('style.load', () => {
         if (mp.getSource('hx-route')) return;
+        installerBatiments3d(mp);
         mp.addSource('hx-route', { type: 'geojson', data: EMPTY });
         mp.addLayer({ id: 'hx-route-glow', type: 'line', source: 'hx-route', filter: ['==', ['get', 'reste'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.itineraire, 'line-width': 18, 'line-blur': 9, 'line-opacity': 0.4 } });
-        mp.addLayer({ id: 'hx-route-bord', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.halo, 'line-width': 9, 'line-opacity': 0.7 } });
-        mp.addLayer({ id: 'hx-route', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['get', 'reste'], NUIT.itineraire, NUIT.parcouru], 'line-width': 5 } });
+        mp.addLayer({ id: 'hx-route-bord', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': moment.current.halo, 'line-width': 9, 'line-opacity': 0.7 } });
+        mp.addLayer({ id: 'hx-route', type: 'line', source: 'hx-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['case', ['get', 'reste'], NUIT.itineraire, moment.current.parcouru], 'line-width': 5 } });
         mp.addSource('hx-porte', { type: 'geojson', data: EMPTY });
         mp.addLayer({ id: 'hx-porte', type: 'line', source: 'hx-porte', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3.5, 'line-dasharray': [0.1, 2] } });
         setPret(false); setPret(true);
@@ -138,7 +145,8 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
       });
       map.current = mp;
     })().catch(() => setFailed(true));
-    return () => { cancelled = true; map.current?.remove(); map.current = null; marks.current = {}; fitted.current = false; };
+    const etiquettesNow = etiquettes.current;
+    return () => { cancelled = true; map.current?.remove(); map.current = null; marks.current = {}; etiquettesNow.clear(); fitted.current = false; };
   }, []);
 
   // Itinéraire (demande du fondateur, 2026-12-08) : le même que celui du livreur — depuis SA position jusqu'au client, recalculé dès
@@ -180,6 +188,11 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
     const gps: LngLat | null = t.status === 'retire' && t.courier_lng != null && t.courier_lat != null ? [t.courier_lng, t.courier_lat] : null;
     poser('R', shop, () => repere('R'));
     poser('D', dest, () => repere('D'));
+    // §107 : la boutique et le bâtiment du client en volume de verre (ambre, vert citron), quand leur contour est enregistré.
+    poserBatiments3d(mp, m, [
+      { id: 'boutique', contour: t.shop_contour, couleur: NUIT.retrait, actif: !enRoute || t.status === 'accepte' },
+      { id: 'client', contour: t.dest_contour, couleur: NUIT.depot },
+    ], etiquettes.current);
     // Flèche accrochée à l'itinéraire et tournée comme la route ; détachée hors route et au bout du trajet (dernier kilomètre).
     let pos: LngLat | null = null;
     if (gps) {
@@ -204,7 +217,7 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
     (mp.getSource('hx-porte') as import('mapbox-gl').GeoJSONSource | undefined)?.setData(porte.length > 1 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: porte } } : EMPTY);
     if (!fitted.current) {
       const pts = [shop, dest, pos].filter((p): p is LngLat => p !== null);
-      if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 40, maxZoom: 15, duration: 0 }); fitted.current = true; }
+      if (pts.length) { const b = new m.LngLatBounds(pts[0], pts[0]); pts.forEach((p) => b.extend(p)); mp.fitBounds(b, { padding: 40, maxZoom: 15.5, duration: 0, pitch: 40 }); fitted.current = true; }
     }
   }, [t, route, pret, chemin, enRoute]);
 
@@ -223,12 +236,12 @@ export function TrackingMap({ parcelId, onStatut }: { parcelId: string; onStatut
     <div className="flex flex-col gap-1.5">
       {fin && <p role="status" className="rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[13.5px] font-bold leading-snug text-[#6b5317]">{fin}</p>}
       {enRoute && eta && <p role="status" className="flex items-center gap-2 text-[14.5px] font-extrabold text-ok"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-ok" />{eta}</p>}
-      <div ref={box} className="h-[220px] w-full overflow-hidden rounded-[18px] bg-night" aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
+      <div ref={box} className={`h-[220px] w-full overflow-hidden rounded-[18px] ${moment.current.jour ? 'bg-[#e9e9e6]' : 'bg-night'}`} aria-label="Carte de suivi du colis : la boutique, chez vous, et le livreur" />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-bold text-muted">
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-[#ffb547] text-[9px] font-extrabold text-ink">R</span>Boutique</span>
         <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-lime text-[9px] font-extrabold text-ink">D</span>Chez vous</span>
         {chemin && <span className="flex items-center gap-1"><span aria-hidden="true" className="h-0 w-4 border-t-2 border-dashed border-ink" />{texteCheminPorte(chemin)}</span>}
-        {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink">{direct && <span aria-label="en direct" className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />}<span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
+        {t?.courier_lat != null && <span className="flex items-center gap-1 text-ink">{direct && <span aria-label="en direct" className="h-1.5 w-1.5 animate-pulse rounded-full bg-ok" />}<span aria-hidden="true" className="flex h-4 w-4 items-center justify-center rounded-[4px] bg-night"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#c8f25a" /></svg></span>Livreur · {seen === null || seen < 1 ? 'à l’instant' : `il y a ${seen} min`}</span>}
       </p>
     </div>
   );
