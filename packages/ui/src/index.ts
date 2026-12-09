@@ -8,3 +8,4 @@ export * from './Lightbox';
 export * from './Animation';
 export * from './carteNuit';
 export * from './batiments3d';
+export * from './Batiment3DVue';
