@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { formatGnPhone } from '@hailandx/commerce';
 import { relancerSms } from '@hailandx/kit';
 import { uploadProof } from '@/lib/proof';
+import { CameraPhoto } from './CameraPhoto';
 import { telHref } from '@/lib/device';
 import { CTA, GHOST } from './Frame';
 import { Ico } from './Icons';
@@ -37,6 +38,7 @@ export function Incident({ sb, parcelId, courierId, shopName, buyerPhone, contac
   const [motif, setMotif] = useState(REFUS[0]!);
   const [note, setNote] = useState('');
   const [shot, setShot] = useState<File | null>(null);
+  const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -127,10 +129,11 @@ export function Incident({ sb, parcelId, courierId, shopName, buyerPhone, contac
         <textarea value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} rows={2} placeholder={kind === 'abime' ? 'Ex. : carton écrasé, bouteille cassée' : 'Ex. : la taille ne convient pas'}
           className="rounded-2xl border border-night-line bg-night-card px-3.5 py-2.5 text-[14px] font-semibold outline-none focus:border-lime" />
       </label>
-      <label className={`${GHOST} cursor-pointer ${shot ? 'border-lime text-lime' : ''}`}>
+      {/* §111 : photo prise dans Flotte (l'application d'appareil photo faisait recharger la page). */}
+      <button type="button" onClick={() => setCamera(true)} className={`${GHOST} ${shot ? 'border-lime text-lime' : ''}`}>
         {Ico.camera(20)}{shot ? 'Photo prise · la reprendre' : 'Photo du colis'}
-        <input type="file" accept="image/*" capture="environment" aria-label="Photo du colis" className="sr-only" onChange={(e) => setShot(e.target.files?.[0] ?? null)} />
-      </label>
+      </button>
+      {camera && <CameraPhoto titre="Photo du colis" onFermer={() => setCamera(false)} onPhoto={(f) => { setCamera(false); setShot(f); }} />}
       {Err}
       <button type="button" disabled={busy || !noteOk || !shot} onClick={() => send(kind)} className={CTA}>{busy ? 'Envoi…' : !noteOk ? 'Indiquez le motif' : !shot ? 'Prenez la photo' : 'Rapporter le colis à la boutique'}</button>
       <p className="text-center text-[12px] font-semibold text-night-muted">{kind === 'abime' ? 'Le client est remboursé en entier ; l’équipe Hailand regarde la photo et décide.' : 'Votre déplacement est payé. Le client et la boutique sont prévenus.'}</p>

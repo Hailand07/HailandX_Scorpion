@@ -6,6 +6,7 @@ import {
   type BatimentLieu, type CouleurPortail, type FicheLieu, type GenreLieu, type LngLat,
 } from '@hailandx/kit';
 import { uploadProof } from '@/lib/proof';
+import { CameraPhoto } from '@/components/CameraPhoto';
 import { Ico } from '@/components/Icons';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
@@ -40,6 +41,7 @@ export function ReleveLieu({ sb, courierId, parcelId, position, onFin }: {
   const [nom, setNom] = useState<(typeof NOMS)[number] | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [camera, setCamera] = useState(false);
   const [envoi, setEnvoi] = useState<'non' | 'encours' | 'attente' | 'ok'>('non');
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -188,11 +190,12 @@ export function ReleveLieu({ sb, courierId, parcelId, position, onFin }: {
 
         {etape === 'entree' && (<>
           {titre(genre === 'cour' ? 'Le portail de la cour' : 'L’entrée')}
-          <label className={`flex h-36 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[18px] border-[1.5px] border-dashed text-[13.5px] font-bold ${photo ? 'border-lime' : 'border-night-line text-night-muted'}`}>
+          {/* §111 : photo prise dans Flotte (l'application d'appareil photo faisait recharger la page). */}
+          <button type="button" onClick={() => setCamera(true)} className={`flex h-36 shrink-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[18px] border-[1.5px] border-dashed text-[13.5px] font-bold ${photo ? 'border-lime' : 'border-night-line text-night-muted'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {photoUrl ? <img src={photoUrl} alt="Photo du portail" className="h-full w-full object-cover" /> : <>{Ico.camera(30)}Photographier {genre === 'cour' ? 'le portail' : 'l’entrée'} (obligatoire)<span className="text-[12px] font-semibold">L’appareil photo s’ouvre, pas la galerie</span></>}
-            <input type="file" accept="image/*" capture="environment" aria-label="Photo du portail" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; setPhoto(f); setPhotoUrl((u) => { if (u) URL.revokeObjectURL(u); return f ? URL.createObjectURL(f) : null; }); }} />
-          </label>
+          </button>
+          {camera && <CameraPhoto titre={genre === 'cour' ? 'Photo du portail' : 'Photo de l’entrée'} onFermer={() => setCamera(false)} onPhoto={(f) => { setCamera(false); setPhoto(f); setPhotoUrl((u) => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(f); }); }} />}
           <Q titre={`Couleur ${genre === 'cour' ? 'du portail' : 'de la porte'}`}><div role="radiogroup" className="flex flex-wrap gap-2">{COULEURS.map((c) => <button key={c.id} type="button" role="radio" aria-checked={couleur === c.id} aria-label={c.nom} onClick={() => setCouleur(c.id)} className={`h-9 w-9 rounded-[11px] border-2 border-white/15 ${couleur === c.id ? 'outline outline-[3px] outline-offset-2 outline-lime' : ''}`} style={{ background: c.hex }} />)}</div></Q>
           <Q titre="Repère (demandé au client)"><input value={repere} onChange={(e) => setRepere(e.target.value.slice(0, 200))} placeholder="Après la pharmacie, 2ᵉ portail à gauche…" aria-label="Repère" className="h-12 w-full rounded-[15px] border border-night-line bg-night px-3.5 text-[14px] font-semibold outline-none focus:border-lime" /></Q>
           <Q titre="Nom pour le client"><div className="flex gap-1.5">{NOMS.map((n) => <button key={n} type="button" onClick={() => setNom(n)} className={puce(nom === n)}>{n}</button>)}</div></Q>

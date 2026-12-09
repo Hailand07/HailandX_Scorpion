@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { formatGnf } from '@hailandx/commerce';
@@ -7,6 +7,7 @@ import { shrinkImage } from '@hailandx/kit';
 import { browserClient } from '@/lib/supabase';
 import { useGeo } from '@/lib/useGeo';
 import { CarteTrajet } from '@/components/CarteTrajet';
+import { CameraPhoto } from '@/components/CameraPhoto';
 
 /**
  * Mission « Retour » (HAILANDX.md §95) : l'équipe a donné raison au client ; le livreur récupère le produit chez lui (vérification et
@@ -26,7 +27,8 @@ export default function RetourPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [nonRendu, setNonRendu] = useState(false);
   const [note, setNote] = useState('');
-  const fichier = useRef<HTMLInputElement>(null);
+  // §111 : photo prise dans Flotte (l'application d'appareil photo faisait recharger la page).
+  const [camera, setCamera] = useState(false);
   // Lot L5 : carte du trajet vers l'arrêt en cours (chez le client, puis la boutique).
   const { fix } = useGeo(true);
   const load = useCallback(async () => {
@@ -103,8 +105,8 @@ export default function RetourPage() {
       {msg && <p role="alert" className="rounded-[18px] bg-[#3a1a1a] px-4 py-3 text-[14px] font-semibold text-[#ffd9d2]">{msg}</p>}
       {chezClient && (
         <div className="mt-auto flex flex-col gap-2">
-          <input ref={fichier} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void photo(e.target.files?.[0])} />
-          <button type="button" disabled={busy} onClick={() => fichier.current?.click()} className="flex h-[58px] items-center justify-center gap-2 rounded-[20px] bg-lime text-[17px] font-extrabold text-ink disabled:opacity-50">{busy ? 'Envoi…' : 'Produit récupéré (photo)'}</button>
+          {camera && <CameraPhoto titre="Photo du produit récupéré" onFermer={() => setCamera(false)} onPhoto={(f) => { setCamera(false); void photo(f); }} />}
+          <button type="button" disabled={busy} onClick={() => setCamera(true)} className="flex h-[58px] items-center justify-center gap-2 rounded-[20px] bg-lime text-[17px] font-extrabold text-ink disabled:opacity-50">{busy ? 'Envoi…' : 'Produit récupéré (photo)'}</button>
           {nonRendu ? (
             <div className="flex flex-col gap-2 rounded-[18px] bg-night-card p-3">
               <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Ce qui s’est passé (facultatif)" className="h-11 rounded-xl border border-night-line bg-night px-3 text-[15px] outline-none" />
