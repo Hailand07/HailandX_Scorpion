@@ -7,6 +7,7 @@
 -- 3) fn_parcel_suivi : + « shop_contour » et « dest_contour » (la boutique et le bâtiment de l'acheteur).
 -- 4) fn_console_carte : + « contour » du retrait, du dépôt et des boutiques.
 -- Lectures seulement : aucune donnée existante n'est modifiée.
+-- APPLIQUÉE EN PRODUCTION le 2026-12-09 (accord du fondateur) ; vérifiée (fonctions, droits, contours avec « niveaux »).
 begin;
 
 create or replace function public.fn_declaration_outline(p_declaration uuid)
