@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 214** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 215** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,9 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-09 (révision 214).**
+**Dernière mise à jour de cette section : 2026-12-09 (révision 215).**
+
+- **Fait (2026-12-09, `HAILANDX.md` §109)** : Flotte — bouton **jour / nuit** (Papier ↔ Nuit, gardé sur le téléphone) et bouton **3D / 2D** hors navigation. **En cours** : « Atelier des bâtiments » (artefact privé) pour régler un témoin OSM et un témoin Hailand, nuit et papier ; **prochaine étape** : lire les réglages enregistrés par le fondateur et les généraliser dans `packages/ui` (`carteNuit.ts`, `batiments3d.ts`). **Bloqué (externe)** : déploiements Vercel de production après la PR #148 refusés (limite de 100 déploiements par jour) — à relancer.
 
 - **Fait (2026-12-09, `HAILANDX.md` §108)** : **fiche du lieu** (plan validé par le fondateur) — le livreur suivant voit la fiche de l'emplacement vérifié (vue du ciel, façade, 3D, repère, couleur, étage et porte) ; relevé du lieu **après la remise, si le client l'accepte** (type de lieu, bâtiments touchés en pastilles numérotées, cour proposée, portail, fiche par bâtiment) ; HailandMap (Relevés Flotte) affiche la fiche et un plan, et pré-remplit la certification. Modèle commun `lieu.ts` (copie identique HailandX_Scorpion `packages/kit` ↔ HailandMap `src/lib`). **Base partagée** : `2027-01-10_lieu_releve.sql` (`field_surveys.fiche`, `fn_releve_lieu`, fonctions de mission, de photos et de relevés) — ✅ **appliquée le 2026-12-09** (accord du fondateur) et vérifiée. **Prochaine étape** : fusion de la PR, essai sur téléphone, puis étape 4 (nouveau formulaire d'enregistrement de HailandMap sur le même parcours).
 
@@ -1267,4 +1269,3 @@ plateforme lui apporte : c'est ce qui le pousse à partager ses liens.
 **Console** : devient le centre de commandement de toute l'entreprise, en 6 pôles (Direction générale, Finance et trésorerie, Commerce, Flotte et logistique, Croissance et marketing, Administration et contrôle) ; tableau de bord des **5 questions** (généré, dépensé, dû, possédé, gagne ou perd) ; registre des dépenses ; **dossier de chaque acteur** (client, vendeur, livreur) ; **carte en direct** (livreurs, missions, boutiques, domiciles des clients — visibles par les fondateurs et les opérateurs, consultations journalisées) ; **historique des trajets** d'un livreur par date.
 
 **Dernier kilomètre (nouvelle grande fonctionnalité)** : Google et Mapbox s'arrêtent au bout de la route. Chaque livraison devient une mission de collecte : Flotte enregistre le chemin du livreur entre la fin de la route et la porte du client ; **HailandMap** le visualise, l'affine et le **certifie** (Flotte collecte, seul HailandMap certifie, comme pour les adresses) ; la livraison suivante suit l'itinéraire complet (Mapbox + Hailand). Trajets et chemins **gardés pour toujours**. Effets sur la base partagée : nouvelles tables de trajets et de chemins (🔒 accord du fondateur), décrites dans `BASE_DE_DONNEES.md` le moment venu. Effet sur HailandMap : un écran de vérification des chemins (lot DK2). NavigationX : non concerné (mis à l'écart).
-

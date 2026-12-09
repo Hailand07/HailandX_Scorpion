@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LngLat } from '@/lib/nav';
 import { HAILAND_NUIT, NUIT } from '@/lib/hailandNuit';
-import { installerBatiments3d, poserBatiments3d, projecteur } from '@hailandx/ui';
+import { HAILAND_PAPIER, installerBatiments3d, poserBatiments3d, projecteur } from '@hailandx/ui';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 /** Carte « Hailand Nuit » (style écrit dans `lib/hailandNuit.ts`) ; repli sur le style sombre de Mapbox si elle ne se charge pas. */
@@ -22,6 +22,11 @@ export type View =
   | { mode: 'follow'; at: LngLat; bearing: number | null; padding?: { top: number; bottom: number }; zoom?: number };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+/** Choix du livreur (§109) : carte « Nuit » (par défaut) ou « Papier », gardé sur le téléphone. */
+type ModeCarte = 'nuit' | 'papier';
+const CLE_MODE = 'hx.flotte.carte';
+const lireMode = (): ModeCarte => { try { return localStorage.getItem(CLE_MODE) === 'papier' ? 'papier' : 'nuit'; } catch { return 'nuit'; } };
+const CTRL = 'flex h-11 w-11 items-center justify-center rounded-2xl border border-night-line bg-night-card/95 text-[12px] font-extrabold shadow-[0_6px_18px_rgba(0,0,0,.35)]';
 const TRANSPARENT = 'rgba(255,255,255,0)';
 /** Bande claire centrée sur x (0 → 1) le long d'une ligne (bornes strictement croissantes). */
 const eclat = (t: number) => { const x = 0.03 + t * 0.94; return ['interpolate', ['linear'], ['line-progress'], 0, TRANSPARENT, x - 0.025, TRANSPARENT, x, 'rgba(255,255,255,0.85)', x + 0.025, TRANSPARENT, 1, TRANSPARENT] as unknown as string; };
@@ -86,7 +91,13 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
   const moveCb = useRef(onUserMove);
   moveCb.current = onUserMove;
   const [ready, setReady] = useState(false);
+  // Change à chaque (re)chargement du style (bascule jour / nuit) : les couches Hailand sont remises et redessinées.
+  const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [mode, setMode] = useState<ModeCarte>('nuit');
+  // §109 : vue inclinée (3D) hors navigation, au choix du livreur.
+  const [relief, setRelief] = useState(false);
+  useEffect(() => { setMode(lireMode()); }, []);
 
   useEffect(() => {
     if (!TOKEN || !box.current) return;
@@ -96,7 +107,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       await import('mapbox-gl/dist/mapbox-gl.css');
       if (cancelled || !box.current) return;
       m.accessToken = TOKEN; mb.current = m;
-      const mp = new m.Map({ container: box.current, style: HAILAND_NUIT, center: [-13.6773, 9.537], zoom: 13, attributionControl: false, pitchWithRotate: false });
+      const mp = new m.Map({ container: box.current, style: lireMode() === 'papier' ? HAILAND_PAPIER : HAILAND_NUIT, center: [-13.6773, 9.537], zoom: 13, attributionControl: false, pitchWithRotate: false });
       mp.addControl(new m.AttributionControl({ compact: true }), 'bottom-left');
       const setup = () => {
         if (!mp.getSource('hx-lines')) {
@@ -111,7 +122,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
           mp.addSource('hx-eclat', { type: 'geojson', lineMetrics: true, data: EMPTY });
           mp.addLayer({ id: 'hx-eclat', type: 'line', source: 'hx-eclat', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['get', 'width'], 'line-gradient': eclat(0) } });
         }
-        loaded = true; setReady(false); setReady(true);
+        loaded = true; phare.current = null; setTick((t) => t + 1); setReady(true);
       };
       mp.on('style.load', setup);
       // Carte Hailand Nuit inaccessible (jeton, réseau) : on bascule une fois sur le style sombre de Mapbox.
@@ -151,7 +162,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       if (isMe) marks.current.get(p.id)!.m.setRotation(p.heading ?? 0);
     }
     for (const [id, v] of marks.current) if (!seen.has(id)) { v.m.remove(); marks.current.delete(id); }
-  }, [pins, areas, ready]);
+  }, [pins, areas, ready, tick]);
 
   useEffect(() => {
     const mp = map.current; if (!mp || !ready) return;
@@ -161,7 +172,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
     const m = mb.current;
     if (m) poserBatiments3d(mp, m, areas.map((a) => ({ id: a.id, contour: a.geometry as { type: string; coordinates?: unknown; niveaux?: number }, couleur: a.color ?? NUIT.depot, actif: a.active !== false,
       etiquette: a.lettre ? { lettre: a.lettre, titre: a.title ?? (a.lettre === 'R' ? 'Retrait' : 'Dépôt'), nom: a.name } : undefined })), etiquettes.current);
-  }, [lines, areas, ready]);
+  }, [lines, areas, ready, tick]);
 
   // Bande de lumière sur l'itinéraire (≈ 20 images/s), arrêtée si le téléphone demande moins d'animations ou sans itinéraire.
   const aEclat = lines.some((l) => l.glow && !l.dashed && l.coords.length > 1);
@@ -175,7 +186,19 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
     };
     id = requestAnimationFrame(tour);
     return () => cancelAnimationFrame(id);
-  }, [ready, aEclat]);
+  }, [ready, aEclat, tick]);
+
+  // §109 : bascule jour / nuit à la demande du livreur (le style est remplacé ; `style.load` remet les couches Hailand).
+  const modeCharge = useRef<ModeCarte | null>(null);
+  useEffect(() => {
+    const mp = map.current; if (!mp || !ready) return;
+    if (modeCharge.current === null) { modeCharge.current = lireMode(); if (modeCharge.current === mode) return; }
+    if (modeCharge.current === mode) return;
+    modeCharge.current = mode;
+    // diff: false — rechargement complet, pour que « style.load » remette les couches Hailand (itinéraire, bâtiments 3D).
+    mp.setStyle(mode === 'papier' ? HAILAND_PAPIER : HAILAND_NUIT, { diff: false } as Parameters<typeof mp.setStyle>[1]);
+  }, [mode, ready]);
+  const basculer = () => setMode((m) => { const n = m === 'nuit' ? 'papier' : 'nuit'; try { localStorage.setItem(CLE_MODE, n); } catch { /* stockage refusé : le choix vaut pour cette page */ } return n; });
 
   // Cadrage : suivi du livreur (orienté, incliné), ou ensemble des points utiles.
   const viewKey = view ? (view.mode === 'follow' ? `f|${view.at[0].toFixed(5)}|${view.at[1].toFixed(5)}|${Math.round((view.bearing ?? 0) / 4)}|${(view.zoom ?? 0).toFixed(1)}` : `b|${view.points.map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join(';')}|${Math.round((view.padding?.bottom ?? 0) / 40)}`) : '';
@@ -190,7 +213,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
     }
     if (phare.current) { phare.current = null; projecteur(mp, null); } // vue d'ensemble : projecteur éteint
     if (view.points.length === 1) {
-      mp.easeTo({ center: view.points[0], zoom: 16, bearing: 0, pitch: 0, duration: 600 });
+      mp.easeTo({ center: view.points[0], zoom: 16, bearing: relief ? -20 : 0, pitch: relief ? 58 : 0, duration: 600 });
     } else if (view.points.length > 1) {
       const b = new m.LngLatBounds(view.points[0], view.points[0]);
       view.points.forEach((p) => b.extend(p));
@@ -198,14 +221,28 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       const H = mp.getContainer().clientHeight, W = mp.getContainer().clientWidth;
       const pad = view.padding ?? { top: 90, bottom: 330, left: 50, right: 50 };
       const bottom = Math.min(pad.bottom, Math.max(0, H - pad.top - 120));
-      mp.fitBounds(b, { padding: { ...pad, bottom, left: Math.min(pad.left, W / 4), right: Math.min(pad.right, W / 4) }, maxZoom: view.maxZoom ?? 16.5, bearing: 0, pitch: 0, duration: 700 });
+      mp.fitBounds(b, { padding: { ...pad, bottom, left: Math.min(pad.left, W / 4), right: Math.min(pad.right, W / 4) }, maxZoom: view.maxZoom ?? 16.5, bearing: relief ? -20 : 0, pitch: relief ? 55 : 0, duration: 700 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewKey, ready]);
+  }, [viewKey, ready, tick, relief]);
 
   if (!TOKEN || failed) {
     return <div className={`flex items-center justify-center bg-night-card px-8 text-center text-[13px] font-semibold text-night-muted ${className}`}>Carte indisponible (jeton Mapbox ou réseau). Les adresses et les appels restent ci-dessous.</div>;
   }
   // Cadre séparé : la feuille de style de Mapbox impose `position: relative` au conteneur de la carte, ce qui annulerait le plein écran.
-  return <div className={`bg-night ${className}`} role="region" aria-label="Carte"><div ref={box} className="h-full w-full" /></div>;
+  const suivi = view?.mode === 'follow';
+  return (
+    <div className={`${mode === 'papier' ? 'bg-[#e9e9e6]' : 'bg-night'} ${/\b(absolute|fixed)\b/.test(className) ? '' : 'relative'} ${className}`} role="region" aria-label="Carte">
+      <div ref={box} className="h-full w-full" />
+      {/* §109 : jour / nuit au choix, et vue 3D hors navigation (en navigation, la carte est déjà inclinée). */}
+      <div className="absolute left-3 top-[38%] z-10 flex flex-col gap-2">
+        <button type="button" onClick={basculer} aria-label={mode === 'nuit' ? 'Carte de jour (papier)' : 'Carte de nuit'} title={mode === 'nuit' ? 'Carte de jour' : 'Carte de nuit'} className={CTRL}>
+          {mode === 'nuit'
+            ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+            : <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></svg>}
+        </button>
+        {!suivi && <button type="button" onClick={() => setRelief((r) => !r)} aria-pressed={relief} aria-label={relief ? 'Vue de dessus' : 'Vue en 3D'} className={`${CTRL} ${relief ? 'text-lime' : ''}`}>{relief ? '2D' : '3D'}</button>}
+      </div>
+    </div>
+  );
 }
