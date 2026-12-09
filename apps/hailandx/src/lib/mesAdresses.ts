@@ -4,12 +4,14 @@ import { browserClient, useSession } from '@hailandx/kit';
 
 /**
  * Adresses du compte pour « Livraison » et « Mes adresses » (§89) : `fn_mes_adresses` (§85 : quartier, commune, Hailand Code,
- * niveau, position, photo de façade du relevé approuvé) + lien temporaire vers la façade (stockage privé `hx-preuves`).
+ * niveau, position, photo de façade du relevé approuvé, contour du bâtiment §107) + lien temporaire vers la façade (stockage privé `hx-preuves`).
  * L'« adresse de livraison actuelle » est retenue sur le téléphone (`hx.adresse-livraison`) : toujours montrée en premier.
  */
 export interface AdresseVue {
   id: string; quartier: string | null; commune: string | null; hailand_code: string | null; level: number | null;
   lat: number; lng: number; facade_photo: string | null; facade: string | null;
+  /** §107 : contour du bâtiment (avec son nombre d'étages), pour la vue « Bâtiment 3D » ; absent au niveau 1. */
+  contour?: { type: string; coordinates?: unknown; niveaux?: number } | null;
 }
 
 const ACTUELLE = 'hx.adresse-livraison';

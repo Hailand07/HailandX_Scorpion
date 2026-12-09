@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '@hailandx/kit';
 import type { AdresseVue } from '@/lib/mesAdresses';
+import { aUnBatiment3d, Batiment3DVue } from './Batiment3DVue';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? '';
 
@@ -10,14 +11,16 @@ const vueDuCiel = (a: Pick<AdresseVue, 'lat' | 'lng'>) =>
   TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/pin-l+3346f0(${a.lng},${a.lat})/${a.lng},${a.lat},18.2,0/640x400@2x?access_token=${TOKEN}&attribution=false&logo=false` : null;
 
 /**
- * Carte principale d'une adresse (§89), la même dans « Livraison » et « Mes adresses » : en haut, la vue du ciel et la photo de la
- * façade, que l'on fait défiler (points en dessous) ; puis le quartier en grand, la commune, le badge « Certifiée » et le Hailand Code.
+ * Carte principale d'une adresse (§89), la même dans « Livraison » et « Mes adresses » : en haut, la vue du ciel, la photo de la
+ * façade et le bâtiment en 3D (§107, quand son contour est enregistré), que l'on fait défiler (points en dessous) ; puis le quartier en grand, la commune, le badge « Certifiée » et le Hailand Code.
  * Pas de nom (Domicile, Travail…) : décision du fondateur. `etiquette` dit ce qu'est cette adresse (adresse de livraison ou non).
  */
 export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: AdresseVue; etiquette?: ReactNode; actuelle?: boolean; children?: ReactNode }) {
-  const images = [
+  const n = Math.max(1, Math.round(Number(a.contour?.niveaux) || 1));
+  const images: { nom: string; src?: string; vue3d?: true }[] = [
     ...(vueDuCiel(a) ? [{ src: vueDuCiel(a)!, nom: 'Vue du ciel' }] : []),
     ...(a.facade ? [{ src: a.facade, nom: 'Façade' }] : []),
+    ...(aUnBatiment3d(a.contour) ? [{ nom: `Bâtiment 3D · ${n} niveau${n > 1 ? 'x' : ''}`, vue3d: true as const }] : []),
   ];
   const [vue, setVue] = useState(0);
   return (
@@ -28,8 +31,9 @@ export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: A
             onScroll={(e) => { const el = e.currentTarget; setVue(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
             {images.map((im) => (
               <figure key={im.nom} className="relative w-full shrink-0 snap-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={im.src} alt={`${im.nom} de l’adresse`} className="aspect-[16/10] w-full bg-line-soft object-cover" />
+                {im.vue3d && a.contour ? <Batiment3DVue contour={a.contour} className="aspect-[16/10] w-full" />
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  : <img src={im.src} alt={`${im.nom} de l’adresse`} className="aspect-[16/10] w-full bg-line-soft object-cover" />}
                 <figcaption className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[12.5px] font-extrabold text-white">{im.nom}</figcaption>
               </figure>
             ))}

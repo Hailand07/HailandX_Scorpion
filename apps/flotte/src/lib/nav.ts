@@ -157,13 +157,13 @@ export function displayed(p: Prepared | null, pos: LngLat, prog: Progress | null
 }
 
 /**
- * Zoom de la caméra qui suit le livreur, selon sa vitesse : très près à pied ou au ralenti (17,8), plus large en roulant vite (16,2),
- * pour voir venir le prochain virage. Sans vitesse connue : 17,3.
+ * Zoom de la caméra qui suit le livreur, selon sa vitesse : près à pied ou au ralenti (17), plus large en roulant vite (15,4),
+ * pour voir venir le prochain virage et le cercle de lumière du projecteur (§107). Sans vitesse connue : 16,5.
  */
 export function followZoom(speedMs: number | null | undefined): number {
-  if (speedMs === null || speedMs === undefined || Number.isNaN(speedMs)) return 17.3;
+  if (speedMs === null || speedMs === undefined || Number.isNaN(speedMs)) return 16.5;
   const kmh = Math.max(0, speedMs) * 3.6;
-  return Math.round((17.8 - Math.min(1, Math.max(0, (kmh - 10) / 40)) * 1.6) * 100) / 100;
+  return Math.round((17 - Math.min(1, Math.max(0, (kmh - 10) / 40)) * 1.6) * 100) / 100;
 }
 
 /** Vitesse affichée (km/h, entière), ou null si le GPS ne la donne pas. */

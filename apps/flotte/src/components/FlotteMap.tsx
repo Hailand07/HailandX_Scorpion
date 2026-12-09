@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LngLat } from '@/lib/nav';
 import { HAILAND_NUIT, NUIT } from '@/lib/hailandNuit';
+import { installerBatiments3d, poserBatiments3d, projecteur } from '@hailandx/ui';
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 /** Carte « Hailand Nuit » (style écrit dans `lib/hailandNuit.ts`) ; repli sur le style sombre de Mapbox si elle ne se charge pas. */
@@ -11,13 +12,21 @@ export const hasMap = Boolean(TOKEN);
 export interface Pin { id: string; at: LngLat; kind: 'me' | 'pickup' | 'dropoff' | 'fee'; label?: string; heading?: number | null; active?: boolean; onClick?: () => void }
 /** Tracé. `glow` : halo lumineux (itinéraire à suivre) ; `dashed` : pointillé (étape suivante, trajet indicatif). */
 export interface Line { id: string; coords: LngLat[]; color: string; dashed?: boolean; width?: number; glow?: boolean }
-/** Bâtiment surligné : `color` (retrait ambre, dépôt vert), `active` = l'arrêt vers lequel on va maintenant (plus marqué). */
-export interface Area { id: string; geometry: GeoJSON.Geometry; color?: string; active?: boolean }
+/**
+ * Bâtiment enregistré, dessiné en 3D (§107) : `color` (retrait ambre, dépôt vert), `active` = l'arrêt vers lequel on va maintenant
+ * (plus marqué). `lettre` (R, D) : étiquette flottante au-dessus du bâtiment (avec `name`), qui remplace alors le repère au sol.
+ */
+export interface Area { id: string; geometry: GeoJSON.Geometry & { niveaux?: number }; color?: string; active?: boolean; lettre?: 'R' | 'D'; title?: string; name?: string }
 export type View =
   | { mode: 'fit'; points: LngLat[]; padding?: { top: number; bottom: number; left: number; right: number }; maxZoom?: number }
   | { mode: 'follow'; at: LngLat; bearing: number | null; padding?: { top: number; bottom: number }; zoom?: number };
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+const TRANSPARENT = 'rgba(255,255,255,0)';
+/** Bande claire centrée sur x (0 → 1) le long d'une ligne (bornes strictement croissantes). */
+const eclat = (t: number) => { const x = 0.03 + t * 0.94; return ['interpolate', ['linear'], ['line-progress'], 0, TRANSPARENT, x - 0.025, TRANSPARENT, x, 'rgba(255,255,255,0.85)', x + 0.025, TRANSPARENT, 1, TRANSPARENT] as unknown as string; };
+/** Distance approximative en mètres (assez précise pour décider de déplacer le projecteur). */
+const ecart = (a: LngLat, b: LngLat) => Math.hypot((a[0] - b[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110_540);
 
 /** Déplace doucement un marqueur vers sa nouvelle position (≈ 0,9 s) au lieu de le faire sauter d'un point GPS à l'autre. */
 const glides = new WeakMap<object, number>();
@@ -44,13 +53,13 @@ function pinElement(p: Pin): HTMLElement {
 function paint(el: HTMLElement, p: Pin) {
   el.setAttribute('aria-label', p.kind === 'me' ? 'Votre position' : p.kind === 'pickup' ? `Retrait${p.label ? ` : ${p.label}` : ''}` : p.kind === 'dropoff' ? 'Dépôt' : `Mission ${p.label ?? ''}`);
   if (p.kind === 'me') {
-    // Curseur du livreur (choix du fondateur, 2026-12-03, §98 : « C ») : petite flèche blanche pleine, sans halo, très lisible sur
-    // la carte de nuit ; sans cap connu, un petit point blanc. La rotation est faite par Mapbox (marqueur aligné sur la carte).
+    // Curseur du livreur (§107, cartes validées le 2026-12-08) : flèche vert citron lumineuse, debout face à l'écran (elle ne se
+    // couche pas avec l'inclinaison) et tournée comme la route ; sans cap connu, un point citron. Rotation faite par Mapbox.
     const fleche = p.heading !== null && p.heading !== undefined;
-    el.style.cssText = 'width:30px;height:30px;display:flex;align-items:center;justify-content:center;pointer-events:none';
+    el.style.cssText = 'width:40px;height:40px;display:flex;align-items:center;justify-content:center;pointer-events:none';
     el.innerHTML = fleche
-      ? '<svg width="26" height="26" viewBox="0 0 24 24" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff"/></svg>'
-      : '<span style="width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.7)"></span>';
+      ? `<svg width="36" height="36" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 8px rgba(200,242,90,.85))"><path d="M12 2 20 21 12 16.5 4 21z" fill="${NUIT.itineraire}" stroke="#f4ffd6" stroke-width=".8"/></svg>`
+      : `<span style="width:16px;height:16px;border-radius:50%;background:${NUIT.itineraire};border:2px solid #f4ffd6;box-shadow:0 0 10px rgba(200,242,90,.8)"></span>`;
   } else if (p.kind === 'pickup' || p.kind === 'dropoff') {
     const d = p.kind === 'dropoff';
     el.style.cssText = `width:32px;height:32px;border-radius:${d ? '16px' : '9px'};background:${d ? NUIT.depot : NUIT.retrait};color:#12141c;font:800 14px Manrope,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.45);border:2px solid #12141c`;
@@ -71,6 +80,9 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
   const map = useRef<import('mapbox-gl').Map | null>(null);
   const mb = useRef<typeof import('mapbox-gl').default | null>(null);
   const marks = useRef<Map<string, { m: import('mapbox-gl').Marker; key: string }>>(new Map());
+  const etiquettes = useRef<Map<string, { m: import('mapbox-gl').Marker; cle: string }>>(new Map());
+  // Projecteur : dernière position éclairée (recalculé tous les ~8 m).
+  const phare = useRef<LngLat | null>(null);
   const moveCb = useRef(onUserMove);
   moveCb.current = onUserMove;
   const [ready, setReady] = useState(false);
@@ -88,17 +100,16 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       mp.addControl(new m.AttributionControl({ compact: true }), 'bottom-left');
       const setup = () => {
         if (!mp.getSource('hx-lines')) {
-          mp.addSource('hx-areas', { type: 'geojson', data: EMPTY });
-          mp.addLayer({ id: 'hx-areas-glow', type: 'line', source: 'hx-areas', filter: ['==', ['get', 'active'], true], paint: { 'line-color': ['get', 'color'], 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.55 } });
-          mp.addLayer({ id: 'hx-areas-fill', type: 'fill', source: 'hx-areas', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'active'], 0.42, 0.22] } });
-          mp.addLayer({ id: 'hx-areas-line', type: 'line', source: 'hx-areas', paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'active'], 3.5, 2] } });
-          // En navigation inclinée, le bâtiment surligné se dresse en volume coloré au-dessus des volumes sombres de la ville.
-          mp.addLayer({ id: 'hx-areas-3d', type: 'fill-extrusion', source: 'hx-areas', minzoom: 15, paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['case', ['get', 'active'], 9, 7], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.7 } });
+          // Bâtiments de retrait et de dépôt en volume de verre lumineux (§107), sous les tracés.
+          installerBatiments3d(mp);
           mp.addSource('hx-lines', { type: 'geojson', data: EMPTY });
           mp.addLayer({ id: 'hx-lines-glow', type: 'line', source: 'hx-lines', filter: ['==', ['get', 'glow'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['+', ['get', 'width'], 16], 'line-blur': 10, 'line-opacity': 0.42 } });
           mp.addLayer({ id: 'hx-lines-casing', type: 'line', source: 'hx-lines', filter: ['!=', ['get', 'dashed'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': NUIT.halo, 'line-width': ['+', ['get', 'width'], 4], 'line-opacity': 0.7 } });
           mp.addLayer({ id: 'hx-lines', type: 'line', source: 'hx-lines', filter: ['!=', ['get', 'dashed'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } });
           mp.addLayer({ id: 'hx-lines-dash', type: 'line', source: 'hx-lines', filter: ['==', ['get', 'dashed'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [0.1, 2] } });
+          // Une bande de lumière parcourt l'itinéraire à suivre toutes les 3 s (seule animation de la carte).
+          mp.addSource('hx-eclat', { type: 'geojson', lineMetrics: true, data: EMPTY });
+          mp.addLayer({ id: 'hx-eclat', type: 'line', source: 'hx-eclat', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['get', 'width'], 'line-gradient': eclat(0) } });
         }
         loaded = true; setReady(false); setReady(true);
       };
@@ -113,15 +124,18 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       mp.on('zoomstart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) moveCb.current?.(); });
       map.current = mp;
     })().catch(() => setFailed(true));
-    const marksNow = marks.current;
-    return () => { cancelled = true; map.current?.remove(); map.current = null; marksNow.clear(); };
+    const marksNow = marks.current, etiquettesNow = etiquettes.current;
+    return () => { cancelled = true; map.current?.remove(); map.current = null; marksNow.clear(); etiquettesNow.clear(); };
   }, []);
 
   // Repères : créés, déplacés ou repeints selon leur identifiant.
   useEffect(() => {
     const mp = map.current, m = mb.current; if (!mp || !m || !ready) return;
     const seen = new Set<string>();
+    // Un bâtiment en 3D avec étiquette (R, D) remplace le repère au sol du même arrêt.
+    const enVolume = new Set(areas.filter((a) => a.lettre && (a.geometry.type === 'Polygon' || a.geometry.type === 'MultiPolygon')).map((a) => a.lettre));
     for (const p of pins) {
+      if ((p.kind === 'pickup' && enVolume.has('R')) || (p.kind === 'dropoff' && enVolume.has('D'))) continue;
       seen.add(p.id);
       const isMe = p.kind === 'me';
       // Pour le curseur, la clé ne change qu'entre flèche et point : la rotation est appliquée à part (sans repeindre).
@@ -131,28 +145,51 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
         if (isMe) glide(cur.m, p.at); else cur.m.setLngLat(p.at);
         if (cur.key !== key) { paint(cur.m.getElement(), p); cur.key = key; }
       } else {
-        const opts = isMe ? { element: pinElement(p), rotationAlignment: 'map' as const, pitchAlignment: 'map' as const } : { element: pinElement(p) };
+        const opts = isMe ? { element: pinElement(p), rotationAlignment: 'map' as const, pitchAlignment: 'viewport' as const } : { element: pinElement(p) };
         marks.current.set(p.id, { m: new m.Marker(opts).setLngLat(p.at).addTo(mp), key });
       }
       if (isMe) marks.current.get(p.id)!.m.setRotation(p.heading ?? 0);
     }
     for (const [id, v] of marks.current) if (!seen.has(id)) { v.m.remove(); marks.current.delete(id); }
-  }, [pins, ready]);
+  }, [pins, areas, ready]);
 
   useEffect(() => {
     const mp = map.current; if (!mp || !ready) return;
     (mp.getSource('hx-lines') as import('mapbox-gl').GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: lines.filter((l) => l.coords.length > 1).map((l) => ({ type: 'Feature', properties: { color: l.color, dashed: Boolean(l.dashed), glow: Boolean(l.glow), width: l.width ?? 6 }, geometry: { type: 'LineString', coordinates: l.coords } })) });
-    (mp.getSource('hx-areas') as import('mapbox-gl').GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: areas.map((a) => ({ type: 'Feature', properties: { color: a.color ?? NUIT.depot, active: a.active !== false }, geometry: a.geometry })) });
+    const glow = lines.filter((l) => l.glow && !l.dashed && l.coords.length > 1);
+    (mp.getSource('hx-eclat') as import('mapbox-gl').GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: glow.map((l) => ({ type: 'Feature', properties: { width: l.width ?? 6 }, geometry: { type: 'LineString', coordinates: l.coords } })) });
+    const m = mb.current;
+    if (m) poserBatiments3d(mp, m, areas.map((a) => ({ id: a.id, contour: a.geometry as { type: string; coordinates?: unknown; niveaux?: number }, couleur: a.color ?? NUIT.depot, actif: a.active !== false,
+      etiquette: a.lettre ? { lettre: a.lettre, titre: a.title ?? (a.lettre === 'R' ? 'Retrait' : 'Dépôt'), nom: a.name } : undefined })), etiquettes.current);
   }, [lines, areas, ready]);
+
+  // Bande de lumière sur l'itinéraire (≈ 20 images/s), arrêtée si le téléphone demande moins d'animations ou sans itinéraire.
+  const aEclat = lines.some((l) => l.glow && !l.dashed && l.coords.length > 1);
+  useEffect(() => {
+    const mp = map.current; if (!mp || !ready || !aEclat) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let id = 0, avant = 0;
+    const tour = (ms: number) => {
+      if (ms - avant > 50 && mp.getLayer('hx-eclat')) { avant = ms; mp.setPaintProperty('hx-eclat', 'line-gradient', eclat((ms / 3000) % 1)); }
+      id = requestAnimationFrame(tour);
+    };
+    id = requestAnimationFrame(tour);
+    return () => cancelAnimationFrame(id);
+  }, [ready, aEclat]);
 
   // Cadrage : suivi du livreur (orienté, incliné), ou ensemble des points utiles.
   const viewKey = view ? (view.mode === 'follow' ? `f|${view.at[0].toFixed(5)}|${view.at[1].toFixed(5)}|${Math.round((view.bearing ?? 0) / 4)}|${(view.zoom ?? 0).toFixed(1)}` : `b|${view.points.map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join(';')}|${Math.round((view.padding?.bottom ?? 0) / 40)}`) : '';
   useEffect(() => {
     const mp = map.current, m = mb.current; if (!mp || !m || !ready || !view) return;
     if (view.mode === 'follow') {
+      // Projecteur (§107) : les rues s'éclairent autour du livreur, le reste s'éteint ; recalculé tous les ~8 m.
+      if (!phare.current || ecart(phare.current, view.at) > 8) { phare.current = view.at; projecteur(mp, view.at); }
       // Caméra de navigation : inclinée, orientée dans le sens de marche, zoom selon la vitesse ; glissement linéaire entre deux points GPS.
-      mp.easeTo({ center: view.at, bearing: view.bearing ?? mp.getBearing(), pitch: 60, zoom: view.zoom ?? 17.3, padding: { top: view.padding?.top ?? 170, bottom: view.padding?.bottom ?? 150, left: 0, right: 0 }, duration: 1000, easing: (t) => t });
-    } else if (view.points.length === 1) {
+      mp.easeTo({ center: view.at, bearing: view.bearing ?? mp.getBearing(), pitch: 52, zoom: view.zoom ?? 16.5, padding: { top: view.padding?.top ?? 170, bottom: view.padding?.bottom ?? 150, left: 0, right: 0 }, duration: 1000, easing: (t) => t });
+      return;
+    }
+    if (phare.current) { phare.current = null; projecteur(mp, null); } // vue d'ensemble : projecteur éteint
+    if (view.points.length === 1) {
       mp.easeTo({ center: view.points[0], zoom: 16, bearing: 0, pitch: 0, duration: 600 });
     } else if (view.points.length > 1) {
       const b = new m.LngLatBounds(view.points[0], view.points[0]);

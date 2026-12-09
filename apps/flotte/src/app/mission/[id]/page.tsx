@@ -379,8 +379,9 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   const areas: Area[] = useMemo(() => {
     if (!info) return [];
     const out: Area[] = [];
-    if (info.status === 'accepte' && info.pickup.outline) out.push({ id: 'retrait', geometry: info.pickup.outline, color: NUIT.retrait, active: leg === 'pickup' });
-    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff' });
+    // §107 : en volume 3D, avec l'étiquette flottante (R, D) au-dessus du bâtiment.
+    if (info.status === 'accepte' && info.pickup.outline) out.push({ id: 'retrait', geometry: info.pickup.outline, color: NUIT.retrait, active: leg === 'pickup', lettre: 'R', name: info.pickup.name ?? undefined });
+    if (info.dropoff.outline) out.push({ id: 'depot', geometry: info.dropoff.outline, color: NUIT.depot, active: leg === 'dropoff', lettre: 'D', name: place(info.dropoff) });
     return out;
   }, [info, leg]);
 

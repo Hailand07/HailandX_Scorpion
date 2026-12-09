@@ -32,7 +32,7 @@ create function public.st_x(g public.geometry) returns double precision language
 create function public.st_y(g public.geometry) returns double precision language sql immutable as $$ select (g::point)[1] $$;
 create function public.st_makepoint(x double precision, y double precision) returns public.geometry language sql immutable as $$ select point(x, y)::public.geometry $$;
 create function public.st_setsrid(g public.geometry, srid integer) returns public.geometry language sql immutable as $$ select g $$;
-create table public.buildings (id text primary key, status text, is_validated boolean, geom_pg text);
+create table public.buildings (id text primary key, status text, is_validated boolean, geom_pg text, floor_count integer);
 -- Contours : texte GeoJSON dans le banc (géométrie PostGIS en production) ; st_asgeojson le renvoie tel quel.
 create function public.st_asgeojson(g text) returns text language sql immutable as $$ select g $$;
 -- Point intérieur d'un contour : le banc n'a pas de vraie géométrie ; on revient au point d'ancrage de la déclaration.
@@ -148,6 +148,7 @@ export async function freshDb(): Promise<PGlite> {
   await db.exec(readFileSync(new URL('../migrations/2027-01-06_colis_direct.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2027-01-07_console_partout.sql', import.meta.url), 'utf8'));
   await db.exec(readFileSync(new URL('../migrations/2027-01-08_suivi_temps_reel.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../migrations/2027-01-09_batiments_3d.sql', import.meta.url), 'utf8'));
   // Banc : zone de livraison ouverte partout (les décors n'ont pas de commune) ; creneau.test.ts la referme pour l'essayer.
   await db.exec("update public.settings set value = '' where key = 'livraison_communes'");
   // Banc : appel de confirmation coupé (les scénarios préparent les colis aussitôt) ; confirmation.test.ts l'active pour l'essayer.
