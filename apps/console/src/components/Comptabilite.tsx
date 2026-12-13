@@ -26,7 +26,7 @@ export type Onglet = 'tresorerie' | 'depenses' | 'rapprochements';
  * réserve ; le registre des dépenses ; les rapprochements avec les prestataires de paiement. Écriture réservée au rôle finance
  * (fondateur et associé), lecture pour toute l'équipe. Rien ne s'efface : on annule avec un motif.
  */
-export function Comptabilite({ vue: onglet }: { vue: Onglet }) {
+export function Comptabilite({ vue: onglet, avant }: { vue: Onglet; avant?: React.ReactNode }) {
   const { sb } = useConsole();
   const { busy, msg, setMsg, run } = useAction();
   const [t, setT] = useState<Tresorerie | null>(null);
@@ -63,6 +63,7 @@ export function Comptabilite({ vue: onglet }: { vue: Onglet }) {
   return (
     <>
       <PageHead title={TITRES[onglet][0]} sub={TITRES[onglet][1]} />
+      {avant}
       {erreur && <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-[13.5px] font-semibold text-danger-ink">{erreur} <button type="button" onClick={() => void load()} className="underline">Réessayer</button></p>}
       {t && !finance && <p className="rounded-[12px] bg-sand px-4 py-3 text-[13px] text-muted">Lecture seule : la saisie est réservée au rôle finance (le fondateur et son associé).</p>}
       <Flash msg={msg} />
