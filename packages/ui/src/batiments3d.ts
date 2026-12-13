@@ -338,7 +338,7 @@ function respirer(carte: CarteMapbox): void {
   const pas = (ms: number) => {
     try {
       if ((carte as unknown as { _removed?: boolean })._removed) { respirations.delete(carte); return; }
-      if (ms - avant > 66) {
+      if (ms - avant > 100) { // ≈ 10 images/s : assez pour une respiration douce, léger pour le téléphone
         avant = ms;
         const c = choix.get(carte);
         if (c && carte.getLayer('hx-b3d-client')) {
