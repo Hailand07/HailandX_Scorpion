@@ -35,6 +35,7 @@ export const ESPACES: Espace[] = [
   { id: 'argent', label: 'Argent', icone: 'argent', href: '/argent', onglets: [
     { href: '/argent', label: 'Position', motsCles: 'argent position trésorerie libre réserve argent des autres séquestre dettes' },
     { href: '/argent/payer', label: 'À payer', motsCles: 'versement retrait remboursement approuver payer envoyer' },
+    { href: '/argent/missions', label: 'Par mission', motsCles: 'règlement mission colis part vendeur livreur hailand commission espèces reverser réglé chap chap pay' },
     { href: '/argent/comptes', label: 'Comptes', motsCles: 'comptes caisse orange money banque mouvement virement trésorerie' },
     { href: '/argent/depenses', label: 'Dépenses', motsCles: 'dépense charge fixe variable investissement fournisseur' },
     { href: '/argent/rapprochements', label: 'Rapprochements', motsCles: 'rapprochement relevé prestataire écart chap chap pay djomy' },
