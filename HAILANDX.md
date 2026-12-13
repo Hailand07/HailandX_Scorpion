@@ -697,6 +697,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-09 | §111 : Flotte — photo prise dans l'application (appareil photo intégré) au lieu de l'appareil photo du téléphone, qui faisait recharger la page et perdre la photo ; photo et étapes de la remise gardées sur le téléphone jusqu'à la confirmation. |
 | 2026-12-13 | §112 : Console → Argent → **Par mission** — pour chaque colis remis, part du vendeur, du livreur, de Hailand (commission + marge de livraison) et espèces à reverser, chacune « réglée », « en partie » ou « à régler » ; même bloc « Règlement » dans la fiche colis. Aucune migration. |
 | 2026-12-13 | §113 : vérification automatique des encaissements Chap Chap Pay — opérations du compte comparées aux paiements HailandX, frais réels enregistrés, écarts dans Console → Argent → Rapprochements. Versements automatiques aux vendeurs et livreurs : impossibles avec la documentation reçue (le « règlement » ne va que vers le compte de Hailand ; l'API PUSH n'y est pas). Aucune migration. |
+| 2026-12-13 | §114 : navigation Flotte plus fluide (plus de recalcul des routes tous les 8 m, ombres coupées en navigation, bâtiments du chantier mis en cache, animations allégées) et **vue immersive** près du sol (inclinaison 76°, zoom +2) par défaut, avec bouton pour revenir à la vue éloignée. Aucune migration. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -3065,3 +3066,20 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 
 **Vérifié** : `rapprochementCcp.test.ts` (4) ; typage vert ; aperçu du panneau (ordinateur, téléphone) avec un rapport simulé.
 
+## 114. Flotte : navigation fluide et vue immersive (2026-12-13, demande du fondateur) — ✅ code ; aucune migration
+
+**Demande** : « ça laguait un peu » en navigation ; « vraiment près du sol comme quand on est dans un véhicule », sans exclure la vue éloignée.
+
+**Causes du ralentissement (constatées)** :
+- l'éclairage des routes autour du livreur était une expression de distance réécrite environ tous les 8 m → Mapbox recalculait toutes les tuiles ;
+- les **ombres portées** (mode papier) restaient actives en navigation, très coûteuses ;
+- l'effet chantier relisait les bâtiments de la carte (`querySourceFeatures`) toutes les 250 ms ;
+- animations secondaires trop fréquentes (respiration des bâtiments, lueur de l'itinéraire).
+
+**Fait** :
+- `packages/ui/src/carteNuit.ts` : `ambianceNavigation()` — en navigation, brouillard GPU (`setFog`, fondu des lointains sans recalcul), ombres coupées (`setLights`, rétablies à la sortie), plus d'expression de distance sur les routes ; `oublierAmbiance()` au changement de design.
+- `packages/ui/src/chantier.ts` : centres des bâtiments mis en cache, relecture seulement quand de nouvelles tuiles arrivent (`sourcedata`) et au plus toutes les 500 ms ; bâtiments lointains jamais touchés ignorés ; entrées au repos retirées de la boucle.
+- `packages/ui/src/batiments3d.ts` : respiration à ~10 images/s. `FlotteMap.tsx` : lueur de l'itinéraire toutes les 90 ms (au lieu de 50).
+- **Vue immersive** (par défaut) : inclinaison 76°, zoom +2 (borné 17,6–19,3), livreur plus bas à l'écran — les bâtiments proches montent et descendent autour de lui. **Vue éloignée** : l'ancienne (52°). Bouton dans la colonne de gauche pendant le suivi ; choix gardé sur le téléphone (`hx.flotte.camera`).
+
+**Vérifié** (navigateur logiciel, valeurs relatives) : Fil/nuit 14,5 → 17,4 images/s, 9 → 0 saccades ; Maquette/papier 7 → 13,4 images/s, 55 → 0 saccades. Typage et tests verts. ⚠️ À confirmer sur téléphone par le fondateur.

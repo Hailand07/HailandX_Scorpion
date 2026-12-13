@@ -104,6 +104,11 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
   const [mode, setMode] = useState<ModeCarte>('nuit');
   // §109 : vue inclinée (3D) hors navigation, au choix du livreur.
   const [relief, setRelief] = useState(false);
+  // §114 : caméra de navigation au choix — « immersion » (au ras du sol, comme assis dans le véhicule : les bâtiments proches
+  // se construisent autour de soi) ou « éloignée » (vue d'avant, plus haute, pour voir loin). Gardée sur le téléphone.
+  const [camNav, setCamNav] = useState<'immersion' | 'eloignee'>('immersion');
+  useEffect(() => { try { if (localStorage.getItem('hx.flotte.camera') === 'eloignee') setCamNav('eloignee'); } catch { /* sans stockage : immersion */ } }, []);
+  const changerCam = () => setCamNav((c) => { const n = c === 'immersion' ? 'eloignee' : 'immersion'; try { localStorage.setItem('hx.flotte.camera', n); } catch { /* choix pour cette page */ } return n; });
   const [designs, setDesigns] = useState<Designs>({ ville: null, hailand: 'verre' });
   const [choixOuvert, setChoixOuvert] = useState(false);
   // Ce que le style chargé affiche (lu par `setup` à chaque chargement, et pour savoir s'il faut recharger).
@@ -200,7 +205,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let id = 0, avant = 0;
     const tour = (ms: number) => {
-      if (ms - avant > 50 && mp.getLayer('hx-eclat')) { avant = ms; mp.setPaintProperty('hx-eclat', 'line-gradient', eclat((ms / 3000) % 1)); }
+      if (ms - avant > 90 && mp.getLayer('hx-eclat')) { avant = ms; mp.setPaintProperty('hx-eclat', 'line-gradient', eclat((ms / 3000) % 1)); }
       id = requestAnimationFrame(tour);
     };
     id = requestAnimationFrame(tour);
@@ -228,7 +233,10 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       // Projecteur (§107) et chantier (§110) : rues éclairées et bâtiments construits autour du livreur ; la caméra prend le relais.
       if (!phare.current || ecart(phare.current, view.at) > 8) { phare.current = view.at; projecteur(mp, view.at, true); }
       // Caméra de navigation : inclinée, orientée dans le sens de marche, zoom selon la vitesse ; glissement linéaire entre deux points GPS.
-      mp.easeTo({ center: view.at, bearing: view.bearing ?? mp.getBearing(), pitch: 52, zoom: view.zoom ?? 16.5, padding: { top: view.padding?.top ?? 170, bottom: view.padding?.bottom ?? 150, left: 0, right: 0 }, duration: 1000, easing: (t) => t });
+      // Immersion : très inclinée et proche (zoom de la vitesse + 2, entre 17,6 et 19,3), flèche plus bas pour voir devant soi.
+      const imm = camNav === 'immersion', z = view.zoom ?? 16.5;
+      mp.easeTo({ center: view.at, bearing: view.bearing ?? mp.getBearing(), pitch: imm ? 76 : 52, zoom: imm ? Math.min(19.3, Math.max(17.6, z + 2)) : z,
+        padding: { top: (view.padding?.top ?? 170) + (imm ? 140 : 0), bottom: view.padding?.bottom ?? 150, left: 0, right: 0 }, duration: 1000, easing: (t) => t });
       return;
     }
     // Vue d'ensemble : chantier éteint ; le design « Projecteur » éclaire l'arrêt en cours (ou le premier repère).
@@ -250,7 +258,7 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
       mp.fitBounds(b, { padding: { ...pad, bottom, left: Math.min(pad.left, W / 4), right: Math.min(pad.right, W / 4) }, maxZoom: view.maxZoom ?? 16.5, bearing: relief ? -20 : 0, pitch: relief ? 55 : 0, duration: 700 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewKey, ready, tick, relief, areas]);
+  }, [viewKey, ready, tick, relief, areas, camNav]);
 
   if (!TOKEN || failed) {
     return <div className={`flex items-center justify-center bg-night-card px-8 text-center text-[13px] font-semibold text-night-muted ${className}`}>Carte indisponible (jeton Mapbox ou réseau). Les adresses et les appels restent ci-dessous.</div>;
@@ -270,6 +278,13 @@ export function FlotteMap({ pins, lines = [], areas = [], view, onUserMove, clas
         <button type="button" onClick={() => setChoixOuvert((o) => !o)} aria-expanded={choixOuvert} aria-label="Design des bâtiments" title="Design des bâtiments" className={`${CTRL} ${choixOuvert ? 'text-lime' : ''}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round"><path d="M4 20V9l5-3v14M9 20V4l7 3v13M16 20v-9l4 2v7M2.5 20h19" /></svg>
         </button>
+        {suivi && (
+          <button type="button" onClick={changerCam} aria-pressed={camNav === 'immersion'} aria-label={camNav === 'immersion' ? 'Vue éloignée' : 'Vue immersive'} title={camNav === 'immersion' ? 'Vue éloignée' : 'Vue immersive'} className={`${CTRL} ${camNav === 'immersion' ? 'text-lime' : ''}`}>
+            {camNav === 'immersion'
+              ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 20 12 4l9 16" /><path d="M7.5 13h9" /></svg>
+              : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="2.5" /></svg>}
+          </button>
+        )}
         {!suivi && <button type="button" onClick={() => setRelief((r) => !r)} aria-pressed={relief} aria-label={relief ? 'Vue de dessus' : 'Vue en 3D'} className={`${CTRL} ${relief ? 'text-lime' : ''}`}>{relief ? '2D' : '3D'}</button>}
       </div>
       {choixOuvert && <ChoixDesigns designs={designs} mode={mode} onChoisir={choisir} onFermer={() => setChoixOuvert(false)} />}

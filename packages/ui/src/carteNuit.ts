@@ -156,7 +156,33 @@ const enCours = new WeakMap<CarteMapbox, { ville: DesignVille; mode: ModeCarte; 
 /** À appeler après chaque chargement de style : le projecteur saura quel design régler. */
 export function retenirDesign(carte: CarteMapbox, mode: ModeCarte, ville?: DesignVille | null): void {
   enCours.set(carte, { ville: ville ?? villeParDefaut(mode), mode, cle: '' });
+  oublierAmbiance(carte);
 }
+
+/** Lumières du style, gardées pour les remettre en quittant la navigation. */
+const lumieres = new WeakMap<CarteMapbox, unknown>();
+/** Navigation : brouillard (le lointain s'efface, comme un projecteur) et pas d'ombres portées ; hors navigation : comme avant. */
+function ambianceNavigation(carte: CarteMapbox, mode: ModeCarte, actif: boolean): void {
+  const c = carte as unknown as { setFog?: (f: unknown) => void; getLights?: () => unknown; setLights?: (l: unknown) => void };
+  const deja = lumieres.has(carte);
+  if (actif === deja) return; // rien ne change : aucun appel (Mapbox ne recalcule rien)
+  try {
+    if (actif) {
+      const sol = mode === 'papier' ? PAPIER.sol : NUIT.sol;
+      c.setFog?.({ range: [1.2, 5], color: sol, 'high-color': sol, 'horizon-blend': 0.12, 'space-color': sol, 'star-intensity': 0 });
+      const l = (c.getLights?.() ?? null) as { id: string; type: string; properties?: Record<string, unknown> }[] | null;
+      lumieres.set(carte, l);
+      if (l) c.setLights?.(l.map((x) => (x.type === 'directional' ? { ...x, properties: { ...x.properties, 'cast-shadows': false } } : x)));
+      if (carte.getLayer('reseau-proche')) { carte.setPaintProperty('reseau-proche', 'line-opacity', 0); carte.setPaintProperty('reseau', 'line-opacity', 1); }
+    } else {
+      c.setFog?.(null);
+      const l = lumieres.get(carte); lumieres.delete(carte);
+      if (l) c.setLights?.(l);
+    }
+  } catch { lumieres.delete(carte); /* style en cours de remplacement : la prochaine navigation réessaie */ }
+}
+/** Nouveau style chargé : il repart sans brouillard ni lumières modifiées. */
+export function oublierAmbiance(carte: CarteMapbox): void { lumieres.delete(carte); }
 
 /**
  * Projecteur (§107, §110). En navigation (`chantier`), autour du livreur : les rues proches s'éclairent (carte de nuit) et les
@@ -167,11 +193,10 @@ export function retenirDesign(carte: CarteMapbox, mode: ModeCarte, ville?: Desig
 export function projecteur(carte: CarteMapbox, at: [number, number] | null, chantier = true): void {
   const d = enCours.get(carte) ?? { ville: 'fil' as DesignVille, mode: 'nuit' as ModeCarte, cle: '' };
   const p: Projecteur = { at, chantier: Boolean(at) && chantier };
-  if (carte.getLayer('reseau-proche')) {
-    const ici = at ? { type: 'Point' as const, coordinates: at } : null;
-    carte.setPaintProperty('reseau-proche', 'line-opacity', ici && p.chantier ? ['interpolate', ['linear'], ['distance', ici], 200, 1, 600, 0] : 0);
-    carte.setPaintProperty('reseau', 'line-opacity', ici && p.chantier ? 0.55 : 1);
-  }
+  // §114 (fluidité) : les rues ne sont plus éclairées par une expression de distance changée tous les 8 m (Mapbox recalculait
+  // alors toutes les tuiles à chaque fois, d'où les saccades) ; en navigation, un brouillard calculé par la carte elle-même
+  // assombrit le lointain autour du livreur, et les ombres portées (très coûteuses en mouvement) sont coupées.
+  ambianceNavigation(carte, d.mode, p.chantier);
   // Couches des bâtiments : seules les propriétés qui changent sont envoyées à Mapbox (une propriété identique est ignorée).
   // En chantier, elles lisent l'état de chaque bâtiment, animé par `chantier.ts` (rien n'est recalculé quand le livreur avance).
   const { sol, volumes } = couchesVille(d.ville, d.mode, p);
