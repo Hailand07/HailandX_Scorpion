@@ -13,3 +13,4 @@ export * from './payout';
 export * from './creneau';
 export * from './retours';
 export * from './suivi';
+export * from './reglements';

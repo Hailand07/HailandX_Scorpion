@@ -8,6 +8,8 @@ import { ETAPE_HISTORIQUE, INCIDENT, STATUT } from '@/lib/colis';
 import { duree, lisible } from '@/lib/file';
 import { phoneText } from '@/lib/format';
 import { Notes } from '@/components/Notes';
+import { ETATS_REGLEMENT, type Part } from '@hailandx/commerce';
+import { chargerReglements, type LigneReglement } from '@/lib/reglements';
 
 interface Personne { id: string | null; nom: string; telephone: string | null }
 interface Fiche {
@@ -36,6 +38,9 @@ export default function FicheColisPage() {
   const [f, setF] = useState<Fiche | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annuler, setAnnuler] = useState<string | null>(null);
+  // §112 : règlement de ce colis (part de chacun, réglée ou pas), calculé comme dans Argent → Par mission.
+  const [reglement, setReglement] = useState<LigneReglement | null | 'erreur'>(null);
+  useEffect(() => { void chargerReglements(sb).then((r) => setReglement('erreur' in r ? 'erreur' : r.lignes.find((l) => l.id === id) ?? null)); }, [sb, id]);
   const lire = useCallback(async () => {
     const { data, error } = await sb.rpc('fn_console_colis_fiche', { p_id: id });
     if (error) setErreur(/introuvable/.test(error.message) ? 'ce colis n’existe pas' : 'la lecture a échoué, réessayez'); else { setErreur(null); setF(data as Fiche); }
@@ -129,11 +134,30 @@ export default function FicheColisPage() {
               {f.especes_gnf ? <><dt className="text-muted">Espèces à encaisser</dt><dd className="text-right font-mono">{formatGnf(f.especes_gnf, false)}</dd></> : null}
               <dt className="text-muted">Paiement</dt><dd className="text-right">{PAIEMENT[f.paiement ?? ''] ?? lisible(f.paiement ?? '—')}{f.paiement_statut ? <span className="text-muted"> · {lisible(f.paiement_statut)}</span> : null}</dd>
             </dl>
+            {f.status === 'remis' && (
+              <div className="border-t border-line-soft px-[18px] py-3 text-[13.5px]">
+                <p className="mb-1.5 flex items-center justify-between font-semibold">Règlement <Link href="/argent/missions" className="text-[12.5px] font-semibold text-info">Toutes les missions</Link></p>
+                {reglement === 'erreur' ? <p className="text-danger-ink">Lecture du grand livre impossible.</p>
+                  : !reglement ? <p className="text-muted">Lecture…</p>
+                  : <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
+                      <LigneP l="Vendeur" p={reglement.vendeur} />
+                      <LigneP l={reglement.livreur.garde > 0 ? 'Livreur (gardé sur les espèces)' : 'Livreur'} p={reglement.livreur} />
+                      <LigneP l={`Hailand (commission ${formatGnf(reglement.hailand.commission, false)}${reglement.hailand.marge ? `, livraison ${formatGnf(reglement.hailand.marge, false)}` : ''})`} p={reglement.hailand} />
+                      {reglement.a_reverser && <LigneP l="Espèces à reverser par le livreur" p={reglement.a_reverser} />}
+                    </dl>}
+              </div>
+            )}
           </Panel>
         </div>
       </div>
     </>
   );
+}
+
+/** Une part du règlement : montant, réglée ou non, et ce qu'il reste. */
+function LigneP({ l, p }: { l: string; p: Part }) {
+  const ton = p.etat === 'regle' ? 'text-ok' : p.etat === 'partiel' ? 'text-warn-ink' : p.etat === 'a_regler' ? 'text-danger-ink' : 'text-muted';
+  return <><dt className="text-muted">{l}</dt><dd className="text-right"><span className="font-mono">{formatGnf(p.montant, false)}</span> <span className={`text-[12px] font-semibold ${ton}`}>{ETATS_REGLEMENT[p.etat]}{p.etat === 'partiel' ? ` · reste ${formatGnf(p.reste, false)}` : ''}</span></dd></>;
 }
 
 function Personne({ role, nom, tel, dossier }: { role: string; nom: string; tel: string | null; dossier: string | null }) {

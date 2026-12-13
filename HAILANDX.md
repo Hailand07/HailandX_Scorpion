@@ -695,6 +695,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-09 | §110.1 : suites — rang de la porte du client (Règle d'Or HailandCode, au-delà de 3 appartements par étage) dans le relevé ; appartement du client allumé aussi dans le suivi HailandX ; migration `2027-01-11_appartement.sql` appliquée (accord du fondateur) et vérifiée. |
 | 2026-12-09 | §110 (réglage du fondateur) : chantier de navigation plus lent — contour 1 s, montée 2,6 s avec décalage entre voisins, redescente 1,8 s — et cercle resserré à 90 m (au lieu de 120). |
 | 2026-12-09 | §111 : Flotte — photo prise dans l'application (appareil photo intégré) au lieu de l'appareil photo du téléphone, qui faisait recharger la page et perdre la photo ; photo et étapes de la remise gardées sur le téléphone jusqu'à la confirmation. |
+| 2026-12-13 | §112 : Console → Argent → **Par mission** — pour chaque colis remis, part du vendeur, du livreur, de Hailand (commission + marge de livraison) et espèces à reverser, chacune « réglée », « en partie » ou « à régler » ; même bloc « Règlement » dans la fiche colis. Aucune migration. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -3034,4 +3035,19 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - `lib/memoPhoto.ts` : la photo de remise et les étapes faites sont **gardées sur le téléphone** (IndexedDB, clé `remise:<colis>`, 6 h au plus, lecture et écriture en une transaction) et reviennent si la page se recharge malgré tout ; effacées dès la remise confirmée.
 
 **Vérifié** : navigateur de test avec caméra simulée — photo prise dans la page, puis page rechargée : photo (même taille) et code reviennent ; typage vert. ⚠️ À confirmer sur le téléphone du fondateur (Android : première ouverture = autorisation de la caméra à accepter).
+
+## 112. Console : règlement de chaque mission (2026-12-13, demande du fondateur) — ✅ code et tests ; aucune migration
+
+**Demande** : « le paiement, même par Chap Chap Pay, se fait manuellement : y a-t-il dans la Console le suivi exact pour chaque mission — part du livreur, part du vendeur, part de Hailand, commissions — que je peux voir réglé ou pas ? Pareil pour les espèces. »
+
+**Avant** : ✅ constaté — la fiche colis ne montrait que les totaux (articles, livraison, espèces) ; Argent → Position et À payer montraient des **soldes par personne**, jamais la répartition d'une mission ni si elle est réglée.
+
+**Maintenant** :
+- **Argent → Par mission** (`apps/console/src/app/argent/missions`) : une ligne par colis remis — boutique, livreur, moyen de paiement (Espèces, Chap Chap Pay, Djomy, Orange Money…), ce que le client a payé, puis **vendeur**, **livreur** (« gardé sur les espèces » quand il s'est payé à la remise), **Hailand** (commission + marge de livraison) et **espèces à reverser** par le livreur — chaque part avec son état (Réglé, En partie + reste, À régler) et l'état de la mission. Filtres À régler / Réglées / Toutes, recherche, totaux en tête (espèces à reverser, à verser aux vendeurs, aux livreurs, part de Hailand reçue et attendue). Cartes sur téléphone.
+- **Fiche colis** : bloc « Règlement » avec les mêmes parts.
+- **Calcul** (`packages/commerce/src/reglements.ts`, testé) : les parts viennent du grand livre écrit à la remise ; les règlements sont écrits par personne (versement à une boutique ou un livreur via À payer, espèces reçues d'un livreur via Livreurs → Espèces) et répartis sur ses missions **de la plus ancienne à la plus récente** ; un solde d'ouverture passe avant. Pour les espèces, la part de Hailand est reçue au prorata de ce que le livreur a reversé ; en ligne, dès le paiement.
+- ⚠️ **Limite** : un paiement fait directement (Chap Chap Pay, main propre) **sans l'enregistrer dans la Console** n'est pas connu et reste « à régler ». ✅ Constaté le 2026-12-13 : aucun versement ni aucune remise d'espèces n'est encore enregistré — les 2 missions remises montrent 31 850 GNF d'espèces à reverser et 25 760 GNF à verser à la boutique.
+- Lecture seule (grand livre, colis, paiements lus par l'équipe) ; tout le grand livre est lu à chaque ouverture : 💡 à passer dans une fonction de la base quand le volume grandira.
+
+**Vérifié** : `reglements.test.ts` (espèces non reversées, reversement partiel la plus ancienne d'abord, paiement en ligne, solde d'ouverture) ; aperçu avec les écritures réelles de production (ordinateur et téléphone), et avec un reversement simulé de 15 000 GNF.
 
