@@ -699,6 +699,8 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-13 | §113 : vérification automatique des encaissements Chap Chap Pay — opérations du compte comparées aux paiements HailandX, frais réels enregistrés, écarts dans Console → Argent → Rapprochements. Versements automatiques aux vendeurs et livreurs : impossibles avec la documentation reçue (le « règlement » ne va que vers le compte de Hailand ; l'API PUSH n'y est pas). Aucune migration. |
 | 2026-12-13 | §114 : navigation Flotte plus fluide (plus de recalcul des routes tous les 8 m, ombres coupées en navigation, bâtiments du chantier mis en cache, animations allégées) et **vue immersive** près du sol (inclinaison 76°, zoom +2) par défaut, avec bouton pour revenir à la vue éloignée. Aucune migration. |
 | 2026-12-14 | §115 : HailandShop — 61 produits China Mall (achat pour le compte du client) ajoutés : 35 au prix du rayon + 15 %, 26 sans prix (à 1 GNF, à fixer par le fondateur) ; tous **inactifs** en attendant le déploiement des photos (`apps/hailandx/public/catalogue/hailandshop/`). 4 rayons créés. Écriture en base faite avec l'accord du fondateur ; aucune migration. |
+| 2026-12-14 | §116 : test complet du parcours client (plan §99) exécuté — 4 erreurs corrigées (impasse de paiement au-delà du plafond espèces quand le paiement en ligne n'est pas ouvert, « À payer au livreur » après la remise, livraison hors zone affichée avec un prix et un message caché, page « Commande introuvable » vide) ; gênes et besoins listés pour le fondateur. Aucune migration. |
+| 2026-12-14 | §117 : correctif du chantier de navigation — depuis le §114, les bâtiments des tuiles chargées pendant le trajet n'étaient plus lus (horloge partagée avec le calcul du cercle) : ils restaient à plat dès que le livreur avançait. Horloge séparée, tests ajoutés. Aucune migration. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -2082,7 +2084,7 @@ compliquée ». Même curseur dans Flotte (`apps/flotte/src/components/FlotteMap
 Le bloc « Votre colis est en route » séparé (`CommandeLancee.tsx`) est supprimé : l'animation vit dans le bloc du haut. Plusieurs
 colis : la carte reste dans chaque colis. Aucune donnée ni règle de la base ne change.
 
-## 99. Test complet du parcours client — 💡 plan, ⏳ en attente du feu vert du fondateur (2026-12-03)
+## 99. Test complet du parcours client — ✅ exécuté le 2026-12-14 (résultats §116)
 
 **Demande du fondateur.** Tester tout le parcours d'un client, nouveau ou ancien, du clic sur le lien jusqu'à la remise : tous les
 boutons, toutes les fonctions, tous les choix possibles ; trouver ce qui cloche, corriger, et proposer des améliorations. Se mettre
@@ -3097,3 +3099,36 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - 35 offres ont leur prix (rayon + 15 %) ; 26 sont à **1 GNF** : prix à fixer par le fondateur dans HailandX Vendeur avant de les activer.
 
 **Reste** : après déploiement de la PR, activer les 35 offres prix fixés (`update offers set active = true where price_gnf > 1 and product_id in (select id from catalog_products where slug like 'hs-%')`) ; le fondateur fixe les 26 autres prix.
+
+## 116. Test complet du parcours client : résultats (2026-12-14, feu vert du fondateur) — ✅ corrections ; 💡 propositions
+
+**Méthode (constaté).** HailandX lancé en local, téléphone 360 × 740. La vraie base est lue avec la clé publique ; **aucune écriture** : code SMS, connexion, création d'adresse, commande et annulation interceptés et simulés. Les écrans de suivi (attente vendeur, préparé, en route avec carte, remis, annulé, liste, reçu, annulation, signalement) sont rendus avec des données factices. Non couvert : SMS réels, Orange Money réel, scan du QR à la caméra, réseau faible réel (à faire sur le terrain, test P0).
+
+**Parcours qui marchent bien.** Fiche produit (photos, caractéristiques, points forts, garantie, quartier de la boutique) ; panier ; numéro puis code SMS (mauvais code refusé avec un message clair, renvoi après 30 s, mise en garde « ne donnez jamais ce code ») ; livraison par « Ma position » ou « Un quartier » ; paiement avec récapitulatif et garanties ; animation « Commande lancée » ; suivi en 4 étapes avec code de remise, carte du livreur et heure d'arrivée ; annulation gratuite avant le départ du livreur, frais expliqués après ; reçu imprimable ; avis après la remise.
+
+**Erreurs corrigées.**
+1. **Impasse de paiement** : le paiement en ligne est encore en mode `chapchappay_test` en production (✅ constaté dans `settings.payment_mode`), donc seul « En espèces » est proposé aux clients, plafonné à 1 000 000 GNF pour une première commande. Au-delà (ex. téléphone à 1 290 000 GNF), le bouton « Lancer la commande » restait actif et l'erreur demandait de payer en ligne… « Bientôt disponible ». Désormais : bouton désactivé, explication, « Écrire à Hailand sur WhatsApp » (message prérempli avec le montant) et « Modifier mon panier » (`commande/paiement/page.tsx`).
+2. **« À payer au livreur » après la remise** : affiche « Payé au livreur » quand tous les colis sont remis ou annulés (`commandes/[id]/page.tsx`).
+3. **Hors zone** : la barre du bas affichait quand même un prix de livraison et le message « Livraison indisponible » restait caché sous elle ; désormais « Pas encore de livraison à {commune} » au-dessus du bouton et « — » au lieu du prix (`commande/page.tsx`).
+4. **« Commande introuvable »** : page presque vide ; désormais une explication, « Mes commandes » et « Besoin d'aide ? ».
+
+**Décision du fondateur (bloquant).** Tant que `payment_mode` reste en test, **aucune première commande au-delà de 1 000 000 GNF n'est possible** (beaucoup de produits de HailandShop). Choix : passer Chap Chap Pay en réel (§113, rapprochement prêt), ou relever le plafond des espèces (`settings.especes_premiere_max_gnf`).
+
+**Gênes pour le client (💡 proposées, non codées).**
+- Sur un petit écran (360 × 740), le **prix n'est pas visible sans faire défiler** : il est sous la photo, caché par la barre « Ajouter / Commander ». Proposition : rappeler le prix dans cette barre.
+- **Panier vide** : seul bouton « Mes commandes » ; proposer « Retour à la boutique » (dernière boutique visitée).
+- **Boutique sans avis** : « ★ 0,0 · 0 avis vérifiés » fait peur ; n'afficher que « Nouveau vendeur » tant qu'il n'y a pas d'avis.
+- **Accueil** : un client arrivé sans lien ne voit que le discours aux vendeurs (choix du §49, à revoir quand le catalogue grandit).
+- **Récapitulatif du paiement** : nom du produit coupé (« Realme C… ») et prix sur trois lignes à 360 px.
+
+**Besoins nouveaux (💡 classés par utilité, à valider).** 1. « Commander à nouveau » en un geste après la remise. 2. Être prévenu quand le livreur est tout proche. 3. Partager le suivi avec la personne qui reçoit. 4. Pour l'achat pour le compte du client (§115) : prévenir le client tout de suite si l'article manque au magasin, avec un produit de remplacement proposé.
+
+## 117. Chantier de navigation : bâtiments restés à plat pendant le trajet (2026-12-14, signalé par le fondateur) — ✅ corrigé
+
+**Signalé** : « un souci avec l'extrusion des bâtiments lors de la navigation ».
+
+**Cause (✅ constatée et reproduite par un test)** : au §114, la relecture des bâtiments (quand de nouvelles tuiles arrivent) et le calcul du cercle (toutes les 300 ms) partageaient la même horloge `dernierScan`. La relecture exigeait 500 ms depuis ce moment, que le calcul du cercle remettait à zéro toutes les 300 ms : **elle ne se faisait qu'une fois, au démarrage**. Les bâtiments déjà chargés s'élevaient ; dès que le livreur entrait dans un nouveau quartier, plus aucun bâtiment ne s'élevait. Second défaut : les bâtiments à moins de 550 m recevaient un état inutile toutes les 300 ms.
+
+**Corrigé** (`packages/ui/src/chantier.ts`) : horloge séparée `dernierLu` pour la relecture ; seuls les bâtiments dans le cercle (ou en train de redescendre) reçoivent un état.
+
+**Vérifié** : `chantier.test.ts` (carte factice, temps simulé) — un bâtiment d'une tuile chargée en route s'élève, l'ancien redescend, un bâtiment hors du cercle n'est pas touché ; les deux tests échouaient avant le correctif. ⚠️ À confirmer en navigation réelle par le fondateur après déploiement.

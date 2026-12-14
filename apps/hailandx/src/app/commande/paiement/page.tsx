@@ -10,6 +10,7 @@ import { marquerEtapeNumero, OrderSteps } from '@/components/OrderSteps';
 import { lireLivraison, type Livraison } from '@/lib/livraison';
 import { currentSource } from '@/lib/source';
 import { explainOrderError } from '@/lib/orderError';
+import { SUPPORT_WHATSAPP } from '@/lib/links';
 
 type Pay = 'livraison' | 'orange_money';
 interface Quote { shop_id: string; shop_name: string; distance_km: number; fee_gnf: number }
@@ -73,6 +74,8 @@ function Paiement() {
   const total = Math.max(0, cartSubtotal(lines) - discount) + fee;
   const especesOk = !especes || (especes.autorise && (!especes.max_gnf || total <= especes.max_gnf));
   useEffect(() => { if (!especesOk && pay === 'livraison' && online) setPay('orange_money'); }, [especesOk, pay, online]);
+  // Test §99 : ni espèces (plafond ou refus) ni paiement en ligne ouvert → aucun moyen de payer ; on le dit avant le clic, sans impasse.
+  const aucunMoyen = !especesOk && !online;
 
   async function checkPromo() {
     const code = normalizePromoCode(promo);
@@ -176,6 +179,13 @@ function Paiement() {
                 : 'Après plusieurs colis refusés ou absents à la porte, ou des litiges perdus, le paiement à la livraison n’est plus proposé. Le paiement en ligne reste possible, en toute sécurité.'}
             </p>
           )}
+          {aucunMoyen && (
+            <div className="flex flex-col gap-2.5 rounded-[18px] bg-amber-soft px-4 py-3.5">
+              <p className="text-[15px] font-semibold leading-snug">Le paiement en ligne n’est pas encore ouvert. {especes?.autorise ? 'Retirez un article pour rester sous le plafond, ou écrivez-nous : nous trouvons une solution avec vous.' : 'Écrivez-nous : nous trouvons une solution avec vous.'}</p>
+              {SUPPORT_WHATSAPP && <a href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(`Bonjour Hailand, je voudrais commander pour ${formatGnf(total)} sur HailandX mais je ne peux pas payer.`)}`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center rounded-2xl bg-[#25D366] text-[15px] font-extrabold text-white">Écrire à Hailand sur WhatsApp</a>}
+              <Link href="/panier" className="text-center text-[14px] font-extrabold text-blue-ink">Modifier mon panier</Link>
+            </div>
+          )}
         </section>
 
         {/* 3. Code promo, replié. */}
@@ -227,7 +237,7 @@ function Paiement() {
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md rounded-t-[28px] bg-card px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_30px_rgba(18,20,28,0.08)]">
-        <button type="button" onClick={() => void lancer()} disabled={busy || !quote} className="flex h-[62px] w-full items-center justify-center rounded-[20px] bg-ok text-[19px] font-extrabold text-white disabled:opacity-50">
+        <button type="button" onClick={() => void lancer()} disabled={busy || !quote || aucunMoyen} className="flex h-[62px] w-full items-center justify-center rounded-[20px] bg-ok text-[19px] font-extrabold text-white disabled:opacity-50">
           {busy ? (pay === 'orange_money' ? 'Ouverture du paiement…' : 'Envoi…') : pay === 'orange_money' ? `Payer ${quote ? formatGnf(total) : ''} et commander` : 'Lancer la commande'}
         </button>
       </div>

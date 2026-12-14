@@ -220,9 +220,11 @@ function LivraisonEtape() {
         <div className="flex items-baseline justify-between gap-3 px-1">
           <span className="flex min-w-0 flex-col">
             <span className="text-[15px] font-bold">Livraison</span>
-            {quand && <span className="truncate text-[13px] font-semibold text-muted">{quand}</span>}
+            {/* Hors zone (test §99) : dit ici, au-dessus du bouton, et pas de prix de livraison affiché pour une livraison impossible. */}
+            {horsZone ? <span className="text-[13px] font-bold text-[#8a2a1c]">Pas encore de livraison à {commune}</span>
+              : quand && <span className="truncate text-[13px] font-semibold text-muted">{quand}</span>}
           </span>
-          <span className="shrink-0 text-[18px] font-extrabold">{quote ? formatGnf(fee) : horsZone || (!choisie && !point) ? '—' : '…'}</span>
+          <span className="shrink-0 text-[18px] font-extrabold">{horsZone || (!choisie && !point) ? '—' : quote ? formatGnf(fee) : '…'}</span>
         </div>
         <button type="button" onClick={continuer} disabled={!pret} className="flex h-[60px] w-full items-center justify-center gap-2 rounded-[20px] bg-blue text-[18px] font-extrabold text-white disabled:opacity-40">
           Continuer<Icon name="chevron" size={22} stroke={2.6} />
