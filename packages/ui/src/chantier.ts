@@ -11,7 +11,7 @@ import { CHANTIER } from './designs3d';
  * distance changée à chaque instant) : l'animation reste fluide, même sur un téléphone modeste.
  */
 interface Etat { k: number; c: number; tk: number; tc: number; posee: [number, number]; attente: number }
-interface Moteur { centre: [number, number] | null; etats: Map<string | number, Etat>; centres: Map<string | number, [number, number]>; arret: boolean; dernierScan: number; avant: number; aLire: boolean; ecoute?: () => void }
+interface Moteur { centre: [number, number] | null; etats: Map<string | number, Etat>; centres: Map<string | number, [number, number]>; arret: boolean; dernierScan: number; dernierLu: number; avant: number; aLire: boolean; ecoute?: () => void }
 const moteurs = new WeakMap<CarteMapbox, Moteur>();
 const SOURCE = { source: 'rues', sourceLayer: 'building' } as const;
 const lisse = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -21,7 +21,7 @@ const metres = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - 
 export function centrerChantier(carte: CarteMapbox, centre: [number, number]): void {
   const m = moteurs.get(carte);
   if (m && !m.arret) { m.centre = centre; return; }
-  const neuf: Moteur = { centre, etats: new Map(), centres: new Map(), arret: false, dernierScan: 0, avant: performance.now(), aLire: true };
+  const neuf: Moteur = { centre, etats: new Map(), centres: new Map(), arret: false, dernierScan: 0, dernierLu: 0, avant: performance.now(), aLire: true };
   moteurs.set(carte, neuf);
   // §114 : les bâtiments ne sont relus que lorsque la carte charge de nouvelles tuiles (pas 4 fois par seconde).
   const marquer = (e: { sourceId?: string; tile?: unknown }) => { if (e.sourceId === 'rues' && e.tile) neuf.aLire = true; };
@@ -34,8 +34,10 @@ export function centrerChantier(carte: CarteMapbox, centre: [number, number]): v
       if ((carte as unknown as { _removed?: boolean })._removed || !carte.getSource('rues')) { neuf.arret = true; neuf.ecoute?.(); return; }
       const dt = Math.min(100, ms - neuf.avant); neuf.avant = ms;
       // Nouvelles tuiles : on relit les bâtiments (centre de chacun calculé une seule fois, gardé ensuite).
-      if (neuf.aLire && ms - neuf.dernierScan > 500) {
-        neuf.aLire = false;
+      // Horloge à part (correctif) : partagée avec le calcul du cercle (toutes les 300 ms), elle ne dépassait jamais 500 ms et les
+      // bâtiments des tuiles chargées pendant le trajet n'étaient jamais lus : ils restaient à plat.
+      if (neuf.aLire && ms - neuf.dernierLu > 500) {
+        neuf.aLire = false; neuf.dernierLu = ms;
         for (const f of carte.querySourceFeatures(SOURCE.source, { sourceLayer: SOURCE.sourceLayer })) {
           const id = f.id; if (id === undefined || neuf.centres.has(id)) continue;
           const g = f.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
@@ -48,7 +50,7 @@ export function centrerChantier(carte: CarteMapbox, centre: [number, number]): v
         neuf.dernierScan = ms;
         for (const [id, c] of neuf.centres) {
           const d = metres(c, neuf.centre);
-          if (d > CHANTIER.RAYON + CHANTIER.TRACE + 400 && !neuf.etats.has(id)) continue; // loin et jamais touché : rien à faire
+          if (d > CHANTIER.RAYON + CHANTIER.TRACE + 15 && !neuf.etats.has(id)) continue; // hors du cercle et au repos : rien à faire
           const e = neuf.etats.get(id) ?? { k: 0, c: 0, tk: 0, tc: 0, posee: [-1, -1] as [number, number], attente: 0 };
           const avant = e.tk;
           // Un peu d'hystérésis : un bâtiment au bord du cercle ne clignote pas.

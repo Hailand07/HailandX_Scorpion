@@ -700,6 +700,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-13 | §114 : navigation Flotte plus fluide (plus de recalcul des routes tous les 8 m, ombres coupées en navigation, bâtiments du chantier mis en cache, animations allégées) et **vue immersive** près du sol (inclinaison 76°, zoom +2) par défaut, avec bouton pour revenir à la vue éloignée. Aucune migration. |
 | 2026-12-14 | §115 : HailandShop — 61 produits China Mall (achat pour le compte du client) ajoutés : 35 au prix du rayon + 15 %, 26 sans prix (à 1 GNF, à fixer par le fondateur) ; tous **inactifs** en attendant le déploiement des photos (`apps/hailandx/public/catalogue/hailandshop/`). 4 rayons créés. Écriture en base faite avec l'accord du fondateur ; aucune migration. |
 | 2026-12-14 | §116 : test complet du parcours client (plan §99) exécuté — 4 erreurs corrigées (impasse de paiement au-delà du plafond espèces quand le paiement en ligne n'est pas ouvert, « À payer au livreur » après la remise, livraison hors zone affichée avec un prix et un message caché, page « Commande introuvable » vide) ; gênes et besoins listés pour le fondateur. Aucune migration. |
+| 2026-12-14 | §117 : correctif du chantier de navigation — depuis le §114, les bâtiments des tuiles chargées pendant le trajet n'étaient plus lus (horloge partagée avec le calcul du cercle) : ils restaient à plat dès que le livreur avançait. Horloge séparée, tests ajoutés. Aucune migration. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -3121,3 +3122,13 @@ Sources : fonctions de la base (`parcel_money_after`, `trancher_litige`, `refund
 - **Récapitulatif du paiement** : nom du produit coupé (« Realme C… ») et prix sur trois lignes à 360 px.
 
 **Besoins nouveaux (💡 classés par utilité, à valider).** 1. « Commander à nouveau » en un geste après la remise. 2. Être prévenu quand le livreur est tout proche. 3. Partager le suivi avec la personne qui reçoit. 4. Pour l'achat pour le compte du client (§115) : prévenir le client tout de suite si l'article manque au magasin, avec un produit de remplacement proposé.
+
+## 117. Chantier de navigation : bâtiments restés à plat pendant le trajet (2026-12-14, signalé par le fondateur) — ✅ corrigé
+
+**Signalé** : « un souci avec l'extrusion des bâtiments lors de la navigation ».
+
+**Cause (✅ constatée et reproduite par un test)** : au §114, la relecture des bâtiments (quand de nouvelles tuiles arrivent) et le calcul du cercle (toutes les 300 ms) partageaient la même horloge `dernierScan`. La relecture exigeait 500 ms depuis ce moment, que le calcul du cercle remettait à zéro toutes les 300 ms : **elle ne se faisait qu'une fois, au démarrage**. Les bâtiments déjà chargés s'élevaient ; dès que le livreur entrait dans un nouveau quartier, plus aucun bâtiment ne s'élevait. Second défaut : les bâtiments à moins de 550 m recevaient un état inutile toutes les 300 ms.
+
+**Corrigé** (`packages/ui/src/chantier.ts`) : horloge séparée `dernierLu` pour la relecture ; seuls les bâtiments dans le cercle (ou en train de redescendre) reçoivent un état.
+
+**Vérifié** : `chantier.test.ts` (carte factice, temps simulé) — un bâtiment d'une tuile chargée en route s'élève, l'ancien redescend, un bâtiment hors du cercle n'est pas touché ; les deux tests échouaient avant le correctif. ⚠️ À confirmer en navigation réelle par le fondateur après déploiement.
