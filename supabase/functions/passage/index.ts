@@ -25,8 +25,13 @@ const CORS = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
+// §118 (2026-12-14) — PASSAGE DÉSACTIVÉ pour raison de sécurité : un code dans une adresse partagée ouvrait le compte de
+// l'expéditeur sur n'importe quel téléphone, et remplaçait sans prévenir une session déjà ouverte. La fonction refuse tout.
+const DESACTIVE = true;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (DESACTIVE) return json(410, { erreur: 'desactive' });
   if (req.method !== 'POST') return json(405, { erreur: 'methode' });
 
   let code = '';
