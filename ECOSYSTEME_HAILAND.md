@@ -4,7 +4,7 @@
 > Ce fichier est **identique dans les trois dépôts** (copie, hors la ligne « Fichiers liés »). Quand on le modifie dans l'un, on le recopie dans les deux autres.
 > Fichiers liés : [`HAILANDX.md`](./HAILANDX.md) (dépôt HailandX_Scorpion) · `NAVIGATIONX.md` (dépôt Lynx) · `HAILANDMAP.md` (dépôt HailandMap_EMC) · [`CLAUDE.md`](./CLAUDE.md) (règles de travail).
 >
-> **Révision : 218** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 219** — quand les deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > **Dernière mise à jour :** 2026-10-12 · **État de la base observé :** 2026-10-02 (lecture seule via le connecteur Supabase : tables, politiques RLS, fonctions, triggers, vues, extensions, comptes, stockage, alertes de sécurité)
 
 ---
@@ -452,7 +452,7 @@ Gravité : 🔴 critique · 🟠 important · 🟡 à corriger
 
 ## 14. Reprise de session (à mettre à jour en fin de chaque session)
 
-**Dernière mise à jour de cette section : 2026-12-14 (révision 218).**
+**Dernière mise à jour de cette section : 2026-12-14 (révision 219).**
 
 - **Fait (2026-12-14, `HAILANDX.md` §118) — sécurité des comptes** : le **passage de session entre applications est supprimé** (signalé par le fondateur : un lien de suivi reçu d'un client l'a connecté au compte du client ; un passage Vendeur → panier l'a mis dans un autre compte). Cause : le code `?passage=` d'une adresse valait clé du compte pour qui l'ouvrait en premier, et l'arrivée remplaçait sans prévenir la session ouverte. **Règle de communication désormais : aucune session ne voyage dans une adresse, aucune session n'est remplacée sans action de la personne** ; d'une application à l'autre, numéro + code SMS (même compte partout). Applications corrigées (kit `passage.ts`, Lynx `compteHailand.ts`, tests). **Serveur coupé le 2026-12-14 (accord du fondateur)** : migration `2026-12-14_passage_desactive.sql` **appliquée** (`fn_passage_creer` refuse, `fn_passage_consommer` renvoie toujours vide, codes non utilisés effacés : 0 restant) et fonction `passage` **redéployée** (répond 410) — vérifié ; les anciennes versions en cache ne peuvent plus rien échanger. Aussi le 2026-12-14 : §115 catalogue HailandShop (offres inactives, activation sur « active-les »), §116 test du parcours client (bloquant : `payment_mode = chapchappay_test` empêche une 1re commande > 1 000 000 GNF — décision du fondateur), §117 chantier de navigation corrigé (PR #155).
 
