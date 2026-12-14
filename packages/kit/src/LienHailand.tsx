@@ -4,15 +4,15 @@ import { browserClient } from './supabase';
 import { adresseAvecSession, type AppHailand } from './passage';
 
 /**
- * Lien vers une autre application Hailand : si un compte est connecté, la personne y arrive connectée (code de passage à usage
- * unique, 2 min) ; sinon le lien s'ouvre normalement. Le clic du milieu ou Ctrl+clic ouvrent l'adresse simple.
+ * Lien vers une autre application Hailand : ouvre toujours l'adresse simple. Depuis §118 (sécurité), aucune session ne voyage
+ * dans une adresse : on se connecte dans chaque application avec son numéro et le code SMS (même compte partout).
  */
 export function LienHailand({ app, href, target, rel, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { app: AppHailand; href: string }) {
   async function go(e: MouseEvent<HTMLAnchorElement>) {
     onClick?.(e);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    // Nouvel onglet : il est ouvert tout de suite (sinon le navigateur le bloque), puis dirigé une fois le code obtenu.
+    // Nouvel onglet : il est ouvert tout de suite (sinon le navigateur le bloque).
     const onglet = target === '_blank' ? window.open('about:blank', '_blank') : null;
     let url = href;
     try { url = await adresseAvecSession(browserClient(), app, href); } catch { /* adresse simple */ }

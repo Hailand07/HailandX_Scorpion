@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ACTIVITE_KEY, adresseAvecSession, avecPassage, controlerInactivite, inactiviteDepassee, inactiviteMax, INACTIVITE_CLIENT_MS, INACTIVITE_MAX_MS, lirePassage } from './passage';
+import { ACTIVITE_KEY, adresseAvecSession, avecPassage, controlerInactivite, inactiviteDepassee, inactiviteMax, INACTIVITE_CLIENT_MS, INACTIVITE_MAX_MS, lirePassage, recevoirPassage } from './passage';
 
 const mem = (init: Record<string, string> = {}) => {
   const m = new Map(Object.entries(init));
@@ -40,17 +40,24 @@ describe('30 jours d’inactivité', () => {
   });
 });
 
-describe('lien vers une autre application', () => {
-  it('connecté : code ajouté ; visiteur ou session anonyme : adresse inchangée', async () => {
+describe('lien vers une autre application (§118 : plus de connexion par l’adresse)', () => {
+  it('connecté ou non : adresse inchangée, aucun code créé', async () => {
     const rpc = vi.fn(async () => ({ data: 'CODE', error: null }));
     const co = { auth: { getSession: async () => ({ data: { session: { user: { id: 'u', is_anonymous: false } } } }) }, rpc };
-    expect(await adresseAvecSession(co as never, 'vendeur', 'https://v.example/')).toBe('https://v.example/?passage=CODE');
-    expect(rpc).toHaveBeenCalledWith('fn_passage_creer', { p_cible: 'vendeur' });
-    const anon = { auth: { getSession: async () => ({ data: { session: { user: { id: 'a', is_anonymous: true } } } }) }, rpc };
-    expect(await adresseAvecSession(anon as never, 'vendeur', 'https://v.example/')).toBe('https://v.example/');
-    const vis = { auth: { getSession: async () => ({ data: { session: null } }) }, rpc };
-    expect(await adresseAvecSession(vis as never, 'vendeur', 'https://v.example/')).toBe('https://v.example/');
+    expect(await adresseAvecSession(co as never, 'vendeur', 'https://v.example/')).toBe('https://v.example/');
+    expect(rpc).not.toHaveBeenCalled();
     expect(await adresseAvecSession(null, 'vendeur', 'https://v.example/')).toBe('https://v.example/');
+  });
+  it('arrivée avec un ancien code : retiré de l’adresse, aucune connexion, session en place gardée', async () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', { location: { href: 'https://hx.example/commandes/1?passage=abcdefabcdefabcdefabcdefabcdefab' }, history: { state: null, replaceState } });
+    const fetchSpy = vi.fn(); vi.stubGlobal('fetch', fetchSpy);
+    const signOut = vi.fn(); const verifyOtp = vi.fn();
+    const sb = { auth: { getSession: async () => ({ data: { session: { user: { id: 'moi' } } } }), signOut, verifyOtp } };
+    expect(await recevoirPassage(sb as never, 'hailandx', 'https://f.example/passage', 'k')).toBe('aucun');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/commandes/1');
+    expect(fetchSpy).not.toHaveBeenCalled(); expect(signOut).not.toHaveBeenCalled(); expect(verifyOtp).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });
 
