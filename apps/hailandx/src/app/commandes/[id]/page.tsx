@@ -83,7 +83,15 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   }, [session, load, readConfirmation]);
 
   if (session === null) return <main className="mx-auto max-w-md px-5 pt-6"><Link href={`/connexion?next=/commandes/${id}`} className="font-bold text-blue-ink">Se connecter pour suivre la commande</Link></main>;
-  if (missing) return <main className="mx-auto max-w-md px-5 pt-6"><p className="text-[14px] font-medium text-muted">Commande introuvable.</p><Link href="/commandes" className="font-bold text-blue-ink">Mes commandes</Link></main>;
+  // Commande introuvable (test §99) : dire quoi faire, plutôt qu'une page presque vide.
+  if (missing) return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pt-10">
+      <h1 className="font-display text-[24px] font-semibold tracking-tight">Commande introuvable</h1>
+      <p className="text-[15px] font-semibold leading-relaxed text-muted">Elle a peut-être été passée avec un autre numéro, ou le lien est incomplet. Toutes vos commandes sont dans « Mes commandes ».</p>
+      <Link href="/commandes" className="flex h-[52px] items-center justify-center rounded-2xl bg-ink text-[15px] font-extrabold text-white">Mes commandes</Link>
+      <Link href="/aide" className="text-center text-[14px] font-bold text-blue-ink">Besoin d’aide ?</Link>
+    </main>
+  );
 
   const vivants = parcels.filter((x) => x.status !== 'annule');
   const toutAnnule = parcels.length > 0 && vivants.length === 0;
@@ -130,7 +138,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
           {/* 3. Ce qu'on paie, sur une ligne. */}
           <section aria-label="Montant" className="flex items-center justify-between gap-3 rounded-[26px] bg-ink px-5 py-4 text-white">
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="whitespace-nowrap text-[15px] font-bold">{toutAnnule ? 'Commande annulée' : order.payment_method === 'livraison' ? 'À payer au livreur' : 'Payé'}</span>
+              <span className="whitespace-nowrap text-[15px] font-bold">{toutAnnule ? 'Commande annulée' : order.payment_method === 'livraison' ? (parcels.every((x) => x.status === 'remis' || x.status === 'annule') ? 'Payé au livreur' : 'À payer au livreur') : 'Payé'}</span>
               <span className="text-[13px] font-semibold text-white/60">Livraison comprise{parcels.some((x) => x.discount_gnf > 0) ? ', après réduction' : ''}</span>
             </span>
             <span className={`shrink-0 whitespace-nowrap font-display text-[24px] font-semibold leading-tight text-lime ${toutAnnule ? 'line-through opacity-60' : ''}`}>{formatGnf(order.total_gnf)}</span>
