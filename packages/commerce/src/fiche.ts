@@ -345,7 +345,7 @@ export const FICHES: Record<string, CategoryFiche> = {
 /** Fiche de la catégorie (catégorie inconnue ou absente : « Autres »). */
 export const ficheOf = (categoryId: string | null | undefined): CategoryFiche => FICHES[categoryId ?? ''] ?? FICHES.autres!;
 
-/** Champs obligatoires de la catégorie encore vides (lot G, §74) : la publication attend qu'ils soient remplis. */
+/** Champs principaux de la catégorie encore vides (lot G, §74). Depuis §119 ils ne bloquent plus la publication : `required` veut dire « montré en premier ». */
 export function missingRequired(categoryId: string | null | undefined, attributes: unknown): FicheField[] {
   const v = readAttributes(attributes).values;
   return ficheOf(categoryId).fields.filter((f) => f.required && !(v[f.key] ?? '').trim());

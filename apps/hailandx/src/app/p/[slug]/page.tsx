@@ -2,8 +2,8 @@ import { FraisLivraison } from '@/components/FraisLivraison';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge, PhotoSlot, VerifiedMark } from '@hailandx/ui';
-import { brandOf, discountPercent, ficheLivraison, formatGnf, onVacation, keyFacts, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
+import { PhotoSlot, VerifiedMark } from '@hailandx/ui';
+import { brandOf, discountPercent, ficheLivraison, formatGnf, onVacation, readAttributes, specRows, type DeliveryWindow } from '@hailandx/commerce';
 import { getCatalog, getCatalogFrais } from '@/lib/catalog';
 import { pickOffers } from '@/lib/pickOffer';
 import { HAILANDX_URL, serverClient } from '@hailandx/kit';
@@ -11,7 +11,6 @@ import { BuyBar } from '@/components/BuyBar';
 import { CartButton } from '@/components/CartButton';
 import { SuiviCommande } from '@/components/SuiviCommande';
 import { ProductGallery, ReadMore } from '@/components/ProductGallery';
-import { Rassurance } from '@/components/Rassurance';
 import { BienvenueBandeau } from '@/components/BienvenueBandeau';
 
 /**
@@ -79,13 +78,12 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
   if (!p) notFound();
   const shop = cat.shops.find((x) => x.slug === p.shopSlug)!;
   const others = cat.products.filter((o) => o.shopSlug === shop.slug && o.slug !== p.slug).sort((x, y) => Number(!!y.featured) - Number(!!x.featured)).slice(0, 10);
-  // Fiche détaillée : marque, « En bref », points forts, tableau des caractéristiques (fiche type de la catégorie).
+  // Fiche détaillée : marque (au-dessus du nom), points forts, un seul tableau « Détails » (§119 : « En bref » le répétait).
   const brand = brandOf(p.attributes);
-  const facts = keyFacts(p.categoryId, p.attributes);
-  const specs = specRows(p.categoryId, p.attributes);
+  const specs = specRows(p.categoryId, p.attributes).filter((r) => r.key !== 'marque');
   const points = readAttributes(p.attributes).points;
   const left = (p.variants ?? []).reduce((n, v) => n + Math.max(0, v.stock), 0);
-  const stockText = p.inStock === false ? 'Rupture de stock' : left > 0 && left <= 5 ? `Plus que ${left} en stock` : 'En stock';
+  const stockText = p.inStock === false ? 'Rupture de stock' : left > 0 && left <= 5 ? `En stock · plus que ${left}` : 'En stock';
   const [{ together: pairs, quartier }, win, garantie] = await Promise.all([extras(p.productId, shop.slug), fenetre(), garantieDe(p.productId)]);
   const livraison = ficheLivraison(win);
   // Souvent achetés ensemble : seulement les produits de cette boutique.
@@ -97,7 +95,7 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
   const wa = shop.whatsapp?.replace(/\D/g, '') || null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-card pb-32">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 bg-card pb-44">
       <BienvenueBandeau />
       <header className="flex items-center justify-between gap-3 px-[18px] py-3">
         <Link href={`/b/${shop.slug}`} className="flex min-w-0 items-center gap-2.5">
@@ -114,84 +112,56 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
         <ProductGallery photos={p.photoUrls?.length ? p.photoUrls : p.photoUrl ? [p.photoUrl] : []} color={p.color} label={p.name} />
       </div>
 
-      {/* Nom puis PRIX en grand (§78) : le prix est ce que l'acheteur cherche d'abord, dans une pastille qui se voit tout de suite. */}
-      <div className="flex flex-col gap-2.5 px-[18px]">
+      {/* Ordre de lecture (§119, demande du fondateur) : nom et PRIX, une ligne d'état, livraison et garanties en un bloc,
+          à propos, détails (un seul tableau), mot du vendeur, la boutique, ses autres produits. Une rubrique vide n'apparaît pas. */}
+      <div className="flex flex-col gap-2 px-[18px]">
         {brand && <span className="text-[12.5px] font-extrabold uppercase tracking-[0.06em] text-blue-ink">{brand}</span>}
-        <h1 className="text-[19px] font-bold leading-snug">{p.name}</h1>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span className="rounded-[18px] bg-ink px-4 py-2 font-display text-[30px] font-bold leading-none tracking-tight text-lime">{formatGnf(p.priceGnf)}</span>
-          {remise && <span className="flex flex-col leading-tight"><span className="text-[14px] font-semibold text-muted line-through">{formatGnf(p.compareAtGnf!)}</span><span className="text-[13px] font-extrabold text-ok">−{remise} %</span></span>}
+        <h1 className="text-[21px] font-extrabold leading-snug">{p.name}</h1>
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="font-display text-[30px] font-bold leading-none tracking-tight">{formatGnf(p.priceGnf)}</span>
+          {remise && <><span className="text-[14px] font-semibold text-muted line-through">{formatGnf(p.compareAtGnf!)}</span><span className="text-[13px] font-extrabold text-ok">−{remise} %</span></>}
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <Badge tone={p.inStock === false ? 'ink' : 'ok'}>{stockText}</Badge>
-          <Badge tone="sand">{p.condition === 'occasion' ? 'Occasion' : 'Neuf'}</Badge>
-          <Badge tone="blue">Boutique certifiée</Badge>
-          {rating && <Badge>★ {rating} · avis</Badge>}
-        </div>
+        <p className="text-[14px] font-bold text-muted"><span className={p.inStock === false ? 'text-ink' : 'text-ok'}>{stockText}</span> · {p.condition === 'occasion' ? 'Occasion' : 'Neuf'}</p>
       </div>
 
-      {/* Adresse de la boutique (§78) : le quartier seulement. */}
-      {quartier && (
-        <div className="mx-[18px] flex items-center gap-3 rounded-2xl border border-line-soft px-4 py-3">
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-soft text-blue-ink">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
-          </span>
-          <span className="flex min-w-0 flex-col"><span className="text-[12px] font-bold text-muted">La boutique est à</span><span className="truncate text-[16px] font-extrabold">{quartier}</span></span>
+      {/* Livraison et garanties (§119) : un seul bloc au lieu de quatre cases. */}
+      <section aria-label="Livraison et garanties" className="mx-[18px] flex flex-col divide-y divide-line rounded-[20px] bg-bg px-4">
+        <div className="flex gap-3 py-3.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0 text-ok" aria-hidden="true"><path d="M3 7h11v9H3z M14 10h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></svg>
+          <span className="flex min-w-0 flex-col gap-0.5"><span className="text-[15px] font-extrabold text-ok">{livraison ? livraison.quand : 'Livré à votre porte'}</span><FraisLivraison offerId={p.offerId} /></span>
         </div>
-      )}
-
-      <Rassurance />
-      {garantie && (
-        <p className="mx-[18px] flex items-center gap-2.5 rounded-2xl bg-bg px-4 py-3 text-[14.5px] font-bold">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5" /></svg>
-          {garantieTexte(garantie)}
-        </p>
-      )}
-
-      {/* Livraison (§78) : quand, et combien. Rien d'autre. */}
-      <section aria-label="Livraison" className="mx-[18px] flex flex-col gap-1 rounded-2xl bg-bg px-4 py-3">
-        <span className="text-[16px] font-extrabold text-ok">{livraison ? livraison.quand : 'Livré à votre porte'}</span>
-        <FraisLivraison offerId={p.offerId} />
+        <div className="flex gap-3 py-3.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0 " aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z M9 12l2 2 4-4" /></svg>
+          <span className="flex flex-col gap-0.5"><span className="text-[15px] font-extrabold">Vous vérifiez avant de payer</span><span className="text-[13.5px] font-semibold text-muted">Votre argent est protégé jusqu’à la remise</span></span>
+        </div>
+        {garantie && (
+          <div className="flex gap-3 py-3.5">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0 " aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5" /></svg>
+            <span className="flex flex-col gap-0.5"><span className="text-[15px] font-extrabold">{garantieTitre(garantie)}</span>{garantieSous(garantie) && <span className="text-[13.5px] font-semibold text-muted">{garantieSous(garantie)}</span>}</span>
+          </div>
+        )}
       </section>
 
-      {facts.length > 0 && (
-        <section aria-labelledby="bref" className="flex flex-col gap-2 px-[18px]">
-          <h2 id="bref" className="text-sm font-extrabold">En bref</h2>
-          <div className="grid grid-cols-2 gap-2">
-            {facts.map((f) => (
-              <div key={f.key} className="flex min-w-0 flex-col gap-0.5 rounded-2xl bg-bg px-3.5 py-3">
-                <span className="text-[11.5px] font-bold text-muted">{f.label}</span>
-                <span className="truncate text-[14.5px] font-extrabold">{f.value}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {p.description && (
-        <section aria-labelledby="desc" className="flex flex-col gap-2 px-[18px]">
-          <h2 id="desc" className="text-sm font-extrabold">Description</h2>
-          <ReadMore text={p.description} />
-        </section>
-      )}
-
-      {points.length > 0 && (
-        <section aria-labelledby="pf" className="flex flex-col gap-2 px-[18px]">
-          <h2 id="pf" className="text-sm font-extrabold">Points forts</h2>
-          <ul className="flex flex-col gap-1.5">
-            {points.map((x) => <li key={x} className="flex gap-2.5 text-[14px] font-semibold leading-snug"><span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />{x}</li>)}
-          </ul>
+      {(p.description || points.length > 0) && (
+        <section aria-labelledby="apropos" className="flex flex-col gap-2.5 px-[18px] pt-2">
+          <h2 id="apropos" className="text-[17px] font-extrabold">À propos de ce produit</h2>
+          {p.description && <ReadMore text={p.description} />}
+          {points.length > 0 && (
+            <ul className="flex flex-col gap-1.5">
+              {points.map((x) => <li key={x} className="flex gap-2.5 text-[14.5px] font-semibold leading-snug"><span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />{x}</li>)}
+            </ul>
+          )}
         </section>
       )}
 
       {specs.length > 0 && (
-        <section aria-labelledby="carac" className="flex flex-col gap-2 px-[18px]">
-          <h2 id="carac" className="text-sm font-extrabold">Caractéristiques</h2>
-          <dl className="overflow-hidden rounded-2xl border border-line-soft">
+        <section aria-labelledby="details" className="flex flex-col gap-2.5 px-[18px] pt-2">
+          <h2 id="details" className="text-[17px] font-extrabold">Détails</h2>
+          <dl className="overflow-hidden rounded-[18px] border border-line-soft">
             {specs.map((r, i) => (
-              <div key={r.key} className={`grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3.5 py-2.5 text-[13.5px] ${i % 2 ? 'bg-card' : 'bg-bg'}`}>
+              <div key={r.key} className={`grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3.5 py-3 text-[14px] ${i % 2 ? 'bg-card' : 'bg-bg'}`}>
                 <dt className="font-bold text-muted">{r.label}</dt>
-                <dd className="m-0 whitespace-pre-line font-semibold [overflow-wrap:anywhere]">{r.value}</dd>
+                <dd className="m-0 whitespace-pre-line font-bold [overflow-wrap:anywhere]">{r.value}</dd>
               </div>
             ))}
           </dl>
@@ -199,15 +169,30 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
       )}
 
       {p.offerNote && (
-        <section aria-labelledby="note" className="mx-[18px] flex flex-col gap-1.5 rounded-2xl border border-line-soft px-4 py-3">
-          <h2 id="note" className="text-[13px] font-extrabold">Le mot du vendeur</h2>
-          <p className="whitespace-pre-line text-[14px] font-medium leading-relaxed">{p.offerNote}</p>
+        <section aria-labelledby="note" className="mx-[18px] mt-2 flex flex-col gap-1.5 rounded-[18px] border border-line-soft px-4 py-3.5">
+          <h2 id="note" className="text-[14px] font-extrabold">Le mot du vendeur</h2>
+          <p className="whitespace-pre-line text-[14.5px] font-medium leading-relaxed">{p.offerNote}</p>
         </section>
       )}
 
+      {/* La boutique (§119) : certification, quartier et avis réunis ; la note n'apparaît qu'avec au moins un avis. */}
+      <section aria-label={`La boutique ${shop.name}`} className="mx-[18px] mt-2 flex flex-col gap-3.5 rounded-[20px] border border-line p-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[15px] bg-ink font-display text-[16px] font-bold" style={{ color: shop.color }}>{shop.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={shop.logoUrl} alt="" className="h-full w-full object-cover" /> : shop.initials}</span>
+          <span className="flex min-w-0 flex-col gap-0.5"><span className="flex items-center gap-1.5 truncate text-[16px] font-extrabold">{shop.name}<VerifiedMark size={15} /></span><span className="text-[13px] font-bold text-blue-ink">Boutique certifiée Hailand</span></span>
+        </div>
+        {(quartier || rating) && (
+          <div className="flex flex-wrap gap-x-[18px] gap-y-1 text-[13.5px] font-bold text-muted">
+            {quartier && <span className="flex items-center gap-1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>{quartier}</span>}
+            {rating && <span>★ {rating} · {shop.stats.reviewCount} avis</span>}
+          </div>
+        )}
+        <Link href={`/b/${shop.slug}`} className="flex h-[46px] items-center justify-center rounded-[14px] bg-bg text-[14.5px] font-extrabold">Voir toute la boutique</Link>
+      </section>
+
       {together.length > 0 && (
-        <section aria-label="Souvent achetés ensemble" className="flex flex-col gap-2.5 px-[18px]">
-          <h2 className="text-sm font-extrabold">Souvent achetés ensemble</h2>
+        <section aria-label="Souvent achetés ensemble" className="flex flex-col gap-2.5 px-[18px] pt-2">
+          <h2 className="text-[17px] font-extrabold">Souvent achetés ensemble</h2>
           <div className="flex snap-x gap-2.5 overflow-x-auto [scrollbar-width:none]">
             {together.map((o) => (
               <Link key={o.productId} href={`/p/${o.slug}?b=${o.shopSlug}`} className="flex w-[130px] shrink-0 snap-start flex-col gap-1">
@@ -221,15 +206,12 @@ export default async function ProductLinkPage({ params, searchParams }: Params) 
       )}
 
       {others.length > 0 && (
-        <section aria-label={`Autres produits de ${shop.name}`} className="flex flex-col gap-2.5 px-[18px]">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-extrabold">Autres produits de {shop.name}</h2>
-            <Link href={`/b/${shop.slug}`} className="text-[12.5px] font-extrabold text-blue-ink">Toute la boutique</Link>
-          </div>
+        <section aria-label={`Aussi chez ${shop.name}`} className="flex flex-col gap-2.5 px-[18px] pt-2">
+          <h2 className="text-[17px] font-extrabold">Aussi chez {shop.name}</h2>
           <div className="flex snap-x gap-2.5 overflow-x-auto [scrollbar-width:none]">
             {others.map((o) => (
-              <Link key={o.slug} href={`/p/${o.slug}?b=${o.shopSlug}`} className="flex w-[120px] shrink-0 snap-start flex-col gap-1.5">
-                <PhotoSlot src={o.photoUrl} color={o.color} className="h-[120px] rounded-2xl" label={o.name} />
+              <Link key={o.slug} href={`/p/${o.slug}?b=${o.shopSlug}`} className="flex w-[130px] shrink-0 snap-start flex-col gap-1">
+                <PhotoSlot src={o.photoUrl} color={o.color} className="h-[130px] rounded-2xl" label={o.name} />
                 <span className="line-clamp-2 text-xs font-bold leading-tight">{o.name}</span>
                 <span className="text-[12.5px] font-extrabold">{formatGnf(o.priceGnf)}</span>
               </Link>
@@ -252,6 +234,8 @@ async function garantieDe(productId: string | undefined): Promise<{ heures: numb
   return (data as { heures: number; non_ouvert: boolean }[] | null)?.[0] ?? null;
 }
 
-const garantieTexte = (g: { heures: number; non_ouvert: boolean }) =>
-  g.heures <= 0 ? 'Pas de retour après la vérification à la porte'
-    : `Garantie ${g.heures >= 168 ? `${g.heures / 24} jours` : `${g.heures} h`} après la remise${g.non_ouvert ? ', non ouvert' : ''}`;
+/** Garantie en deux lignes (§119) : le titre, puis la condition. */
+const garantieTitre = (g: { heures: number; non_ouvert: boolean }) =>
+  g.heures <= 0 ? 'Pas de retour après la vérification' : `Retour possible ${g.heures >= 168 ? `${g.heures / 24} jours` : `${g.heures} h`}`;
+const garantieSous = (g: { heures: number; non_ouvert: boolean }) =>
+  g.heures <= 0 ? 'Vérifiez bien le produit à la porte' : `Après la remise${g.non_ouvert ? ', si le produit n’est pas ouvert' : ''}`;
