@@ -3,7 +3,7 @@ import { ActionBar, Btn, ErreurLecture } from '@/components/ui';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { cleanAttributes, FICHE_LIMITS, ficheCompleteness, ficheOf, missingRequired, readAttributes, slugify, type FicheField } from '@hailandx/commerce';
+import { cleanAttributes, FICHE_LIMITS, ficheCompleteness, ficheOf, readAttributes, slugify, type FicheField } from '@hailandx/commerce';
 import { BackHeader, browserClient, CameraDirecte, errText, etatDe, Icon, mediaUrl, Notice, Screen, shrinkImage, Switch, uploadPhoto } from '@hailandx/kit';
 import type { MyShop } from '@/lib/useMyShop';
 import { ShareSheet } from './ShareSheet';
@@ -149,8 +149,8 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
   const fiche = ficheOf(linked ? linked.category_id : cat);
   const attrs = cleanAttributes(linked ? linked.category_id : cat, { values, points });
   const shared = linked ?? (editing && !ownFiche ? existing?.catalog_products ?? null : null);
-  // Lot G (§74) : champs obligatoires de la catégorie, sous le prix. Seulement sur une fiche que ce vendeur rédige.
-  const manquants = shared ? [] : missingRequired(linked ? linked.category_id : cat, attrs);
+  // Champs principaux de la catégorie, montrés juste après elle — FACULTATIFS depuis §119 (décision du fondateur) :
+  // ils aident le client, ils ne bloquent jamais la publication. Seulement sur une fiche que ce vendeur rédige.
   const essentiels = shared ? [] : fiche.fields.filter((f) => f.required);
 
   async function save() {
@@ -164,11 +164,6 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
       if (!editing && kept.length + pics.length === 0 && typeof window !== 'undefined' && Number.isFinite(priceN) && priceN >= 500 && !window.confirm('Publier sans photo ? Un produit sans photo se vend très mal. Touchez « Annuler » pour en ajouter une.')) return;
       if (!Number.isFinite(priceN) || priceN < 500) throw new Error('Indiquez un prix en GNF (500 au minimum).');
       if (compareN && compareN <= priceN) throw new Error('Le prix barré doit être plus élevé que le prix de vente (ou laissez-le vide).');
-      // Nouveau produit : les champs obligatoires de la catégorie d'abord. Modification : simple rappel (un prix doit toujours pouvoir changer).
-      if (!editing && manquants.length) {
-        document.getElementById('essentiels')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        throw new Error(`Complétez d’abord : ${manquants.map((f) => f.label.toLowerCase()).join(', ')}. Les acheteurs en ont besoin pour commander.`);
-      }
       if (rows.some((r) => !r.label)) throw new Error('Donnez un nom à chaque variante (ex. M · Bleu).');
       if (new Set(rows.map((r) => r.label.toLowerCase())).size !== rows.length) throw new Error('Deux variantes portent le même nom.');
       if (desc.length > FICHE_LIMITS.description) throw new Error(`Description trop longue (${FICHE_LIMITS.description} caractères au plus).`);
@@ -300,7 +295,7 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
         </label>
       </section>
 
-      {/* Lot G (§74) : la catégorie choisit le formulaire ; ses champs obligatoires viennent juste après. */}
+      {/* Lot G (§74) : la catégorie choisit le formulaire ; ses champs principaux (facultatifs, §119) viennent juste après. */}
       {!editing && !linked && (
         <section className="flex flex-col gap-2.5 rounded-[20px] border border-line-soft bg-card p-3.5">
           <h2 className="text-[14px] font-extrabold">Catégorie</h2>
@@ -309,14 +304,13 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
         </section>
       )}
       {essentiels.length > 0 && (
-        <section id="essentiels" aria-labelledby="essentiels-titre" className={`flex flex-col gap-3 rounded-[20px] border bg-card p-3.5 ${manquants.length ? 'border-[#e8c36a]' : 'border-line-soft'}`}>
+        <section id="essentiels" aria-labelledby="essentiels-titre" className="flex flex-col gap-3 rounded-[20px] border border-line-soft bg-card p-3.5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 id="essentiels-titre" className="text-[14px] font-extrabold">L’essentiel pour l’acheteur</h2>
-            <span className={`text-[12px] font-extrabold ${manquants.length ? 'text-[#7a5500]' : 'text-ok'}`}>{manquants.length ? `${essentiels.length - manquants.length} / ${essentiels.length}` : 'Complet'}</span>
+            <h2 id="essentiels-titre" className="text-[14px] font-extrabold">Aidez le client à choisir</h2>
+            <span className="text-[12px] font-extrabold text-muted">Facultatif</span>
           </div>
-          <p className="-mt-1 text-[12px] font-semibold leading-relaxed text-muted">{fiche.hint}</p>
+          <p className="-mt-1 text-[12px] font-semibold leading-relaxed text-muted">{fiche.hint} Ce qui est rempli s’affiche sur la fiche ; ce qui reste vide n’apparaît pas.</p>
           {essentiels.map((f) => <FieldInput key={f.key} f={f} value={values[f.key] ?? ''} onChange={(v) => setValues((x) => ({ ...x, [f.key]: v }))} />)}
-          {editing && manquants.length > 0 && <p className="rounded-[12px] bg-amber-soft px-3 py-2 text-[12.5px] font-bold text-[#6b5317]">À compléter : {manquants.map((f) => f.label.toLowerCase()).join(', ')}. Les acheteurs le demandent avant de commander.</p>}
         </section>
       )}
 
@@ -336,7 +330,7 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
         <button type="button" onClick={() => { setVariants((vs) => [...vs, { key: nextKey, id: '', label: '', stock: 1 }]); setNextKey((k) => k + 1); }} className="h-11 rounded-xl border border-dashed border-line text-[13px] font-extrabold">+ Ajouter une variante</button>
       </section>
 
-      {/* Tout le reste est facultatif : le produit se publie avec des photos, un nom, un prix, un stock et l'essentiel de sa catégorie (§51, §74). */}
+      {/* Tout le reste est facultatif : le produit se publie avec un nom, un prix et un stock ; la photo est vivement conseillée (§51, §119). */}
       <details open={editing} className="group flex flex-col rounded-[20px] border border-line-soft bg-card">
         <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 px-3.5">
           <span className="flex flex-col"><span className="text-[15px] font-extrabold">Plus de détails</span><span className="text-[12px] font-semibold text-muted">Facultatif · fiche complète à {completeness} %</span></span>
@@ -415,7 +409,7 @@ export function ProductEditor({ shop, uid, offerId, copyFrom }: { shop: MyShop; 
         </section>
       )}
 
-      <ActionBar><Btn disabled={busy} onClick={save}>{busy ? 'Enregistrement…' : editing ? 'Enregistrer' : manquants.length ? `Publier · ${manquants.length} champ${manquants.length > 1 ? 's' : ''} à remplir` : 'Publier le produit'}</Btn></ActionBar>
+      <ActionBar><Btn disabled={busy} onClick={save}>{busy ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Publier le produit'}</Btn></ActionBar>
     </Screen>
   );
 }
@@ -438,7 +432,7 @@ function FieldInput({ f, value, onChange }: { f: FicheField; value: string; onCh
   const id = `fiche-${f.key}`;
   const box = 'h-11 min-w-0 flex-1 rounded-xl bg-bg px-3 text-[15px] font-semibold outline-none focus:ring-2 focus:ring-blue';
   return (
-    <label htmlFor={id} className="flex flex-col gap-1.5 text-[13px] font-extrabold"><span>{f.label}{f.required && <span className="font-semibold text-muted"> · obligatoire</span>}</span>
+    <label htmlFor={id} className="flex flex-col gap-1.5 text-[13px] font-extrabold"><span>{f.label}</span>
       {f.kind === 'long' ? (
         <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={2} maxLength={FICHE_LIMITS.longValue} placeholder={f.placeholder} className="rounded-xl bg-bg px-3 py-2.5 text-[15px] font-medium leading-relaxed outline-none focus:ring-2 focus:ring-blue" />
       ) : f.kind === 'oui_non' ? (

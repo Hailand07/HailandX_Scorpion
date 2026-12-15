@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { formatGnPhone, normalizeGnPhone } from '@hailandx/commerce';
 import { APP_COURANTE, browserClient } from './supabase';
@@ -51,7 +51,7 @@ export function Sourire({ className = 'h-[44px] w-[64px]' }: { className?: strin
   );
 }
 
-export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sousTitre, texteNom }: {
+export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sousTitre, texteNom, entete, pied }: {
   cadre?: 'page' | 'panier' | 'etape';
   /** Appelé une fois connecté et nommé (page : aller à la suite). */
   onConnecte?: () => void;
@@ -60,6 +60,10 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
   sousTitre?: string;
   /** Phrase sous « Bienvenue » pour un nouveau compte. */
   texteNom?: string;
+  /** Bandeau d'accueil de l'étape « numéro » (§119, Vendeur) : remplace le sourire et le grand titre ; le bouton suit alors le champ. */
+  entete?: ReactNode;
+  /** Sous le bouton de l'étape « numéro », en bas de page (aide). */
+  pied?: ReactNode;
 }) {
   const k = COULEURS[tone];
   const [prenomFondateur, setPrenomFondateur] = useState('');
@@ -170,15 +174,15 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
 
   return (
     <div className={plein ? 'flex flex-1 flex-col' : 'flex flex-col rounded-[26px] bg-card p-5 outline outline-1 -outline-offset-1 outline-line-soft'}>
-      <div className={`flex items-center ${page ? 'h-11' : ''}`}>{page && (etape === 'code' || etape === 'fondateur') && retour('numero')}</div>
+      {entete && etape === 'numero' ? entete : <div className={`flex items-center ${page ? 'h-11' : ''}`}>{page && (etape === 'code' || etape === 'fondateur') && retour('numero')}</div>}
 
       {etape === 'numero' && (
         <form onSubmit={envoyer} className="flex flex-1 flex-col gap-6">
-          <div className={`flex flex-col gap-3 ${page ? 'pt-6' : ''}`}>
+          {entete ? <h2 className={`-mb-3 pt-6 text-[15px] font-extrabold ${k.texte}`}>Votre numéro</h2> : <div className={`flex flex-col gap-3 ${page ? 'pt-6' : ''}`}>
             {!etapeCmd && <Sourire className={page ? `h-[44px] w-[64px] ${k.texte}` : `h-[30px] w-[44px] ${k.texte}`} />}
             {!etapeCmd && <h1 className={titre}>Votre numéro</h1>}
             <p className={`text-[16px] font-semibold leading-snug ${k.doux}`}>{sousTitre ?? (page ? 'Nous vous envoyons un code par SMS. Pas de mot de passe.' : etapeCmd ? 'Pour suivre votre colis et recevoir votre code de remise. Nous vous envoyons un code par SMS, sans mot de passe.' : 'Pour suivre votre colis et recevoir le code de remise. Un code par SMS, pas de mot de passe.')}</p>
-          </div>
+          </div>}
           {echec && <p role="status" className="rounded-[18px] bg-blue-soft px-4 py-3 text-[14px] font-semibold text-blue-ink">Le passage depuis l’autre application a expiré. Entrez votre numéro : c’est le même compte.</p>}
           <label className={`flex h-[68px] items-center gap-3 rounded-[22px] ${k.carte} px-5 outline outline-2 -outline-offset-2 ${k.fort}`}>
             <span className={`flex shrink-0 items-center gap-2 border-r ${k.separ} pr-3 text-[18px] font-bold ${k.doux}`}><span aria-hidden="true">🇬🇳</span>+224</span>
@@ -187,10 +191,23 @@ export function ConnexionCode({ cadre = 'page', onConnecte, tone = 'clair', sous
               placeholder="6xx xx xx xx" style={{ outline: "none" }} className={`h-full min-w-0 flex-1 bg-transparent font-display text-[24px] font-semibold tracking-[0.02em] outline-none ${k.vide}`} />
           </label>
           {alerte}
-          <div className={`flex flex-col gap-3 ${plein ? 'mt-auto' : ''}`}>
-            <button type="submit" disabled={occupe || normalizeGnPhone(tel) === null} className={bouton}>{occupe ? 'Envoi du code…' : 'Recevoir mon code'}</button>
-            {page && <p className={`text-center text-[12.5px] font-medium ${k.doux}`}>En continuant, vous acceptez les conditions d’utilisation de Hailand.</p>}
-          </div>
+          {entete ? (
+            <>
+              <div className="-mt-2 flex flex-col gap-3">
+                <button type="submit" disabled={occupe || normalizeGnPhone(tel) === null} className={bouton}>{occupe ? 'Envoi du code…' : 'Recevoir mon code'}</button>
+                {sousTitre && <p className={`text-[14px] font-semibold leading-relaxed ${k.doux}`}>{sousTitre}</p>}
+              </div>
+              <div className="mt-auto flex flex-col gap-3">
+                {pied}
+                <p className={`text-center text-[12.5px] font-medium ${k.doux}`}>En continuant, vous acceptez les conditions d’utilisation de Hailand.</p>
+              </div>
+            </>
+          ) : (
+            <div className={`flex flex-col gap-3 ${plein ? 'mt-auto' : ''}`}>
+              <button type="submit" disabled={occupe || normalizeGnPhone(tel) === null} className={bouton}>{occupe ? 'Envoi du code…' : 'Recevoir mon code'}</button>
+              {page && <p className={`text-center text-[12.5px] font-medium ${k.doux}`}>En continuant, vous acceptez les conditions d’utilisation de Hailand.</p>}
+            </div>
+          )}
         </form>
       )}
 

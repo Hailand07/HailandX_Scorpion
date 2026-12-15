@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { formatGnf } from '@hailandx/commerce';
 import { addToCart, cartShop, useCart, type CartLine } from '@/lib/cart';
 
 type Line = Omit<CartLine, 'qty'>;
@@ -33,7 +34,15 @@ export function BuyBar({ line, available, variants = [], closedLabel, whatsapp }
           </div>
         </div>
       )}
-      {choosable && (
+      {/* Rappel du prix (§119) : il reste sous les yeux pendant que l'on choisit. */}
+      {chosen && (
+        <div className="flex w-full items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate text-[13px] font-bold text-muted">{choosable && current ? current.label : chosen.name}</span>
+          <span className="shrink-0 font-display text-[18px] font-bold">{formatGnf(chosen.priceGnf)}</span>
+        </div>
+      )}
+      {/* Une seule variante : rien à choisir, son nom est déjà rappelé au-dessus (§119). */}
+      {choosable && variants.length > 1 && (
         <div role="radiogroup" aria-label="Variante" className="flex w-full gap-2 overflow-x-auto pb-0.5">
           {variants.map((v) => (
             <button key={v.id} type="button" role="radio" aria-checked={current?.id === v.id} disabled={v.stock <= 0} onClick={() => setPicked(v.id)}
