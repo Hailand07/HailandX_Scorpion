@@ -1,20 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { browserClient, useSession } from '@hailandx/kit';
+import { browserClient, useSession, type AdresseDetail } from '@hailandx/kit';
 
 /**
  * Adresses du compte pour « Livraison » et « Mes adresses » (§89) : `fn_mes_adresses` (§85 : quartier, commune, Hailand Code,
  * niveau, position, photo de façade du relevé approuvé, contour du bâtiment §107) + lien temporaire vers la façade (stockage privé `hx-preuves`).
  * L'« adresse de livraison actuelle » est retenue sur le téléphone (`hx.adresse-livraison`) : toujours montrée en premier.
  */
-export interface AdresseVue {
-  id: string; quartier: string | null; commune: string | null; hailand_code: string | null; level: number | null;
-  lat: number; lng: number; facade_photo: string | null; facade: string | null;
-  /** §120 : qui a pris la façade (livreur ou client), son état (en vérification ou vérifiée) et sa date. */
-  facade_source?: 'livreur' | 'client' | null; facade_statut?: 'verification' | 'verifiee' | null; facade_date?: string | null;
-  /** §107 : contour du bâtiment (avec son nombre d'étages), pour la vue « Bâtiment 3D » ; absent au niveau 1. */
-  contour?: { type: string; coordinates?: unknown; niveaux?: number } | null;
-}
+/** Adresse du client : la même forme que l'adresse détaillée du kit (§120, §122). */
+export type AdresseVue = AdresseDetail;
 
 const ACTUELLE = 'hx.adresse-livraison';
 /** Événement qui fait relire les adresses (après l'envoi d'une photo de façade ou un signalement, §120). */

@@ -24,6 +24,7 @@ import { estReseau, TEXTES } from '@/lib/erreurs';
 import { FLOAT_BTN, MAP_AREA, SHEET, SheetHead, StopBadge, WARN, useWide } from '@/components/Frame';
 import { aUneFiche, FicheLieu, type LieuVerifie } from '@/components/FicheLieu';
 import { ReleveLieu } from '@/components/ReleveLieu';
+import { FacadeBoutique } from '@/components/FacadeBoutique';
 
 interface Stop {
   name?: string; phone: string | null; lat: number; lng: number; quartier: string | null; commune: string | null; code: string | null; level: number;
@@ -72,6 +73,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
   /** Vue d'ensemble du trajet restant pendant le guidage (bouton à droite) ; « Recentrer » revient au suivi. */
   const [survol, setSurvol] = useState(false);
   const [scan, setScan] = useState(false);
+  const [tourFacade, setTourFacade] = useState(0);
   const [code, setCode] = useState('');
   const [shot, setShot] = useState<File | null>(null);
   // §91 : le client vérifie le produit devant le livreur avant de donner son code (le code vaut accord sur l'état visible).
@@ -509,6 +511,8 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
             <StopCard letter="D" title="Dépôt" stop={info.dropoff} heading={place(info.dropoff)} leg={overview ? overview.legs[overview.legs.length - 1] ?? null : null} callLabel="Appeler l’acheteur" showPlace={false} />
             {/* §108 : fiche de l'emplacement (vue du ciel, façade, 3D, repère, étage et porte), pour retrouver la porte sans appeler. */}
             {leg === 'dropoff' && !isAppel(info.dropoff) && aUneFiche(info.dropoff) && <FicheLieu sb={sb} stop={info.dropoff} colis={id} />}
+            {/* §122 : au retrait, la fiche de la boutique (façade, vue du ciel, 3D). */}
+            {leg === 'pickup' && <FicheLieu sb={sb} stop={info.pickup} colis={id} retrait tour={tourFacade} />}
             {isAppel(info.dropoff) && (
               <div className="flex flex-col gap-2 rounded-[18px] border border-lime/40 bg-lime/10 p-3.5">
                 <span className="text-[14px] font-extrabold text-lime">Première livraison à cette adresse</span>
@@ -612,7 +616,10 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                   <span className="flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-lime text-lime">{Ico.qr(34)}</span>
                   <span className="text-[13.5px] font-bold leading-relaxed">{details(info.pickup) ? `Repère : ${details(info.pickup)}. ` : ''}Le vendeur vous montre le QR de l’étiquette : scannez-le, c’est la preuve du retrait.</span>
                 </div>
+                <FicheLieu sb={sb} stop={info.pickup} colis={id} retrait tour={tourFacade} />
                 <button type="button" disabled={busy} onClick={() => setScan(true)} className={cta}>{Ico.qr(20)}Scanner le QR du colis</button>
+                {/* §122 : le livreur, agent Hailand, photographie la façade de la boutique. */}
+                {sb && session && <FacadeBoutique sb={sb} courierId={session.user.id} parcelId={id} photoEntree={!!info.pickup.photo} onFini={() => setTourFacade((t) => t + 1)} />}
                 {pickupTel && <a href={pickupTel} className={ghost}>{Ico.phone(18)}Appeler la boutique</a>}
                 <p className="text-center text-[12.5px] font-semibold text-night-muted">Colis pas encore prêt ? Appelez la boutique et attendez quelques minutes. Ensuite, la carte vous guide vers le client{info.dropoff.quartier ? ` à ${info.dropoff.quartier}` : ''}.</p>
               </>

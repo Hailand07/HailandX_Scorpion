@@ -22,7 +22,9 @@ export const aUneFiche = (s: StopLieu) => Boolean(s.lieu || s.outline || s.photo
  * approuvé, ou photo de l'entrée donnée par le client), bâtiment 3D — puis le repère, la couleur du portail, le bâtiment et l'étage
  * et la porte du client.
  */
-export function FicheLieu({ sb, stop, ouverte = true, colis }: { sb: SupabaseClient | null; stop: StopLieu; ouverte?: boolean; colis?: string }) {
+export function FicheLieu({ sb, stop, ouverte = true, colis, retrait = false, tour = 0 }: { sb: SupabaseClient | null; stop: StopLieu; ouverte?: boolean; colis?: string;
+  /** §122 : fiche de la boutique au retrait (façade du vendeur ou d'un livreur, sinon la photo de l'entrée du repérage). */ retrait?: boolean;
+  /** Change après une nouvelle photo : la fiche se relit. */ tour?: number }) {
   const [facade, setFacade] = useState<string | null>(null);
   const [duClient, setDuClient] = useState(false);
   const [vue, setVue] = useState(0);
@@ -30,6 +32,15 @@ export function FicheLieu({ sb, stop, ouverte = true, colis }: { sb: SupabaseCli
   useEffect(() => {
     let annule = false;
     setDuClient(false);
+    if (retrait && sb && colis) {
+      void sb.rpc('fn_facade_boutique_mission', { p_parcel: colis }).then(async ({ data }) => {
+        if (annule) return;
+        if (typeof data !== 'string' || !data) return setFacade(mediaUrl(stop.photo ?? null));
+        const r = await sb.storage.from('hx-preuves').createSignedUrl(data, 3600);
+        if (!annule) { setFacade(r.data?.signedUrl ?? mediaUrl(stop.photo ?? null)); setDuClient(!!r.data?.signedUrl); }
+      });
+      return () => { annule = true; };
+    }
     if (chemin && sb) void sb.storage.from('hx-preuves').createSignedUrl(chemin, 3600).then((r) => { if (!annule) setFacade(r.data?.signedUrl ?? null); });
     else if (stop.photo) setFacade(mediaUrl(stop.photo));
     // §120 : sans relevé approuvé, la photo de façade que le client a prise lui-même (lisible pendant la mission seulement).
@@ -40,13 +51,13 @@ export function FicheLieu({ sb, stop, ouverte = true, colis }: { sb: SupabaseCli
     });
     else setFacade(null);
     return () => { annule = true; };
-  }, [sb, chemin, stop.photo, colis]);
+  }, [sb, chemin, stop.photo, colis, retrait, tour]);
 
   const ciel = TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/pin-l+c8f25a(${stop.lng},${stop.lat})/${stop.lng},${stop.lat},18.3,0/640x400@2x?access_token=${TOKEN}&attribution=false&logo=false` : null;
   const niv = Math.max(1, Math.round(Number(stop.outline?.niveaux) || 1));
   const vues: { nom: string; court: string; src?: string | null; vue3d?: true }[] = [
     ...(ciel ? [{ nom: 'Vue du ciel', court: 'Ciel', src: ciel }] : []),
-    ...(facade ? [{ nom: chemin ? 'Façade · photo du relevé' : duClient ? 'Façade · photo du client' : 'Entrée · photo du client', court: 'Façade', src: facade }] : []),
+    ...(facade ? [{ nom: retrait ? (duClient ? 'Façade de la boutique' : 'Entrée · photo du repérage') : chemin ? 'Façade · photo du relevé' : duClient ? 'Façade · photo du client' : 'Entrée · photo du client', court: 'Façade', src: facade }] : []),
     ...(stop.outline && aUnBatiment3d(stop.outline, TOKEN) ? [{ nom: `Bâtiment 3D · ${niv} niveau${niv > 1 ? 'x' : ''}`, court: '3D', vue3d: true as const }] : []),
   ];
   const fiche = lireFiche(stop.lieu?.fiche);

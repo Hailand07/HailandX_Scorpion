@@ -77,6 +77,6 @@ describe('photo de la façade par le client (§120)', () => {
     expect(await as(db, U.acheteur, () => refused(db.query('select fn_facade_client_signaler($1, $2)', [decl, 'x/y/z.jpg'])))).toMatch(/introuvable/);
     await as(db, U.acheteur, () => db.query('select fn_facade_client_signaler($1, $2)', [decl, ph]));
     expect(await mes()).toMatchObject({ facade_photo: chemin(decl, '2.jpg'), facade_source: 'client' });
-    expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title = 'Façade signalée par un client'`, [U.admin])).n).toBe(1);
+    expect((await one<{ n: number }>(`select count(*)::int n from notifications where user_id = $1 and title = 'Façade signalée'`, [U.admin])).n).toBe(1);
   });
 });

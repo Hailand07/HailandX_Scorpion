@@ -31,3 +31,5 @@ export * from './lecture';
 export * from './cheminPorte';
 export * from './suiviLivreur';
 export * from './lieu';
+export * from './AdresseCarte';
+export * from './NiveauAdresse';
