@@ -2,6 +2,7 @@
 -- Le vendeur voit son adresse en détail (vue du ciel, façade, bâtiment 3D, niveau) et peut ajouter la photo de la façade ;
 -- le livreur, agissant pour Hailand, photographie la façade de la boutique au retrait ; le livreur suivant la voit à son tour.
 -- Les photos vont dans `facades_client` (§120), rattachées à l'adresse de la boutique ; aucune table nouvelle, aucune donnée modifiée.
+-- APPLIQUÉE EN PRODUCTION le 2026-12-16 (accord du fondateur) ; vérifiée.
 begin;
 
 -- Façade la plus récente d'une adresse de boutique : photo (vendeur ou livreur) non rejetée ni signalée.
