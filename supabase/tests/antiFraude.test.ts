@@ -124,37 +124,42 @@ describe('historique du client et paiement à la livraison', () => {
     expect(await as(db, U.acheteur, () => refused(db.query('select fn_console_client($1)', [U.acheteur])))).toMatch(/équipe/);
     expect(await as(db, U.admin, () => one<{ h: { id: string } }>("select fn_console_client(null, '+224 620 00 00 01') h"))).toMatchObject({ h: { id: U.acheteur } });
   });
-  it('nouveau client : espèces plafonnées à 1 000 000 GNF ; au-delà, refusé par la base', async () => {
+  it('nouveau client : espèces permises quel que soit le montant (§121, plus de plafond)', async () => {
     const neuf = U.acheteur2;
     const d2 = await decl(neuf, BUYER);
     const e = await as(db, neuf, async () => (await one<{ e: Record<string, unknown> }>('select fn_especes_etat() e')).e);
-    expect(e).toEqual({ autorise: true, raison: 'nouveau', max_gnf: 1000000 });
-    expect(await as(db, neuf, () => refused(db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 3 }]), d2, '+224 620 00 00 02', 'livraison'])))).toMatch(/ESPECES_PLAFOND/);
+    expect(e).toEqual({ autorise: true, raison: 'nouveau', max_gnf: null });
+    await as(db, neuf, () => db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 3 }]), d2, '+224 620 00 00 02', 'livraison']));
     await as(db, neuf, () => db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 2 }]), d2, '+224 620 00 00 02', 'livraison']));
   });
-  it('2 litiges tranchés contre lui en 90 jours : espèces coupées automatiquement', async () => {
+  it('2 litiges tranchés contre lui en 90 jours : signalé « à surveiller », espèces toujours permises (§121)', async () => {
     const p4 = await order(); await deliver(p4.id);
     const d4 = await litige(p4.id);
     await as(db, U.admin, () => db.query("select fn_resolve_dispute($1, 'vendeur')", [d4]));
-    expect(await especes()).toEqual({ autorise: false, raison: 'litiges', max_gnf: null });
-    expect(await as(db, U.acheteur, () => refused(db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 1 }]), buyerDecl, '+224 620 00 00 00', 'livraison'])))).toMatch(/ESPECES_INDISPONIBLE/);
+    expect(await especes()).toEqual({ autorise: true, raison: 'litiges', max_gnf: null });
+    expect((await histo()).a_surveiller).toBe(true);
+    await as(db, U.acheteur, () => db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 1 }]), buyerDecl, '+224 620 00 00 00', 'livraison']));
   });
-  it('l’équipe rétablit à la main (journal), puis remet la règle automatique', async () => {
+  it('l’équipe coupe ou rétablit à la main (journal) ; la coupure manuelle reste la seule possible', async () => {
     expect(await as(db, U.vendeur, () => refused(db.query("select fn_console_especes($1, 'autorise')", [U.acheteur])))).toMatch(/équipe/);
     await as(db, U.admin, () => db.query("select fn_console_especes($1, 'autorise', 'Client connu de l’équipe')", [U.acheteur]));
     expect(await especes()).toEqual({ autorise: true, raison: 'equipe', max_gnf: null });
     await order();
     expect(await one("select count(*)::int n from console_journal where action = 'paiement_livraison'")).toEqual({ n: 1 });
     await as(db, U.admin, () => db.query("select fn_console_especes($1, 'auto')", [U.acheteur]));
-    expect((await especes()).autorise).toBe(false);
+    expect((await especes()).autorise).toBe(true);
+    await as(db, U.admin, () => db.query("select fn_console_especes($1, 'coupe', 'Refus répétés à la porte')", [U.acheteur]));
+    expect(await especes()).toEqual({ autorise: false, raison: 'equipe', max_gnf: null });
+    expect(await as(db, U.acheteur, () => refused(db.query('select fn_place_order($1::jsonb, $2, $3, $4)', [JSON.stringify([{ offer_id: offer, variant_id: variant, qty: 1 }]), buyerDecl, '+224 620 00 00 00', 'livraison'])))).toMatch(/ESPECES_INDISPONIBLE/);
+    await as(db, U.admin, () => db.query("select fn_console_especes($1, 'auto')", [U.acheteur]));
   });
-  it('2 colis refusés ou absents en 90 jours coupent aussi les espèces', async () => {
+  it('2 colis refusés ou absents en 90 jours : signalés, sans couper les espèces (§121)', async () => {
     await db.exec(`update clients_especes set regle = 'autorise' where false`);
     const h = await histo();
     expect(h.incidents).toBe(0);
     await db.exec(`update parcels set incident_kind = 'absent', incident_at = now() where id in (select p.id from parcels p join orders o on o.id = p.order_id where o.buyer_id = '${U.acheteur2}' limit 1)`);
     await db.exec(`insert into parcels (order_id, shop_id, subtotal_gnf, delivery_fee_gnf, status, incident_kind, incident_at) select order_id, shop_id, 1, 1, 'annule', 'refuse', now() from parcels p where p.order_id in (select id from orders where buyer_id = '${U.acheteur2}') limit 1`);
     const e = await as(db, U.acheteur2, async () => (await one<{ e: Record<string, unknown> }>('select fn_especes_etat() e')).e);
-    expect(e).toEqual({ autorise: false, raison: 'incidents', max_gnf: null });
+    expect(e).toEqual({ autorise: true, raison: 'incidents', max_gnf: null });
   });
 });
