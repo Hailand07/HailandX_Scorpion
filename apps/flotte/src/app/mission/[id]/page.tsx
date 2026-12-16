@@ -508,7 +508,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
             {info.status === 'accepte' && <StopCard letter="R" title="Retrait" stop={info.pickup} heading={info.pickup.name ?? 'Boutique'} leg={overview && hasMe ? overview.legs[0] ?? null : null} callLabel="Appeler la boutique" />}
             <StopCard letter="D" title="Dépôt" stop={info.dropoff} heading={place(info.dropoff)} leg={overview ? overview.legs[overview.legs.length - 1] ?? null : null} callLabel="Appeler l’acheteur" showPlace={false} />
             {/* §108 : fiche de l'emplacement (vue du ciel, façade, 3D, repère, étage et porte), pour retrouver la porte sans appeler. */}
-            {leg === 'dropoff' && !isAppel(info.dropoff) && aUneFiche(info.dropoff) && <FicheLieu sb={sb} stop={info.dropoff} />}
+            {leg === 'dropoff' && !isAppel(info.dropoff) && aUneFiche(info.dropoff) && <FicheLieu sb={sb} stop={info.dropoff} colis={id} />}
             {isAppel(info.dropoff) && (
               <div className="flex flex-col gap-2 rounded-[18px] border border-lime/40 bg-lime/10 p-3.5">
                 <span className="text-[14px] font-extrabold text-lime">Première livraison à cette adresse</span>
@@ -624,7 +624,7 @@ export default function MissionPage({ params }: { params: Promise<{ id: string }
                   <Releve fixed={!!info.dropoff.fixed} busy={busy} canFix={!!fix} onFix={fixDropoff} tel={buyerTel} />
                 ) : (<>
                 {info.dropoff.level < 3 && !info.dropoff.lieu && <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed">{LEVEL[info.dropoff.level]}</p>}
-                {aUneFiche(info.dropoff) && <FicheLieu sb={sb} stop={info.dropoff} />}
+                {aUneFiche(info.dropoff) && <FicheLieu sb={sb} stop={info.dropoff} colis={id} />}
                 {info.dropoff.located_by && info.dropoff.located_by !== 'gps' && <p className="rounded-2xl bg-[#3a2f12] px-3.5 py-3 text-[13px] font-bold leading-relaxed text-[#fcd38a]">Adresse montrée sur la carte par le client, sans mesure GPS : vérifiez l’endroit avec lui avant de remettre.</p>}
                 {info.dropoff.fixed
                   ? <p className="rounded-2xl bg-night px-3.5 py-3 text-[13px] font-bold leading-relaxed text-lime">Point de remise corrigé à votre position.</p>
