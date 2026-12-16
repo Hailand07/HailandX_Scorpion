@@ -707,6 +707,7 @@ Retour du fondateur après avoir essayé la création de boutique avec son numé
 | 2026-12-15 | À faire, noté au §14 d'ECOSYSTEME_HAILAND (révision 221) : sauvegarde de la base, remboursement automatique des paiements en ligne (aujourd'hui manuel), pages Conditions d'utilisation et Confidentialité (annoncées à la connexion mais absentes). |
 | 2026-12-16 | §120 : niveaux d'adresse et photo de la façade — « Mes adresses » montre le niveau (Point GPS → Bâtiment trouvé → Certifiée) ; la photo du livreur s'affiche tout de suite (« En vérification ») ; à partir du niveau 2 le client ajoute ou remplace sa photo, ou signale celle du livreur ; le livreur en mission voit la photo du client. Migration `2027-01-12_facade_client.sql` (table `facades_client`) **appliquée en production le 2026-12-16** (accord du fondateur), vérifiée. BASE_DE_DONNEES révision 88, ECOSYSTEME_HAILAND révision 223. |
 | 2026-12-16 | §120 : migration `2027-01-12_facade_client.sql` **appliquée en production** (accord du fondateur), vérifiée. BASE_DE_DONNEES révision 89, ECOSYSTEME_HAILAND révision 224. |
+| 2026-12-16 | §121 : **paiement en espèces jamais bloquant** (demande du fondateur) — plus de plafond de 1 000 000 GNF pour une première commande, plus de coupure automatique après refus ou litiges (signalés « à surveiller » dans la Console) ; seule une coupure décidée par l'équipe reste possible. Migration `2027-01-13_especes_jamais_bloquant.sql` appliquée en production, vérifiée (16 comptes sur 16). ECOSYSTEME_HAILAND révision 225. |
 | 2026-12-08 | §107 : cartes Hailand — « Nuit » refaite (anthracite, fil de fer), « Papier » (jour), projecteur de navigation, curseur citron debout, bande de lumière ; bâtiments enregistrés en 3D (verre, un trait par étage, étiquette) dans Flotte, le suivi du client, la Console et 3ᵉ vue « Bâtiment 3D » des adresses ; migration `2027-01-09_batiments_3d.sql` (lectures seulement) appliquée le 2026-12-09 (accord du fondateur). |
 | 2026-12-08 | §104.26 : lot S1 — droits `TRUNCATE`, `TRIGGER`, `REFERENCES` retirés aux visiteurs et aux comptes connectés sur toutes les tables (29 tables pouvaient être vidées), privilèges par défaut corrigés (migration appliquée et vérifiée). |
 | 2026-12-08 | §104.25 : lots DK2 et DK3 — HailandMap Revue → Chemins (affiner, certifier, rejeter, bord de route) ; chemin certifié en pointillé jusqu'à la porte dans Flotte et le suivi HailandX ; `fn_chemins`, `fn_chemin_decider`, `fn_chemin_porte`, colonnes `points_certifies`, `longueur_certifiee_m` (migration appliquée). |
@@ -3178,4 +3179,19 @@ Vérifié : `npm run lint`, 746 tests ; captures locales de la fiche (produit Ha
 **Vérifié** : `supabase/tests/facade-client.test.ts` (5 scénarios : niveau 1 refusé, chemin ou adresse d'un autre refusés, stockage, ajout et remplacement, lecture par le livreur de la mission seulement, vérification par l'équipe, photo du livreur visible puis signalée), 751 tests, `npm run lint` ; captures locales (données simulées) des niveaux 1, 2, 2 avec photo du livreur et de l'écran de prise de vue.
 
 **Suite** : vérification des photos des clients dans HailandMap (Revue) ou la Console — la fonction `fn_facade_client_decider` existe, l'écran reste à faire.
+
+## 121. Paiement en espèces jamais bloquant (2026-12-16, demande du fondateur) — ✅ appliqué en production
+
+**Constat (✅ base, lecture seule).** Le fondateur n'arrivait pas à payer en espèces : sa commande de **3 512 500 GNF** (16 décembre) dépassait le **plafond de 1 000 000 GNF** d'une première commande (§95) ; l'option « En espèces » était grisée et la page passait d'office sur Orange Money.
+
+**Décision du fondateur** : « ça doit jamais être bloquant ».
+
+**Correction** (`supabase/migrations/2027-01-13_especes_jamais_bloquant.sql`, remplacement de `private.client_historique`, ✅ appliquée le 2026-12-16 et vérifiée : 16 comptes sur 16 peuvent payer en espèces, aucun plafond) :
+- plus de **plafond** de première commande ;
+- plus de **coupure automatique** après 2 colis refusés ou absents, ni après 2 litiges perdus en 90 jours : la raison reste donnée à titre d'information et le client apparaît **« à surveiller »** dans la Console (l'équipe l'appelle à la confirmation) ;
+- reste possible : une **coupure décidée par l'équipe** pour un client précis (Console, motif obligatoire au journal), parce que c'est une décision humaine explicite.
+
+Aucun changement d'écran nécessaire : HailandX lit l'état des espèces à chaque paiement (`fn_especes_etat`), l'effet est immédiat. Les réglages `especes_premiere_max_gnf`, `especes_seuil_incidents`, `especes_seuil_litiges` ne bloquent plus rien (les deux derniers servent encore au signal « à surveiller »).
+
+**Vérifié** : `supabase/tests/antiFraude.test.ts` mis à jour (première commande au-delà de l'ancien plafond acceptée ; litiges et refus signalés sans couper ; coupure manuelle de l'équipe toujours effective), 751 tests.
 
