@@ -5,6 +5,7 @@
 --    (stockage privé hx-preuves, dossier <client>/facade/<adresse>/…). Elle part en vérification (HailandMap ou équipe).
 -- 3. Le livreur d'une mission en cours vers cette adresse voit la photo du client (lecture permise pendant la mission seulement).
 -- Ajouts et remplacements de fonctions ; une table nouvelle ; aucune donnée existante modifiée.
+-- APPLIQUÉE EN PRODUCTION le 2026-12-16 (accord du fondateur) ; vérifiée.
 begin;
 
 create table if not exists public.facades_client (
