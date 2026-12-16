@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@hailandx/kit';
 import type { AdresseVue } from '@/lib/mesAdresses';
 import { aUnBatiment3d, Batiment3DVue } from '@hailandx/ui';
@@ -17,17 +17,23 @@ const vueDuCiel = (a: Pick<AdresseVue, 'lat' | 'lng'>) =>
  */
 export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: AdresseVue; etiquette?: ReactNode; actuelle?: boolean; children?: ReactNode }) {
   const n = Math.max(1, Math.round(Number(a.contour?.niveaux) || 1));
-  const images: { nom: string; src?: string; vue3d?: true }[] = [
+  // §120 : la façade d'abord quand elle existe, avec qui l'a prise et si elle est encore en vérification.
+  const nomFacade = a.facade_source === 'client' ? 'Façade · votre photo'
+    : `Façade · prise par le livreur${a.facade_date ? ` le ${new Date(a.facade_date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}`;
+  const images: { nom: string; src?: string; vue3d?: true; verif?: boolean }[] = [
+    ...(a.facade ? [{ src: a.facade, nom: nomFacade, verif: a.facade_statut === 'verification' }] : []),
     ...(vueDuCiel(a) ? [{ src: vueDuCiel(a)!, nom: 'Vue du ciel' }] : []),
-    ...(a.facade ? [{ src: a.facade, nom: 'Façade' }] : []),
     ...(aUnBatiment3d(a.contour, TOKEN) ? [{ nom: `Bâtiment 3D · ${n} niveau${n > 1 ? 'x' : ''}`, vue3d: true as const }] : []),
   ];
   const [vue, setVue] = useState(0);
+  // La façade arrive après le premier affichage (lien signé) : on revient sur elle, sinon le défilement reste sur la vue du ciel.
+  const rail = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (a.facade && rail.current) { rail.current.scrollLeft = 0; setVue(0); } }, [a.facade]);
   return (
     <article className={`flex flex-col overflow-hidden rounded-[26px] bg-card ${actuelle ? 'outline outline-[3px] -outline-offset-[3px] outline-blue' : 'outline outline-1 -outline-offset-1 outline-line'}`}>
       {images.length > 0 && (
         <div className="relative">
-          <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          <div ref={rail} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={(e) => { const el = e.currentTarget; setVue(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
             {images.map((im) => (
               <figure key={im.nom} className="relative w-full shrink-0 snap-center">
@@ -35,6 +41,7 @@ export function AdresseCarte({ a, etiquette, actuelle = true, children }: { a: A
                   /* eslint-disable-next-line @next/next/no-img-element */
                   : <img src={im.src} alt={`${im.nom} de l’adresse`} className="aspect-[16/10] w-full bg-line-soft object-cover" />}
                 <figcaption className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[12.5px] font-extrabold text-white">{im.nom}</figcaption>
+                {im.verif && <span className="absolute left-3 top-[42px] rounded-full bg-amber-soft px-2.5 py-1 text-[12px] font-extrabold text-[#6b5317]">En vérification</span>}
               </figure>
             ))}
           </div>

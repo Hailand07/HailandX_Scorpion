@@ -10,11 +10,16 @@ import { browserClient, useSession } from '@hailandx/kit';
 export interface AdresseVue {
   id: string; quartier: string | null; commune: string | null; hailand_code: string | null; level: number | null;
   lat: number; lng: number; facade_photo: string | null; facade: string | null;
+  /** §120 : qui a pris la façade (livreur ou client), son état (en vérification ou vérifiée) et sa date. */
+  facade_source?: 'livreur' | 'client' | null; facade_statut?: 'verification' | 'verifiee' | null; facade_date?: string | null;
   /** §107 : contour du bâtiment (avec son nombre d'étages), pour la vue « Bâtiment 3D » ; absent au niveau 1. */
   contour?: { type: string; coordinates?: unknown; niveaux?: number } | null;
 }
 
 const ACTUELLE = 'hx.adresse-livraison';
+/** Événement qui fait relire les adresses (après l'envoi d'une photo de façade ou un signalement, §120). */
+export const RELIRE_ADRESSES = 'hx:mes-adresses';
+export const relireAdresses = () => { try { window.dispatchEvent(new Event(RELIRE_ADRESSES)); } catch { /* sans effet */ } };
 
 export function lireActuelle(): string | null {
   try { return localStorage.getItem(ACTUELLE); } catch { return null; }
@@ -33,6 +38,12 @@ export function ordonner(list: AdresseVue[], actuelle: string | null): AdresseVu
 export function useMesAdresses(): AdresseVue[] | null {
   const session = useSession();
   const [list, setList] = useState<AdresseVue[] | null>(null);
+  const [tour, setTour] = useState(0);
+  useEffect(() => {
+    const relire = () => setTour((t) => t + 1);
+    window.addEventListener(RELIRE_ADRESSES, relire);
+    return () => window.removeEventListener(RELIRE_ADRESSES, relire);
+  }, []);
   useEffect(() => {
     const sb = browserClient();
     if (session === null) { setList([]); return; }
@@ -49,6 +60,6 @@ export function useMesAdresses(): AdresseVue[] | null {
       if (live) setList(signees);
     });
     return () => { live = false; };
-  }, [session]);
+  }, [session, tour]);
   return list;
 }

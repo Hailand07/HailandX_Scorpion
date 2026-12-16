@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BackHeader, Icon, Screen, useSession } from '@hailandx/kit';
 import { Chargement } from '@hailandx/ui';
 import { AdresseCarte, AdresseLigne } from '@/components/AdresseCarte';
+import { NiveauAdresse } from '@/components/NiveauAdresse';
 import { garderActuelle, lireActuelle, ordonner, useMesAdresses } from '@/lib/mesAdresses';
 
 /**
@@ -11,7 +12,8 @@ import { garderActuelle, lireActuelle, ordonner, useMesAdresses } from '@/lib/me
  * - en haut, seule en grand, l'**adresse de livraison actuelle** (vue du ciel et façade à faire défiler, quartier, Hailand Code) ;
  * - dessous, les **autres adresses**, repliées en petites cartes ; dépliée, une autre adresse montre la même carte complète,
  *   marquée « Autre adresse », avec « Utiliser pour la livraison » (elle passe alors en haut).
- * Une nouvelle adresse s'ajoute à la commande : « Livrer à un autre endroit », le livreur appelle, puis relève la porte.
+ * §120 : sous chaque adresse ouverte, son niveau (Point GPS → Bâtiment trouvé → Certifiée) et la photo de la façade (ajouter,
+ *   remplacer, ou signaler celle du livreur). Une nouvelle adresse s'ajoute à la commande : « Livrer à un autre endroit », le livreur appelle, puis relève la porte.
  */
 export default function MesAdressesPage() {
   const session = useSession();
@@ -41,7 +43,7 @@ export default function MesAdressesPage() {
           </section>
         ) : (
           <>
-            <AdresseCarte a={premiere} etiquette={<Etiquette actuelle />} />
+            <AdresseCarte a={premiere} etiquette={<Etiquette actuelle />}><NiveauAdresse a={premiere} /></AdresseCarte>
 
             {autres.length > 0 && (
               <section aria-labelledby="autres" className="flex flex-col gap-2.5 pt-2">
@@ -53,6 +55,7 @@ export default function MesAdressesPage() {
                       <button type="button" onClick={() => setOuverte(null)} className="h-9 px-1 text-[14px] font-bold text-muted">Replier</button>
                     </div>
                   }>
+                    <NiveauAdresse a={a} />
                     <button type="button" onClick={() => choisir(a.id)} className="flex h-[52px] items-center justify-center rounded-[16px] bg-blue text-[16px] font-extrabold text-white">Utiliser pour la livraison</button>
                   </AdresseCarte>
                 ) : (

@@ -86,6 +86,9 @@ do $q$ begin
   if to_regclass('public.sms_outbox') is not null then
     execute 'create table sauvegarde_20261022.sms_outbox as table public.sms_outbox';
   end if;
+  if to_regclass('public.facades_client') is not null then
+    execute 'create table sauvegarde_20261022.facades_client as table public.facades_client';
+  end if;
   if to_regclass('public.field_surveys') is not null then
     execute 'create table sauvegarde_20261022.field_surveys as table public.field_surveys';
   end if;
@@ -108,6 +111,8 @@ begin
   if to_regclass('public.sms_outbox') is not null then t := 'public.sms_outbox, ' || t; end if;
   -- Relevés des livreurs (migration 2026-12-09, §83) : liés aux colis et aux adresses, vidés dans la même instruction.
   if to_regclass('public.field_surveys') is not null then t := 'public.field_surveys, ' || t; end if;
+  -- §120 : photos de façade des clients (clé vers declarations).
+  if to_regclass('public.facades_client') is not null then t := 'public.facades_client, ' || t; end if;
   if to_regclass('public.retours') is not null then t := 'public.retours, ' || t; end if;
   if to_regclass('public.payouts') is not null then t := 'public.payouts, public.payout_methods, ' || t; end if;
   -- Trajets et dernier kilomètre (migration 2026-12-23, §104.6) : liés aux livreurs et aux colis, vidés dans la même instruction.
