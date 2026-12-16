@@ -3,14 +3,15 @@ import { hasParcours } from '@hailandx/scorpion/brouillon';
 import { CategoryPicker, catsSummary, type Cat } from '@/components/CategoryPicker';
 import { useEffect, useState } from 'react';
 import { formatGnPhone, normalizeGnPhone } from '@hailandx/commerce';
-import { BackHeader, browserClient, errText, GroupTitle, HAILANDX_URL, Icon, LienHailand, mediaUrl, Notice, Screen, uploadPhoto } from '@hailandx/kit';
+import { AdresseCarte, BackHeader, browserClient, errText, GroupTitle, HAILANDX_URL, Icon, LienHailand, mediaUrl, NiveauAdresse, Notice, Screen, uploadPhoto } from '@hailandx/kit';
+import { useAdresseBoutique } from '@/lib/adresseBoutique';
 import { AdresseBoutique } from '@/components/AdresseBoutique';
 import { declLabel } from '@/lib/useMyShop';
 import { SellerGate, type SellerCtx } from '@/components/SellerGate';
 
 type Field = 'name' | 'tagline' | 'category' | 'whatsapp' | 'address' | null;
 
-/** Réglages de la boutique (v2) : vitrine (bandeau, logo, nom, présentation, catégorie), contact WhatsApp, adresse. */
+/** Réglages de la boutique (v2) : vitrine (bandeau, logo, nom, présentation, catégorie), contact WhatsApp, adresse (§122 : en détail, avec la façade). */
 export default function SettingsPage() {
   return <SellerGate title="Réglages de la boutique" allowClosed ownerOnly>{(ctx) => <Settings {...ctx} />}</SellerGate>;
 }
@@ -25,6 +26,7 @@ function Settings({ shop, decls, decl, uid, reload }: SellerCtx) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [locating, setLocating] = useState(false);
+  const { adresse, relire } = useAdresseBoutique(shop.id, decl?.id ?? null);
   useEffect(() => { if (hasParcours('boutique-reglages')) setLocating(true); }, []);
   useEffect(() => { sb?.from('categories').select('id,name').order('position').then(({ data }) => setCats((data as Cat[]) ?? [])); }, [sb]);
 
@@ -96,13 +98,23 @@ function Settings({ shop, decls, decl, uid, reload }: SellerCtx) {
 
       <section aria-label="Adresse" className="flex flex-col gap-2">
         <GroupTitle>Adresse</GroupTitle>
-        <div className="flex items-center gap-3 rounded-[20px] border border-line-soft bg-card px-4 py-3.5">
-          {decl?.level === 3
-            ? <svg width="28" height="28" viewBox="0 0 24 24" fill="#3346f0" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1 3 1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1L2.7 15.5l1-3-1-3 2.8-1.6.9-3.1 3.2.3z" /><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#ffffff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            : <Icon name="pin" size={26} className="text-muted" />}
-          <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-extrabold">{decl?.level === 3 ? 'Certifiée par Hailand' : decl ? 'Pas encore certifiée' : 'Aucune adresse'}</span><span className="truncate text-[12px] font-semibold text-muted">{decl ? `${declLabel(decl)} · niveau ${decl.level}` : 'Rattachez une adresse depuis l’onglet Vendre'}</span></span>
-          {decls.length > 1 && <button type="button" onClick={() => edit('address', '')} className="h-10 shrink-0 px-1 text-[13px] font-extrabold text-blue">Changer</button>}
-        </div>
+        {/* §122 : l'adresse de la boutique en détail, comme pour les clients — façade, vue du ciel, bâtiment 3D, niveau. */}
+        {decl && adresse ? (
+          <AdresseCarte a={adresse} actuelle={false} etiquette={
+            <div className="flex items-center justify-between gap-2">
+              <span className="w-fit rounded-full bg-bg px-3 py-1 text-[13px] font-extrabold text-muted">Adresse de la boutique</span>
+              {decls.length > 1 && <button type="button" onClick={() => edit('address', '')} className="h-9 shrink-0 px-1 text-[13px] font-extrabold text-blue">Changer</button>}
+            </div>
+          }>
+            <NiveauAdresse a={adresse} onChange={relire} pour="boutique" peutAjouter={adresse.proprietaire} />
+          </AdresseCarte>
+        ) : (
+          <div className="flex items-center gap-3 rounded-[20px] border border-line-soft bg-card px-4 py-3.5">
+            <Icon name="pin" size={26} className="text-muted" />
+            <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-extrabold">{decl ? 'Chargement de l’adresse…' : 'Aucune adresse'}</span><span className="truncate text-[12px] font-semibold text-muted">{decl ? `${declLabel(decl)} · niveau ${decl.level}` : 'Rattachez une adresse depuis l’onglet Vendre'}</span></span>
+            {decls.length > 1 && <button type="button" onClick={() => edit('address', '')} className="h-10 shrink-0 px-1 text-[13px] font-extrabold text-blue">Changer</button>}
+          </div>
+        )}
         {open === 'address' && (
           <div className="flex flex-col gap-2">
             {decls.filter((x) => x.id !== decl?.id).map((x) => <button key={x.id} type="button" disabled={busy} onClick={() => changeAddress(x.id)} className="flex min-h-12 items-center justify-between rounded-[14px] border border-line bg-card px-3.5 text-[14px] font-bold"><span className="truncate">{declLabel(x)}</span><span className="text-[12px] text-muted">niveau {x.level}</span></button>)}
