@@ -1,7 +1,7 @@
 # BASE_DE_DONNEES.md — La base de données de l'écosystème Hailand, expliquée table par table
 
 > Ce fichier est **identique dans les trois dépôts** (HailandX_Scorpion, Lynx/NavigationX, HailandMap_EMC) : on le recopie quand il change.
-> **Révision : 92** (2026-12-19) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
+> **Révision : 93** (2026-12-19) — quand deux copies diffèrent, celle dont la révision est la plus élevée fait foi (augmenter de 1 à chaque modification).
 > Base : projet Supabase `sffowxfozwynmuaesvdk`, schéma `public`. État des chiffres : **2026-10-16, juste après la seconde remise à zéro des comptes**.
 
 **À quoi sert ce fichier.** Vous expliquer, sans jargon, ce que contient chaque table, qui l'utilise, ce que vous pouvez modifier vous-même (et comment) et ce qu'il vaut mieux ne jamais toucher. Il est tenu à jour à chaque changement de la base (voir la dernière section).
@@ -637,3 +637,4 @@ Ce sont les « boutons » que les applications appuient. Vous n'avez pas à les 
 | 2026-12-16 | 90 | `facades_client` sert aussi aux façades des **boutiques** (vendeur et livreur au retrait) ; fonctions `fn_adresse_boutique`, `fn_facade_boutique_livreur`, `fn_facade_boutique_mission`, `private.facade_boutique` ; `fn_facade_client_signaler`, `fn_proof_writable`, `fn_proof_readable` élargies — `2027-01-14_facade_boutique.sql`, ⏳ à appliquer (HailandX §122). |
 | 2026-12-16 | 91 | `2027-01-14_facade_boutique.sql` **appliquée en production** (accord du fondateur), vérifiée : `fn_adresse_boutique`, `fn_facade_boutique_livreur`, `fn_facade_boutique_mission`, `private.facade_boutique`, `fn_facade_client_signaler`, `fn_proof_writable`, `fn_proof_readable`. |
 | 2026-12-19 | 92 | `facades_client.note` (motif) ; fonctions `fn_facades_revue`, `fn_facade_signalement_decider`, `private.tel_masque` ; `fn_facade_client_decider` prend un motif (exigé pour rejeter) et prévient l'auteur ; `private.facade_boutique` et `fn_mes_adresses` : un signalement écarté ne cache plus la photo — `2027-01-15_revue_facades.sql`, ⏳ à appliquer (HailandX §123). |
+| 2026-12-19 | 93 | `2027-01-15_revue_facades.sql` **appliquée en production** (accord du fondateur), vérifiée : colonne `note`, 4 fonctions publiques réservées aux comptes connectés (aucune pour les visiteurs), 2 fonctions privées, `fn_facades_revue` répond pour un agent. |
